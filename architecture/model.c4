@@ -1,0 +1,57 @@
+specification {
+  element person {
+    style {
+      shape person
+      color sky
+    }
+  }
+  element mainSystem {
+    style {
+      color indigo
+    }
+  }
+  element externalSystem {
+    style {
+      color slate
+    }
+  }
+  element futureService {
+    style {
+      color amber
+    }
+  }
+}
+
+model {
+  // 1. Users / Actors
+  person endUser "End User" "Uploads scanned documents, views extracted OCR text, and searches files."
+  person adminUser "Administrator" "Manages users, roles, IAM permissions, and system configurations."
+
+  // 2. Main Legacy System
+  mainSystem paperless "Paperless-ngx System" "Legacy Monolithic Document Management System (DMS)."
+
+  // 3. Current External Systems
+  externalSystem mailServer "Email Server (IMAP)" "External mail server from which Paperless ingests email attachments."
+  externalSystem storage "File Storage" "Host file system or cloud storage for raw media and document files."
+
+  // 4. Future Microservices (Capstone Migration Targets)
+  futureService ocrService "Future OCR Microservice" "Independent containerized microservice for optical character recognition."
+  futureService searchService "Future Search Microservice" "Independent containerized microservice for document indexing and search."
+
+  // 5. System Relationships
+  endUser -> paperless "Uploads documents & performs search queries [HTTP/HTTPS]"
+  adminUser -> paperless "Manages IAM permissions & system settings [HTTP/HTTPS]"
+  paperless -> mailServer "Ingests email document attachments [IMAP]"
+  paperless -> storage "Reads & writes document files [File I/O]"
+  
+  // Future Migration Paths (Strangler Fig Pattern)
+  paperless -> ocrService "Will delegate OCR processing (Phase 1) [REST/gRPC]"
+  paperless -> searchService "Will delegate indexing & search (Phase 2) [REST]"
+}
+
+views {
+  view context_view {
+    title "C4 Level 1 - System Context Diagram (Paperless-ngx)"
+    include *
+  }
+}
