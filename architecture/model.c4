@@ -18,6 +18,7 @@ specification {
   element futureService {
     style {
       color amber
+      border dashed
     }
   }
 }
@@ -25,28 +26,41 @@ specification {
 model {
   // 1. Users / Actors
   person endUser "End User" "Uploads scanned documents, views extracted OCR text, and searches files."
-  person adminUser "Administrator" "Manages users, roles, IAM permissions, and system configurations."
+  person adminUser "Administrator" "Manages users, groups, permissions and system configuration. Permissions are enforced inside the monolith."
+  person apiClient "API / Mobile Client" "Third-party and mobile apps that upload and read documents through the REST API using tokens."
 
   // 2. Main Legacy System
-  mainSystem paperless "Paperless-ngx System" "Legacy Monolithic Document Management System (DMS)."
+  mainSystem paperless "Paperless-ngx System" "Legacy monolith (Django + Angular + Celery). Owns documents, metadata, permissions, OCR and search today."
 
   // 3. Current External Systems
-  externalSystem mailServer "Email Server (IMAP)" "External mail server from which Paperless ingests email attachments."
-  externalSystem storage "File Storage" "Host file system or cloud storage for raw media and document files."
+  externalSystem idp "IAM" "Identity and access management. Authenticates users. Technology not decided yet; the legacy system supports OIDC/OAuth providers and remote-user header SSO."
+  externalSystem mailServer "Mail Servers" "IMAP mailboxes that Paperless pulls attachments from, and the SMTP server it sends notifications through."
+  externalSystem scanners "Scanners / Network Shares" "Devices and shares that drop files into the consume folder."
+  externalSystem storage "File Storage" "Local or network volumes holding originals, archive PDFs, thumbnails and exports. No object storage is used today."
 
   // 4. Future Microservices (Capstone Migration Targets)
-  futureService ocrService "Future OCR Microservice" "Independent containerized microservice for optical character recognition."
-  futureService searchService "Future Search Microservice" "Independent containerized microservice for document indexing and search."
+  futureService ocrService "Future OCR Microservice" "Will own text extraction from scans. Monolith keeps documents and metadata."
+  futureService searchService "Future Search Microservice" "Will own indexing and querying. Monolith keeps permissions and filtering rules."
 
-  // 5. System Relationships
-  endUser -> paperless "Uploads documents & performs search queries [HTTP/HTTPS]"
-  adminUser -> paperless "Manages IAM permissions & system settings [HTTP/HTTPS]"
-  paperless -> mailServer "Ingests email document attachments [IMAP]"
-  paperless -> storage "Reads & writes document files [File I/O]"
-  
+  // 5. Relationships
+  endUser -> paperless "Uploads documents and searches" "HTTPS / WebSocket"
+  adminUser -> paperless "Manages users, permissions and settings" "HTTPS, CLI"
+  apiClient -> paperless "Uploads and reads documents" "REST API, token"
+
+  endUser -> idp "Logs in and obtains a token"
+  apiClient -> idp "Obtains a token"
+  paperless -> idp "Validates tokens"
+  ocrService -> idp "Validates tokens"
+  searchService -> idp "Validates tokens"
+  paperless -> mailServer "Pulls attachments; sends notifications" "IMAP, SMTP"
+  scanners -> paperless "Drop files to be consumed" "Filesystem"
+  paperless -> storage "Reads and writes document files" "File I/O"
+
   // Future Migration Paths (Strangler Fig Pattern)
-  paperless -> ocrService "Will delegate OCR processing (Phase 1) [REST/gRPC]"
-  paperless -> searchService "Will delegate indexing & search (Phase 2) [REST]"
+  paperless -> ocrService "Will send documents for OCR (Phase 1)" "REST / queue (TBD)"
+  ocrService -> paperless "Will return text and archive PDF" "callback / queue (TBD)"
+  paperless -> searchService "Will send documents to index (Phase 2)" "REST (TBD)"
+  searchService -> paperless "Will return matching document ids" "REST (TBD)"
 }
 
 views {
