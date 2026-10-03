@@ -1,0 +1,17 @@
+{
+  "name": "architecture",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Especificación de arquitectura y diagramas LikeC4 para Paperless-ngx",
+  "scripts": {
+    "dev": "likec4 start .",
+    "check": "likec4 check .",
+    "export:png": "likec4 export png -o diagrams .",
+    "export:svg": "likec4 export svg -o diagrams .",
+    "build": "likec4 build . -o dist"
+  },
+  "devDependencies": {
+    "likec4": "^1.59.4"
+  }
+}

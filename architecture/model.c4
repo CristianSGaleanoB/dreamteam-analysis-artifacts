@@ -21,6 +21,59 @@ specification {
       border dashed
     }
   }
+
+  // --- Container kinds (C4 Level 2) ---
+  // A container is NOT a Docker container: it is anything that must be
+  // running for the system to work (app, SPA, data store, file storage).
+  element spaApp {
+    style {
+      shape browser
+      color blue
+    }
+  }
+  element serverApp {
+    style {
+      shape rectangle
+      color blue
+    }
+  }
+  element messageQueue {
+    style {
+      shape queue
+      color green
+    }
+  }
+  element database {
+    style {
+      shape cylinder
+      color green
+    }
+  }
+  element fileStorage {
+    style {
+      shape storage
+      color green
+    }
+  }
+
+  // --- Future (to-be) kinds: same amber + dashed convention as Level 1 ---
+  // Anti-Corruption Layer: lives on the monolith side and translates between
+  // the legacy model and the new microservice contracts (Strangler Fig).
+  element adapter {
+    style {
+      shape rectangle
+      color amber
+      border dashed
+    }
+  }
+  // Event broker for asynchronous messaging between monolith and microservices.
+  element futureQueue {
+    style {
+      shape queue
+      color amber
+      border dashed
+    }
+  }
 }
 
 model {
@@ -29,8 +82,54 @@ model {
   person adminUser "Administrator" "Manages users, groups, permissions and system configuration. Permissions are enforced inside the monolith."
   person apiClient "API / Mobile Client" "Third-party and mobile apps that upload and read documents through the REST API using tokens."
 
-  // 2. Main Legacy System
-  mainSystem paperless "Paperless-ngx System" "Legacy monolith (Django + Angular + Celery). Owns documents, metadata, permissions, OCR and search today."
+  // 2. Main Legacy System and its containers (C4 Level 2)
+  mainSystem paperless "Paperless-ngx System" "Legacy monolith (Django + Angular + Celery). Owns documents, metadata, permissions, OCR and search today." {
+
+    // 2.1 Frontend
+    spaApp spa "Web UI (SPA)" {
+      technology "Angular, TypeScript"
+      description "Single-page app that runs in the browser. Built from src-ui and served as static files by the web application."
+    }
+
+    // 2.2 Application containers (AS-IS: all packaged in ONE Docker image, run as separate processes)
+    serverApp api "Web Application & REST API" {
+      technology "Python, Django, Django REST Framework, ASGI server"
+      description "Handles HTTP and WebSocket. Owns authentication, users, groups and permissions. Serves the SPA, the Django admin and the REST API."
+    }
+    serverApp worker "Task Worker & Scheduler" {
+      technology "Python, Celery (worker + beat)"
+      description "Runs the consumption pipeline: parsing, OCR (OCRmyPDF/Tesseract), classification and indexing. Also fetches mail and runs scheduled tasks."
+    }
+    serverApp consumer "Folder Consumer" {
+      technology "Python, Django management command (watchdog)"
+      description "Watches the consume folder and enqueues a task for every new file."
+    }
+
+    // 2.3 Data stores and infrastructure (AS-IS)
+    messageQueue broker "Message Broker" {
+      technology "Valkey (Redis-compatible)"
+      description "Celery task queue, cache and channel layer for WebSocket status updates."
+    }
+    database db "Database" {
+      technology "PostgreSQL 18"
+      description "Stores document metadata, tags, correspondents, users, groups and permissions."
+    }
+    fileStorage searchIndex "Full-text Index" {
+      technology "On-disk index in the data volume (engine to be confirmed)"
+      description "Full-text index written by the worker and read by the web application, both on the same disk."
+    }
+
+    // 2.4 Integration layer (TO-BE): Anti-Corruption Layers inside the monolith.
+    // They are the only place that knows both the legacy model and the new contracts.
+    adapter ocrAcl "OCR Anti-Corruption Layer" {
+      technology "Python module inside the monolith (Phase 1)"
+      description "Replaces the in-process OCR step of the worker. Translates a legacy document into an OCR request, publishes it and maps the result back to the legacy model."
+    }
+    adapter searchAcl "Search Anti-Corruption Layer" {
+      technology "Python module inside the monolith (Phase 2)"
+      description "Replaces the on-disk index calls. Sends queries to the Search service and applies the permission filter before returning results to the API."
+    }
+  }
 
   // 3. Current External Systems
   externalSystem idp "IAM" "Identity and access management. Authenticates users. Technology not decided yet; the legacy system supports OIDC/OAuth providers and remote-user header SSO."
@@ -38,34 +137,93 @@ model {
   externalSystem scanners "Scanners / Network Shares" "Devices and shares that drop files into the consume folder."
   externalSystem storage "File Storage" "Local or network volumes holding originals, archive PDFs, thumbnails and exports. No object storage is used today."
 
-  // 4. Future Microservices (Capstone Migration Targets)
-  futureService ocrService "Future OCR Microservice" "Will own text extraction from scans. Monolith keeps documents and metadata."
+  // 4. Future Microservices and platform services (Capstone Migration Targets)
+  futureService ocrService "Future OCR Microservice" "Will own text extraction from scans (containerized, independent). Monolith keeps documents and metadata."
   futureService searchService "Future Search Microservice" "Will own indexing and querying. Monolith keeps permissions and filtering rules."
+  futureQueue eventBus "Event Broker" "Asynchronous messaging between monolith and microservices (DocumentReceived, OcrCompleted, IndexRequested). Technology to be decided."
+  futureService observability "Observability Stack" "Central metrics, logs and traces for monolith and microservices (DevOps / observability). Technology to be decided."
 
-  // 5. Relationships
-  endUser -> paperless "Uploads documents and searches" "HTTPS / WebSocket"
-  adminUser -> paperless "Manages users, permissions and settings" "HTTPS, CLI"
-  apiClient -> paperless "Uploads and reads documents" "REST API, token"
+  // 5. Relationships - users to containers
+  endUser -> paperless.spa "Uses the web interface" "HTTPS"
+  adminUser -> paperless.spa "Manages users, permissions and settings" "HTTPS"
+  adminUser -> paperless.api "Uses Django admin and runs management commands" "HTTPS, CLI"
+  apiClient -> paperless.api "Uploads and reads documents" "REST API, token"
 
+  // 6. Relationships - inside the system (AS-IS)
+  paperless.api -> paperless.spa "Serves the static bundle" "HTTPS"
+  paperless.spa -> paperless.api "Calls the API and receives live task status" "JSON / HTTPS, WebSocket"
+  paperless.api -> paperless.db "Reads and writes metadata and permissions" "SQL"
+  paperless.worker -> paperless.db "Reads and writes metadata" "SQL"
+  paperless.api -> paperless.broker "Enqueues tasks; pushes status updates" "Redis protocol"
+  paperless.worker -> paperless.broker "Consumes tasks" "Redis protocol"
+  paperless.consumer -> paperless.broker "Enqueues a task per new file" "Redis protocol"
+  paperless.consumer -> storage "Watches the consume folder" "File I/O"
+  paperless.api -> storage "Stores uploads; serves originals and thumbnails" "File I/O"
+  paperless.worker -> storage "Writes originals, archive PDFs and thumbnails" "File I/O"
+  paperless.worker -> paperless.searchIndex "Updates the index" "File I/O"
+  paperless.api -> paperless.searchIndex "Queries the index" "File I/O"
+
+  // 7. Relationships - external systems (kept from Level 1)
   endUser -> idp "Logs in and obtains a token"
   apiClient -> idp "Obtains a token"
-  paperless -> idp "Validates tokens"
+  paperless.api -> idp "Validates tokens" "OIDC / OAuth2"
   ocrService -> idp "Validates tokens"
   searchService -> idp "Validates tokens"
-  paperless -> mailServer "Pulls attachments; sends notifications" "IMAP, SMTP"
-  scanners -> paperless "Drop files to be consumed" "Filesystem"
-  paperless -> storage "Reads and writes document files" "File I/O"
+  paperless.worker -> mailServer "Pulls attachments; sends notifications" "IMAP, SMTP"
+  scanners -> paperless.consumer "Drop files to be consumed" "Filesystem"
 
-  // Future Migration Paths (Strangler Fig Pattern)
-  paperless -> ocrService "Will send documents for OCR (Phase 1)" "REST / queue (TBD)"
-  ocrService -> paperless "Will return text and archive PDF" "callback / queue (TBD)"
-  paperless -> searchService "Will send documents to index (Phase 2)" "REST (TBD)"
-  searchService -> paperless "Will return matching document ids" "REST (TBD)"
+  // 8. Future Migration Paths - Phase 1: OCR (Strangler Fig + Anti-Corruption Layer)
+  paperless.worker -> paperless.ocrAcl "Delegates the OCR step (replaces in-process OCR)" "Python call"
+  paperless.ocrAcl -> eventBus "Publishes DocumentReceived (async)" "AMQP / Redis Streams (TBD)"
+  eventBus -> ocrService "Delivers OCR job" "AMQP / Redis Streams (TBD)"
+  ocrService -> eventBus "Publishes OcrCompleted with text and archive PDF reference" "AMQP / Redis Streams (TBD)"
+  eventBus -> paperless.ocrAcl "Delivers OCR result" "AMQP / Redis Streams (TBD)"
+  paperless.ocrAcl -> ocrService "Queries job status (sync)" "REST (TBD)"
+  ocrService -> paperless.ocrAcl "Will return text and archive PDF" "callback / queue (TBD)"
+  paperless.ocrAcl -> paperless.db "Persists extracted text in the legacy model" "SQL"
+  paperless.ocrAcl -> idp "Obtains a service token" "OAuth2 client credentials"
+  ocrService -> storage "Reads originals, writes archive PDF (shared volume, TBD)" "File I/O"
+
+  // 9. Future Migration Paths - Phase 2: Search
+  paperless.api -> paperless.searchAcl "Delegates search queries" "Python call"
+  paperless.searchAcl -> searchService "Sends query with user context (sync)" "REST (TBD)"
+  searchService -> paperless.searchAcl "Returns matching document ids" "REST (TBD)"
+  paperless.searchAcl -> paperless.db "Filters results by permissions" "SQL"
+  paperless.searchAcl -> idp "Obtains a service token" "OAuth2 client credentials"
+  eventBus -> searchService "Delivers IndexRequested (async)" "AMQP / Redis Streams (TBD)"
+  ocrService -> eventBus "Publishes OcrCompleted, which triggers indexing" "AMQP / Redis Streams (TBD)"
+
+  // 10. Observability (DevOps)
+  paperless.api -> observability "Emits metrics, logs and traces" "OpenTelemetry (TBD)"
+  paperless.worker -> observability "Emits metrics, logs and traces" "OpenTelemetry (TBD)"
+  ocrService -> observability "Emits metrics, logs and traces" "OpenTelemetry (TBD)"
+  searchService -> observability "Emits metrics, logs and traces" "OpenTelemetry (TBD)"
 }
 
 views {
   view context_view {
     title "C4 Level 1 - System Context Diagram (Paperless-ngx)"
+    include *
+    exclude eventBus, observability
+  }
+
+  // Estado actual: solo lo que existe hoy (legado puro)
+  view containers_asis of paperless {
+    title "C4 Level 2 - Container Diagram (As-Is, legacy)"
+    include *
+    exclude element.kind = futureService, element.kind = futureQueue, element.kind = adapter
+  }
+
+  // Fase 1: extraccion de OCR (Strangler Fig + ACL + mensajeria asincrona + IAM)
+  view containers_phase1 of paperless {
+    title "C4 Level 2 - Container Diagram (To-Be, Phase 1: OCR)"
+    include *
+    exclude searchService, paperless.searchAcl
+  }
+
+  // Fase 2: extraccion de Busqueda e integracion completa
+  view containers_phase2 of paperless {
+    title "C4 Level 2 - Container Diagram (To-Be, Phase 2: OCR + Search)"
     include *
   }
 }
