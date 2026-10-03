@@ -66,30 +66,69 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
 - **Comandos ejecutados y configuración:**
 
-  ```bash
-  # Registrar aquí los comandos utilizados para clonar, configurar y levantar con Docker Compose
-  ```
+  ![Clone Catriel](images/clone-Catriel.png)
+
+  ![Config Catriel](images/config-Catriel.png)
+
+  ![Pull Catriel](images/pull-Catriel.png)
 
 - **Evidencia del despliegue:**
-  - *Captura del sistema en ejecución (pantalla principal, login, dashboard):*  
-    `[Insertar captura de pantalla de Catriel Pereira]`
+
+  ![alt text](images/login-Catriel.png)
+
+  ![alt text](images/dashboard-Catriel.png)
 
 - **Identificación de menús y funcionalidades en la UI:**
-  - **Módulo / Sección de OCR:** `[Describir ubicación en UI y opciones encontradas]`
-  - **Módulo / Sección de Búsqueda:** `[Describir ubicación en UI y filtros/opciones observadas]`
+
+  OCR
+
+  ![alt text](images/modulo-OCR-Catriel.png)
+  
+  ![alt text](images/upload-Document-Catriel.png)
+
+  Search
+
+  ![alt text](images/search-Catriel.png)
+  
+  ![alt text](images/search-module-Catriel.png)
 
 ##### 1.B.2. Mapeo de Flujos Críticos
 
 - **Documentación del flujo de Carga de Documentos:**  
-  `[Descripción detallada del paso a paso de carga realizado por Catriel]`
+  El proceso de carga esta utilizando dos métodos disponibles en la plataforma:
+
+  1. **Carga mediante la interfaz Web (UI):** Acceso a `http://localhost:8000`, inicio de sesión con el usuario administrador y uso del botón *"Cargar documento"* (Upload Document) en la barra superior para subir archivos en formatos PDF y PNG.
+  2. **Carga mediante carpeta de consumo (Ingestion Directory):** Copia directa de archivos físicos al directorio montado `./consume` en el sistema de archivos del host.
+  Al recibir el archivo, la API REST del backend (`/api/documents/post_document/`) valida el formato, genera un registro inicial en estado pendiente y encola la tarea de procesamiento asíncrono en Redis/Valkey para ser procesada por el worker de Celery.
+
 - **Documentación del flujo de OCR:**  
-  `[Mecanismo de activación y visualización del resultado del texto extraído]`
+  - **Mecanismo de activación:** Se ejecuta de forma **automática y asíncrona** en segundo plano inmediatamente después de que un documento es ingresado al sistema. El worker de Celery toma el trabajo de la cola y ejecuta la tubería de análisis (`documents.parsers`), haciendo uso de herramientas como *Tesseract OCR* y *OCRmyPDF*. El sistema procesa las imágenes/páginas del PDF, aplica filtros de limpieza visual y extrae el texto según el idioma configurado (`PAPERLESS_OCR_LANGUAGE=spa/eng`).
+  - **Visualización del resultado:** Al abrir el detalle del documento en la interfaz web, el texto extraído por el OCR se puede inspeccionar y copiar directamente desde la pestaña **"Contenido"** (*Content*). Asimismo, el texto procesado queda almacenado en la base de datos PostgreSQL en el campo `content` y se incrusta en una capa transparente sobre el PDF original.
+
 - **Documentación del flujo de Búsqueda de Documentos:**  
-  `[Funcionamiento de la búsqueda simple y avanzada, y resultados obtenidos]`
+  - **Búsqueda Simple:** Se realiza a través de la barra de búsqueda global ubicada en el encabezado de la plataforma. Al ingresar términos clave (ej. *"Factura"*, *"Servicios"* o palabras extraídas del OCR), el sistema consulta el motor de búsqueda indexado (`Whoosh` / backend de consulta) devolviendo los resultados coincidentes en tiempo real con resaltado del texto.
+  - **Búsqueda Avanzada y Vistas Guardadas:** Permite filtrar documentos aplicando criterios combinados como Etiquetas (*Tags*), Tipos de Documentos (*Document Types*), Corresponsales (*Correspondents*), rangos de fechas y campos personalizados. Estos filtros avanzados se pueden guardar en la barra lateral como *"Vistas Guardadas"* (*Saved Views*) para consultas recurrentes.
+
 - **Documentación del flujo de Autenticación y Permisos (IAM):**  
-  `[Gestión de usuarios, roles, permisos y acceso observados en la plataforma]`
-- **Diagrama de Flujo (Catriel Pereira):**  
-  `[Insertar imagen o diagrama de flujo diseñado por Catriel]`
+  La plataforma utiliza el módulo de autenticación de Django junto a `django-guardian` para implementar control de acceso basado en roles (RBAC) y permisos a nivel de objeto (*Object-level permissions*):
+  - **Autenticación:** Acceso mediante inicio de sesión basado en formularios con cookies de sesión seguras o mediante encabezados de autorización HTTP (`Authorization: Token <token>`) para consumo de la API REST.
+  - **Permisos y Roles:** Se observó la distinción entre el *Superusuario (Admin)* —con control absoluto sobre la plataforma, creación de usuarios y ajustes de sistema— y los *Usuarios Estándar*, cuyos accesos a lectura, edición o eliminación están estrictamente delimitados según los propietarios del documento (*Owner*) y las listas de control de acceso (ACL) asignadas individualmente o por grupos.
+
+- **Diagrama de Flujo (Catriel Pereira):**
+
+  ```mermaid
+  flowchart TD
+      A[Usuario / Carpeta Consume] -->|Carga de Documento| B[API Monolito Paperless-ngx]
+      B -->|Guarda metadatos iniciales| C[(PostgreSQL)]
+      B -->|Encola tarea de procesamiento| D[Redis / Valkey Broker]
+      D -->|Consume tarea asíncrona| E[Worker de Celery / OCR]
+      E -->|Ejecuta Tesseract / OCRmyPDF| F[Extracción de Texto y PDF procesado]
+      F -->|Guarda texto extraído e índice| C
+      F -->|Indexa para búsquedas| G[Motor de Búsqueda / Index]
+      H[Usuario] -->|Consulta/Búsqueda| B
+      B -->|Recupera coincidencias| G
+      B -->|Retorna vista y texto OCR| H
+  ```
 
 ---
 
@@ -273,7 +312,7 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 ### Aprendizajes Clave
 
 - **Cristian Galeano:** `[Reflexión individual sobre aprendizajes obtenidos]`
-- **Catriel Pereira:** `[Reflexión individual sobre aprendizajes obtenidos]`
+- **Catriel Pereira:** Durante este laboratorio comprendí el funcionamiento interno y la arquitectura monolítica de Paperless-ngx mediante su despliegue con Docker Compose. Pude analizar la interacción entre el servidor web en Django, la base de datos PostgreSQL y el broker Redis/Valkey para delegar las tareas pesadas de OCR y procesamiento a workers asíncronos de Celery sin bloquear la interfaz. Mapear los flujos críticos de ingesta, extracción de texto y búsqueda me permitió identificar con claridad los puntos de integración y los principales desafíos técnicos para desacoplar estos módulos en futuros microservicios independientes.
 - **Alex Mamani:** `[Reflexión individual sobre aprendizajes obtenidos]`
 - **Emanuel Gamarra:** `[Reflexión individual sobre aprendizajes obtenidos]`
 
