@@ -258,14 +258,20 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
 ### 2. Configuración del Repositorio y Organización del Equipo
 
-Para garantizar un flujo de trabajo ordenado, mantenible y alineado con los estándares del proyecto Capstone, el equipo **Dream Team** definió una estrategia de **dos repositorios independientes en GitLab**:
+Para garantizar un flujo de trabajo altamente desacoplado, mantenible y alineado con los estándares del patrón de **Microservicios (Polyrepo)**, el equipo **Dream Team** definió una estrategia de **cuatro repositorios independientes en GitLab**:
 
 1. **Repositorio de Documentación y Artefactos (`analisys-artifacts`):**
    - **Enlace al Repositorio:** [GitLab - DreamTeam / Analisys Artifacts](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analisys-artifacts)
    - **Propósito:** Alojar la documentación técnica del proyecto Capstone, informes de laboratorio, especificaciones de arquitectura, investigaciones (*spikes*), pruebas de concepto (*POCs*) y modelos LikeC4.
-2. **Repositorio del Código Legado y Servicios (`paperless-ngx`):**
+2. **Repositorio del Monolito Legado (`paperless-ngx`):**
    - **Enlace al Repositorio:** [GitLab - DreamTeam / Paperless-ngx Legacy](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx)
-   - **Propósito:** Alojar la base de código del monolito legado de Paperless-ngx (fijado en la versión estable `v3.2.1`), configuraciones de Docker Compose, scripts de automatización y el desarrollo de los futuros microservicios de OCR y Búsqueda.
+   - **Propósito:** Alojar la base de código del monolito legado de Paperless-ngx (fijado en la versión estable `v3.2.1`), configuraciones de Docker Compose y adaptaciones de la Capa Anticorrupción (ACL) para redirigir peticiones.
+3. **Repositorio del Microservicio de OCR (`ocr-service`):**
+   - **Enlace al Repositorio:** [GitLab - DreamTeam / OCR Microservice](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/ocr-service)
+   - **Propósito:** Código fuente independiente del microservicio de OCR (Fase 1), containerizado, con su propio Dockerfile, pipeline CI/CD y pruebas unitarias/integradas.
+4. **Repositorio del Microservicio de Búsqueda (`search-service`):**
+   - **Enlace al Repositorio:** [GitLab - DreamTeam / Search Microservice](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service)
+   - **Propósito:** Código fuente independiente del microservicio de Búsqueda e Indexación (Fase 2), containerizado, con motor de búsqueda optimizado, Dockerfile y pipeline CI/CD.
 
 ---
 
@@ -282,7 +288,7 @@ Para garantizar un flujo de trabajo ordenado, mantenible y alineado con los est�
   └── pocs/                     # Pruebas de concepto iniciales para microservicios
   ```
 
-  **b) Repositorio `paperless-ngx` (Legado & Microservicios):**
+  **b) Repositorio `paperless-ngx` (Sistema Monolítico Legado):**
   ```text
   paperless-ngx/
   ├── Dockerfile                # Dockerfile de producción del monolito
@@ -291,6 +297,26 @@ Para garantizar un flujo de trabajo ordenado, mantenible y alineado con los est�
   │   └── compose/              # Orquestación con Docker Compose (docker-compose.yml y .env)
   ├── src/                      # Código fuente del Backend (Django)
   └── src-ui/                   # Código fuente del Frontend (Angular SPA)
+  ```
+
+  **c) Repositorio `ocr-service` (Microservicio de OCR - Fase 1):**
+  ```text
+  ocr-service/
+  ├── .gitlab-ci.yml            # Pipeline CI/CD de compilación y publicación
+  ├── Dockerfile                # Imagen containerizada del servicio OCR
+  ├── README.md                 # Especificaciones de la API REST/gRPC de OCR
+  ├── src/                      # Código fuente del motor de OCR
+  └── tests/                    # Pruebas unitarias e integradas del microservicio
+  ```
+
+  **d) Repositorio `search-service` (Microservicio de Búsqueda - Fase 2):**
+  ```text
+  search-service/
+  ├── .gitlab-ci.yml            # Pipeline CI/CD de compilación y publicación
+  ├── Dockerfile                # Imagen containerizada del servicio de búsqueda
+  ├── README.md                 # Especificaciones de la API de indexación/búsqueda
+  ├── src/                      # Código fuente del motor de búsqueda e índice
+  └── tests/                    # Pruebas de rendimiento e integración
   ```
 
 ---
