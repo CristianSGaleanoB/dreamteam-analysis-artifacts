@@ -7,8 +7,7 @@
   "scripts": {
     "dev": "likec4 start .",
     "check": "likec4 check .",
-    "export:png": "likec4 export png -o diagrams .",
-    "export:svg": "likec4 export svg -o diagrams .",
+    "export:png": "likec4 export png -o images .",
     "build": "likec4 build . -o dist"
   },
   "devDependencies": {
