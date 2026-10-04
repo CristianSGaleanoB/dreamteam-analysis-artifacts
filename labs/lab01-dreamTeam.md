@@ -157,26 +157,24 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
   ![alt text](images/evidencia-despliegue1-Alex.png)
   ![alt text](images/evidencia-despliegue2-Alex.png)
 
-
 - **Identificación de menús y funcionalidades en la UI:**
-  - **Módulo / Carga de documentos:** se encuentra en el **Panel de control**, con el botón **Cargar documentos**. También se pueden arrastrar y soltar archivos en cualquier parte de la aplicación. El progreso se observa en la notificación de la campana y en **Tasks**.    
-   
-  ![alt text](images/upload-doc-Alex.png)   
 
-  - **Módulo / Sección de OCR:** no es una pantalla independiente, se compone de la sección de **Tasks** (estado del procesamiento) y de la pestaña **Contenido** del documento, donde se muestra el texto extraído.    
-   
-  ![alt text](images/ocr-doc-contenido-Alex.png)     
-  ![alt text](images/ocr-tasks-Alex.png)    
+  - **Módulo / Carga de documentos:** se encuentra en el **Panel de control**, con el botón **Cargar documentos**. También se pueden arrastrar y soltar archivos en cualquier parte de la aplicación. El progreso se observa en la notificación de la campana y en **Tasks**.
 
-  - **Módulo / Sección de Búsqueda:** se encuentra en la barra **Búsqueda** del encabezado. Realiza búsqueda de texto completo con autocompletado, ordena los resultados por relevancia y resalta las coincidencias.   
-     
-  ![alt text](images/search-Alex.png)   
+  ![alt text](images/upload-doc-Alex.png)
+
+  - **Módulo / Sección de OCR:** no es una pantalla independiente, se compone de la sección de **Tasks** (estado del procesamiento) y de la pestaña **Contenido** del documento, donde se muestra el texto extraído.
+
+  ![alt text](images/ocr-doc-contenido-Alex.png)
+  ![alt text](images/ocr-tasks-Alex.png)
+
+  - **Módulo / Sección de Búsqueda:** se encuentra en la barra **Búsqueda** del encabezado. Realiza búsqueda de texto completo con autocompletado, ordena los resultados por relevancia y resalta las coincidencias.
+
+  ![alt text](images/search-Alex.png)
   
+  - **Módulo / Filtrado de documentos:** se encuentra en el menú **Documentos**. Permite filtrar por etiquetas, interlocutores, tipos de documento, rutas de almacenamiento, fechas y campos personalizados. Los filtros pueden guardarse como **Vistas guardadas**.
 
-  - **Módulo / Filtrado de documentos:** se encuentra en el menú **Documentos**. Permite filtrar por etiquetas, interlocutores, tipos de documento, rutas de almacenamiento, fechas y campos personalizados. Los filtros pueden guardarse como **Vistas guardadas**.    
-   
   ![alt text](images/filter-alex.png)
-
 
 ##### 1.C.2. Mapeo de Flujos Críticos
 
@@ -198,7 +196,7 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 - **Documentación del flujo de Autenticación y Permisos (IAM):**
   - **Autenticación:** se accede con usuario y contraseña desde la pantalla de inicio de sesión. Las aplicaciones externas pueden acceder mediante la API con un token, el cual se consulta en **Mi Perfil**.
   - **Usuarios y grupos:** se gestionan desde **Usuarios & Grupos**, en la sección Administración. Se utilizó el usuario administrador `paperless` y se creó el usuario estándar.
-  - **Permisos:** el sistema maneja permisos globales por tipo de objeto y permisos por documento, que se configuran en la pestaña **Permisos**.    
+  - **Permisos:** el sistema maneja permisos globales por tipo de objeto y permisos por documento, que se configuran en la pestaña **Permisos**.
 
 - **Diagrama de Flujo (Alex Mamani):**
 
@@ -221,6 +219,7 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
       API -->|Resultados| UI
       UI -->|Muestra resultados| U
 ```
+
 ---
 
 #### 1.D. Emanuel Gamarra
@@ -346,13 +345,12 @@ Representación del sistema Paperless-ngx, sus usuarios principales e integracio
 
 Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, Frontend, Futuros Microservicios y Autenticación.
 
-- **Estado Actual (As-Is - Monolito puro):** muestra cómo está construido Paperless-ngx actualmente y como esta su flujo de trabajo. El usuario accede a la interfaz web (SPA), que consume la aplicación web y API REST del monolito. La API y el consumidor de la carpeta `consume` encolan tareas en el broker, haciendo que el worker las toma, procesa los documentos, guarda los metadatos en la base de datos, los archivos en el almacenamiento y actualiza el índice de búsqueda. La autenticación, los usuarios y los permisos se gestionan dentro del monolito. También se observan las integraciones externas actuales: servidores de correo, escáneres o carpetas de red, Apache Tika y Gotenberg.      
-
+- **Estado Actual (As-Is - Monolito puro):** muestra cómo está construido Paperless-ngx actualmente y como esta su flujo de trabajo. El usuario accede a la interfaz web (SPA), que consume la aplicación web y API REST del monolito. La API y el consumidor de la carpeta `consume` encolan tareas en el broker, haciendo que el worker las toma, procesa los documentos, guarda los metadatos en la base de datos, los archivos en el almacenamiento y actualiza el índice de búsqueda. La autenticación, los usuarios y los permisos se gestionan dentro del monolito. También se observan las integraciones externas actuales: servidores de correo, escáneres o carpetas de red, Apache Tika y Gotenberg.
 
   ![C4 Nivel 2 - As Is](../architecture/images/containers_asis.png)  
- 
+
   | Elemento | Tipo | Descripción | Conexiones |
-  |---|---|---|---|
+  | --- | --- | --- | --- |
   | Web UI (SPA) | Contenedor | Aplicación Angular que corre en el navegador. Se sirve como archivos estáticos desde la aplicación web. | API. |
   | Web Application & REST API | Contenedor | Aplicación Django que atiende HTTP y WebSocket, gestiona autenticación, usuarios y permisos, y sirve la SPA y la API REST. | SPA, broker, base de datos, índice, almacenamiento e IAM. |
   | Task Worker & Scheduler | Contenedor | Proceso Celery que procesa los documentos (OCR, clasificación e indexación), descarga correos y ejecuta tareas programadas. | Broker, base de datos, índice, almacenamiento, correo, Tika y Gotenberg. |
@@ -368,7 +366,7 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
   ![C4 Nivel 2 - Fase 1](../architecture/images/containers_phase1.png)  
 
   | Elemento | Tipo | Cambio | Conexiones |
-  |---|---|---|---|
+  | --- | --- | --- | --- |
   | Web Application & REST API | Contenedor (modificado) | Ahora envía sus métricas, registros y trazas a observabilidad. | Se agrega: observabilidad. |
   | Task Worker & Scheduler | Contenedor (modificado) | El OCR lo delega a la OCR ACL. | Se agrega: OCR ACL y observabilidad. |
   | Database y Full-text Index | Contenedor (modificado) | La base de datos ahora también guarda el texto extraído que entrega la OCR ACL. | Se agrega: OCR ACL (base de datos). |
@@ -382,15 +380,15 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
   Se mantienen sin cambios: Web UI (SPA), Folder Consumer, Message Broker y Mail Servers, Scanners, Tika y Gotenberg. Microservicio extraído en esta fase:
 
   | Microservicio | Descripción | Se comunica con |
-  |---|---|---|
+  | --- | --- | --- |
   | Future OCR Microservice | Se encargará de la extracción de texto de los escaneos. El monolito conserva los documentos y metadatos. | Event Broker, OCR ACL, IAM, File Storage y Observability Stack. |
 
-- **Fase 2 (To-Be - Extracción de la Búsqueda):** muestra la arquitectura con OCR y Búsqueda extraídos como microservicios. Una segunda capa anticorrupción envía las consultas de la API al servicio de búsqueda junto con el contexto del usuario. El servicio devuelve los identificadores coincidentes y el monolito los filtra por permisos antes de responder. La indexación se dispara con el evento que publica el servicio de OCR al terminar. El monolito conserva los documentos, los metadatos y los permisos, mientras que el IAM y la observabilidad son transversales a todos los servicios.     
+- **Fase 2 (To-Be - Extracción de la Búsqueda):** muestra la arquitectura con OCR y Búsqueda extraídos como microservicios. Una segunda capa anticorrupción envía las consultas de la API al servicio de búsqueda junto con el contexto del usuario. El servicio devuelve los identificadores coincidentes y el monolito los filtra por permisos antes de responder. La indexación se dispara con el evento que publica el servicio de OCR al terminar. El monolito conserva los documentos, los metadatos y los permisos, mientras que el IAM y la observabilidad son transversales a todos los servicios.
 
-  ![C4 Nivel 2 - Fase 2](../architecture/images/containers_phase2.png)    
+  ![C4 Nivel 2 - Fase 2](../architecture/images/containers_phase2.png)
 
   | Elemento | Tipo | Cambio | Conexiones |
-  |---|---|---|---|
+  | --- | --- | --- | --- |
   | Web Application & REST API | Contenedor (modificado) | Las búsquedas las delega a la Search ACL. | Se agrega: Search ACL. |
   | Database y Full-text Index | Contenedor (modificado) | La base de datos ahora también la usa la Search ACL para filtrar por permisos. | Se agrega: Search ACL (base de datos). |
   | Search Anti-Corruption Layer | Capa anticorrupción (nuevo) | Módulo Python dentro del monolito que reemplaza las llamadas al índice en disco. Envía las consultas al microservicio de búsqueda y aplica el filtro de permisos. | API, microservicio de búsqueda, base de datos e IAM. |
@@ -402,7 +400,7 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
   Se mantienen sin cambios: Web UI (SPA), Task Worker & Scheduler, Folder Consumer, Message Broker, OCR ACL, Future OCR Microservice, File Storage y Mail Servers, Scanners, Tika y Gotenberg. Microservicios extraídos hasta esta fase:
 
   | Microservicio | Descripción | Se comunica con |
-  |---|---|---|
+  | --- | --- | --- |
   | Future OCR Microservice | Se mantiene igual que en la Fase 1. | Event Broker, OCR ACL, IAM, File Storage y Observability Stack. |
   | Future Search Microservice | Se encargará de la indexación y las consultas. El monolito conserva los permisos y las reglas de filtrado. | Search ACL, Event Broker, IAM y Observability Stack. |
 
