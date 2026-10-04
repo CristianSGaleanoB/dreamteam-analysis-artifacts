@@ -8,6 +8,13 @@
 
 ---
 
+<style>
+img {
+  max-width: 100%;
+  height: auto;
+}
+</style>
+
 ## Objetivos del Laboratorio
 
 1. **Comprender el funcionamiento de Paperless-ngx**, sus módulos principales y puntos críticos para extracción/migración.
@@ -228,8 +235,11 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
 Representación del sistema Paperless-ngx, sus usuarios principales e integraciones externas, incluyendo la proyección futura de microservicios.
 
-- **Captura o imagen alternativa del Diagrama de Contexto:**  
-  `[Insertar imagen]`
+- **Diagrama de Paisaje (Landscape):**
+  ![C4 Landscape](../architecture/images/index.png)
+
+- **Diagrama de Contexto (Context View):**
+  ![C4 Nivel 1 - Contexto](../architecture/images/context_view.png)
 
 ---
 
@@ -237,8 +247,14 @@ Representación del sistema Paperless-ngx, sus usuarios principales e integracio
 
 Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, Frontend, Futuros Microservicios y Autenticación.
 
-- **Captura o imagen alternativa del Diagrama de Contenedores:**  
-  `[Insertar imagen]`
+- **Estado Actual (As-Is - Monolito puro):**
+  ![C4 Nivel 2 - As Is](../architecture/images/containers_asis.png)
+
+- **Fase 1 (To-Be - Extracción del OCR):**
+  ![C4 Nivel 2 - Fase 1](../architecture/images/containers_phase1.png)
+
+- **Fase 2 (To-Be - Extracción de la Búsqueda):**
+  ![C4 Nivel 2 - Fase 2](../architecture/images/containers_phase2.png)
 
 ---
 
