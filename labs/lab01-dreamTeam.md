@@ -33,30 +33,121 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
 - **Comandos ejecutados y configuración:**
 
-  ```bash
-  # Registrar aquí los comandos utilizados para clonar, configurar y levantar con Docker Compose
+  Se siguió la sección *Docker Compose Install* de la documentación oficial (`docs/setup.md`, publicada en docs.paperless-ngx.com), trabajando directamente en la carpeta `docker/compose` del repositorio, donde ya están `docker-compose.postgres.yml`, `docker-compose.env` y `.env`. Se eligió la variante PostgreSQL, que la documentación recomienda para instalaciones nuevas. En `docker-compose.env` se editó a mano la clave secreta (`PAPERLESS_SECRET_KEY`, obligatoria, con un valor de prueba) y, para que el superusuario quede creado al arrancar, se agregaron las variables `PAPERLESS_ADMIN_USER`, `PAPERLESS_ADMIN_PASSWORD` y `PAPERLESS_ADMIN_MAIL` (usuario `Cris26`, contraseña de prueba). Entorno: Windows 11, Docker Desktop (Docker 28.4.0, Compose v2.39.2) y Paperless-ngx v3.2.1.
+
+  ```powershell
+  # 1. Ubicarse en la carpeta de Docker Compose del repositorio
+  cd docker\compose
+
+  # 2. Editar docker-compose.env con un editor de texto:
+  #    - PAPERLESS_SECRET_KEY=<valor de prueba>  (reemplaza el valor por defecto change-me)
+  #    - agregar al final del archivo:
+  #        PAPERLESS_ADMIN_USER=Cris26
+  #        PAPERLESS_ADMIN_PASSWORD=123
+  #        PAPERLESS_ADMIN_MAIL=cris26@example.com
+
+  # 3. Descargar las imágenes y levantar los contenedores
+  docker compose -f docker-compose.postgres.yml pull
+  docker compose -f docker-compose.postgres.yml up -d
+  docker compose -f docker-compose.postgres.yml ps
   ```
 
+  Se levantan tres contenedores: `db` (PostgreSQL 18), `broker` (Valkey, compatible con Redis) y `webserver`, que ejecuta en un mismo contenedor el servidor web, el worker de Celery, el planificador y el consumidor de la carpeta `consume`. La aplicación queda publicada en el puerto 8000. Se usó la imagen publicada `ghcr.io/paperless-ngx/paperless-ngx:latest`; no se construyó desde el código fuente.
+
+  ![Config Cristian](images/config-Cristian.png)
+
+  ![Pull Cristian](images/pull-Cristian.png)
+
+  ![Up y ps Cristian](images/up-ps-Cristian.png)
+
 - **Evidencia del despliegue:**
-  - *Captura del sistema en ejecución (pantalla principal, login, dashboard):*  
-    `[Insertar captura de pantalla de Cristian Galeano]`
+
+  Al abrir `http://localhost:8000` aparece la pantalla de inicio de sesión. El superusuario `Cris26` se creó automáticamente al arrancar el contenedor, a partir de las variables definidas en `docker-compose.env`. Por eso no se muestra el formulario de registro de la primera cuenta que aparece cuando no existe ningún usuario.
+
+  ![Login Cristian](images/login-Cristian.png)
+
+  ![Dashboard Cristian](images/dashboard-Cristian.png)
 
 - **Identificación de menús y funcionalidades en la UI:**
-  - **Módulo / Sección de OCR:** `[Describir ubicación en UI y opciones encontradas]`
-  - **Módulo / Sección de Búsqueda:** `[Describir ubicación en UI y filtros/opciones observadas]`
+
+  - **Módulo / Sección de OCR:** no es una pantalla independiente, se compone de tres partes:
+    - **Configuración → Ajustes de OCR** (sección Administración): permite ajustar Tipo de Salida, Idioma, Páginas, Modo, Archive File Generation, Imagen DPI, Limpiar, Corregir sesgo, Rotar páginas, Umbral de rotación de páginas, Máx. píxeles de imagen, Estrategia de Conversión de Color y Parámetros OCR. Más abajo hay opciones para un motor de OCR remoto (Remote OCR Engine, API Key, Endpoint y Mode). No se modificó ningún valor.
+    - **Tasks** (sección Administración): muestra el estado de cada procesamiento.
+    - Pestaña **Contenido** del documento: muestra el texto extraído.
+
+    ![Módulo OCR Cristian](images/modulo-OCR-Cristian.png)
+
+    ![Tasks Cristian](images/ocr-tasks-Cristian.png)
+
+  - **Módulo / Sección de Búsqueda:** se encuentra en dos lugares:
+    - La barra **Búsqueda** del encabezado, que muestra los documentos coincidentes mientras se escribe.
+    - El menú **Documentos**, que tiene un selector de modo de búsqueda (*Título*, *Título y contenido*, *NSF*, *Tipo archivo*, *Duplicates* y *Búsqueda avanzada*) y filtros por Etiquetas, Interlocutor, Tipo de documento, Ruta de almacenamiento, Fechas y Permisos. También hay un botón **Vistas** y una entrada **Vistas guardadas** en la barra lateral, que no se probaron en este laboratorio.
+
+    ![Búsqueda Cristian](images/search-Cristian.png)
+
+    ![Filtros de búsqueda Cristian](images/search-module-Cristian.png)
 
 ##### 1.A.2. Mapeo de Flujos Críticos
 
-- **Documentación del flujo de Carga de Documentos:**  
-  `[Descripción detallada del paso a paso de carga realizado por Cristian]`
-- **Documentación del flujo de OCR:**  
-  `[Mecanismo de activación y visualización del resultado del texto extraído]`
-- **Documentación del flujo de Búsqueda de Documentos:**  
-  `[Funcionamiento de la búsqueda simple y avanzada, y resultados obtenidos]`
-- **Documentación del flujo de Autenticación y Permisos (IAM):**  
-  `[Gestión de usuarios, roles, permisos y acceso observados en la plataforma]`
-- **Diagrama de Flujo (Cristian Galeano):**  
-  `[Insertar imagen o diagrama de flujo diseñado por Cristian]`
+- **Documentación del flujo de Carga de Documentos:**
+  1. Se inició sesión en `http://localhost:8000` con el usuario `Cris26`.
+  2. En el **Panel de control** se usó el botón **Cargar documentos** y se seleccionó la imagen `invoice-acme.png`, una factura de prueba con el texto "INVOICE 2026-001, Customer: Acme Corporation, Service: Software migration consulting, Total amount: 1500 dollars".
+  3. Una tarjeta en la esquina inferior derecha mostró "Procesando documento…" mientras se ejecutaba la tarea en segundo plano.
+  4. En **Tasks → Recently completed** la tarea aparece como "Procesar Archivo" con origen "Interfaz de usuario web" y el resultado "Success. New document id 1 created". Junto a ella aparece la tarea programada "Buscar correo", que Paperless ejecuta por su cuenta.
+  5. El documento apareció en **Documentos** con el título `invoice-acme`.
+
+  Según la documentación y el código, la misma tarea de consumo también se ejecuta cuando se copia un archivo a la carpeta `consume`, cuando llega un correo (menú **Correo**) o cuando se envía un archivo por la API REST. En este laboratorio solo se probó la carga desde la interfaz web.
+
+  La captura muestra el selector de archivos con `invoice-acme.png` seleccionado, después de hacer clic en **Cargar documentos**.
+
+  ![Carga de documento](images/upload-document-Cristian.png)
+
+  ![Lista de documentos](images/documentos-lista-Cristian.png)
+
+- **Documentación del flujo de OCR:**
+  - **Mecanismo de activación:** el OCR se ejecuta de forma automática durante el consumo del documento, sin ninguna acción adicional del usuario. En los registros del contenedor (`docker compose logs webserver`) se observó que OCRmyPDF detectó que el archivo era una imagen, la convirtió a PDF, ejecutó el reconocimiento de texto y generó un PDF/A-2b. La tarea terminó en unos 4 segundos con el mensaje `consumption finished`.
+  - **Visualización del resultado:** al abrir el documento desde **Documentos** y seleccionar la pestaña **Contenido**, se muestra el texto extraído junto a la vista previa. El texto coincidió con el de la factura: "INVOICE 2026-001 / Customer: Acme Corporation / Service: Software migration consulting / Total amount: 1500 dollars / Date: 2 October 2026".
+
+  ![Contenido OCR Cristian](images/ocr-doc-contenido-Cristian.png)
+
+- **Documentación del flujo de Búsqueda de Documentos:**
+  - **Búsqueda simple:** se escribió `consu`, el inicio de la palabra `consulting`, en la barra **Búsqueda** del encabezado. Esa palabra no está en el título (`invoice-acme`) ni en etiquetas, solo existe en el texto extraído por el OCR. El sistema devolvió el documento mientras se escribía, lo que confirma que la búsqueda se hace sobre el contenido y no solo sobre los títulos.
+  - **Búsqueda y filtros en la lista de documentos:** el menú **Documentos** ofrece el selector de modo (*Título*, *Título y contenido*, *NSF*, *Tipo archivo*, *Duplicates*, *Búsqueda avanzada*) y los filtros por Etiquetas, Interlocutor, Tipo de documento, Ruta de almacenamiento, Fechas y Permisos. En este laboratorio no se probó el modo *Búsqueda avanzada* ni se guardó una vista.
+
+- **Documentación del flujo de Autenticación y Permisos (IAM):**
+  - **Autenticación:** el superusuario `Cris26` se crea al arrancar el contenedor con las variables `PAPERLESS_ADMIN_USER` y `PAPERLESS_ADMIN_PASSWORD`. Si no se definen esas variables, el primer acceso a la aplicación solicita registrar la primera cuenta, que queda como superusuario. Después se accede con usuario y contraseña desde la pantalla de inicio de sesión. La API REST admite además autenticación con token. La documentación oficial recomienda crear una cuenta de usuario separada para el uso diario, porque el superusuario tiene acceso total a todos los objetos y documentos. No se probaron inicio de sesión con proveedores externos ni doble factor de autenticación.
+  - **Usuarios y grupos:** se gestionan desde **Usuarios & Grupos**, en la sección Administración, con los botones *Añadir usuario* y *Añadir grupo*. En una instalación nueva solo existe el superusuario inicial (`Cris26`) y no hay grupos.
+  - **Permisos:** cada documento tiene una pestaña **Permisos** con un *Propietario* (en la prueba, `Cris26`) y listas de usuarios y grupos con permiso de *Vista* y de *Edición*. Los permisos de edición también conceden permisos de visualización. La pantalla indica que los objetos sin propietario pueden ser vistos y editados por todos los usuarios.
+
+  ![Usuarios y grupos](images/usuarios-grupos-Cristian.png)
+
+  ![Permisos del documento](images/permisos-doc-Cristian.png)
+
+- **Diagrama de Flujo (Cristian Galeano):**
+
+  ```mermaid
+  flowchart TD
+      U([Usuario]) -->|Inicia sesión| UI[Interfaz web]
+      UI -->|Credenciales| API[API del monolito]
+      API -->|Valida usuario y permisos| DB[(PostgreSQL)]
+
+      U -->|Sube documento| UI
+      UI -->|Envía archivo| API
+      API -->|Encola tarea de consumo| BR[(Broker Valkey)]
+      CF[Carpeta consume] -->|Archivo nuevo| BR
+      BR -->|Entrega la tarea| W[Worker Celery]
+      W -->|Ejecuta OCRmyPDF| OCR[Texto extraído y PDF/A]
+      OCR -->|Resultado| W
+      W -->|Guarda documento y contenido| DB
+      W -->|Actualiza el índice| IDX[(Índice de búsqueda)]
+
+      U -->|Busca o filtra| UI
+      UI -->|Consulta| API
+      API -->|Busca texto| IDX
+      API -->|Filtra por permisos| DB
+      API -->|Resultados y pestaña Contenido| UI
+      UI -->|Muestra resultados| U
+  ```
 
 ---
 
