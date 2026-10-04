@@ -258,7 +258,7 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
 ### 2. Configuración del Repositorio y Organización del Equipo
 
-Para garantizar un flujo de trabajo altamente desacoplado, mantenible y alineado con los estándares del patrón de **Microservicios (Polyrepo)**, el equipo **Dream Team** definió una estrategia de **cuatro repositorios independientes en GitLab**:
+Para garantizar un flujo de trabajo desacoplado, mantenible y alineado con los estándares del patrón de microservicios, definimos una estrategia de **cuatro repositorios independientes en GitLab**:
 
 1. **Repositorio de Documentación y Artefactos (`analisys-artifacts`):**
    - **Enlace al Repositorio:** [GitLab - DreamTeam / Analisys Artifacts](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analisys-artifacts)
@@ -322,23 +322,7 @@ Para garantizar un flujo de trabajo altamente desacoplado, mantenible y alineado
 ---
 
 - **Resumen del README.md Inicial:**
-  - **Objetivo del capstone:** Modernización incremental del sistema de gestión documental monolítico Paperless-ngx mediante la aplicación del patrón *Strangler Fig*, extrayendo de forma aislada y containerizada los módulos críticos de **OCR (Fase 1)** y **Búsqueda (Fase 2)** hacia microservicios independientes sin interrumpir la operación del negocio.
-  - **Enlace a la documentación del sistema legado:** [Documentación Oficial de Paperless-ngx](https://docs.paperless-ngx.com/)
-  - **Tareas iniciales completadas (Semana 1):**
-    1. Despliegue local exitoso del monolito con Docker Compose y fijación de versión inmutable `v3.2.1`.
-    2. Mapeo individual de los flujos críticos de la plataforma (Carga, OCR, Búsqueda, IAM).
-    3. Creación y estructuración de la estrategia multi-repositorio en GitLab.
-    4. Modelado de la arquitectura visual mediante diagramas C4 Nivel 1 (Contexto) y Nivel 2 (Contenedores) en LikeC4.
-    5. Configuración del tablero Kanban inicial y desarrollo de la primera sesión de alineación del equipo.
-
-  - **Miembros del grupo y roles iniciales:**
-
-| Nombre Completo | Rol Inicial | Responsabilidad Principal |
-| :--- | :--- | :--- |
-| **Cristian Galeano** | `Software Architect / Tech Lead` | Definición de límites arquitectónicos, diseño de diagramas C4 y guía técnica del equipo. |
-| **Catriel Pereira** | `DevOps & Infrastructure Lead` | Gestión de Docker Compose, estrategia de contenedores, pinning de imágenes y CI/CD en GitLab. |
-| **Alex Mamani** | `Backend Developer & Quality Eng.` | Análisis de APIs del monolito, validación de endpoints y diseño de casos de prueba. |
-| **Emanuel Gamarra** | `Fullstack Dev & Agile Coordinator` | Gestión del tablero Kanban, coordinación de reuniones de alineación y soporte en flujos UI/UX. |
+  - Consulta el [README.md principal del repositorio](../../README.md) para el detalle del objetivo del Capstone, enlace a la documentación del sistema legado, tareas completadas y la tabla con nombres y roles iniciales del equipo.
 
 ---
 
