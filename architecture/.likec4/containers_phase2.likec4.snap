@@ -1,0 +1,3108 @@
+{
+  "_type": "element",
+  "tags": null,
+  "links": null,
+  "viewOf": "paperless",
+  "_stage": "layouted",
+  "sourcePath": "model.c4",
+  "description": null,
+  "title": "C4 Level 2 - Container Diagram (To-Be, Phase 2: OCR + Search)",
+  "id": "containers_phase2",
+  "autoLayout": {
+    "direction": "TB"
+  },
+  "hash": "tJ_V39MGTRuIcCQFRA7ZUkQ1KL0jF861UzycD28Bo3I",
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "width": 5098,
+    "height": 1562
+  },
+  "nodes": [
+    {
+      "id": "endUser",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [],
+      "outEdges": [
+        "o4wn2f"
+      ],
+      "title": "End User",
+      "modelRef": "endUser",
+      "shape": "person",
+      "color": "sky",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Uploads scanned documents, views extracted OCR text, and searches files."
+      },
+      "tags": [],
+      "kind": "person",
+      "x": 3082,
+      "y": 314,
+      "width": 345,
+      "height": 180,
+      "labelBBox": {
+        "x": 19,
+        "y": 56,
+        "width": 309,
+        "height": 65
+      }
+    },
+    {
+      "id": "adminUser",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [],
+      "outEdges": [
+        "5dkbaf",
+        "5dk08t"
+      ],
+      "title": "Administrator",
+      "modelRef": "adminUser",
+      "shape": "person",
+      "color": "sky",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Manages users, groups, permissions and system configuration. Permissions are enforced inside the monolith."
+      },
+      "tags": [],
+      "kind": "person",
+      "x": 2538,
+      "y": -56,
+      "width": 366,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 330,
+        "height": 83
+      }
+    },
+    {
+      "id": "apiClient",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [],
+      "outEdges": [
+        "1qii9mq"
+      ],
+      "title": "API / Mobile Client",
+      "modelRef": "apiClient",
+      "shape": "person",
+      "color": "sky",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Third-party and mobile apps that upload and read documents through the REST API using tokens."
+      },
+      "tags": [],
+      "kind": "person",
+      "x": 1910,
+      "y": -117,
+      "width": 340,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 304,
+        "height": 83
+      }
+    },
+    {
+      "id": "scanners",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [],
+      "outEdges": [
+        "13jb8wg"
+      ],
+      "title": "Scanners / Network Shares",
+      "modelRef": "scanners",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Devices and shares that drop files into the consume folder."
+      },
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 1432,
+      "y": -117,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 56,
+        "width": 283,
+        "height": 65
+      }
+    },
+    {
+      "id": "ocrService",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "15tut54"
+      ],
+      "outEdges": [
+        "1pa39c8"
+      ],
+      "title": "Future OCR Microservice",
+      "modelRef": "ocrService",
+      "shape": "rectangle",
+      "color": "amber",
+      "style": {
+        "border": "dashed",
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Will own text extraction from scans (containerized, independent). Monolith keeps documents and metadata."
+      },
+      "tags": [],
+      "kind": "futureService",
+      "x": 926,
+      "y": 1255,
+      "width": 339,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 303,
+        "height": 83
+      }
+    },
+    {
+      "id": "searchService",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "1yvdimg"
+      ],
+      "outEdges": [
+        "1mjnts8"
+      ],
+      "title": "Future Search Microservice",
+      "modelRef": "searchService",
+      "shape": "rectangle",
+      "color": "amber",
+      "style": {
+        "border": "dashed",
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Will own indexing and querying. Monolith keeps permissions and filtering rules."
+      },
+      "tags": [],
+      "kind": "futureService",
+      "x": 2929,
+      "y": 1334,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 22,
+        "y": 56,
+        "width": 276,
+        "height": 65
+      }
+    },
+    {
+      "id": "eventBus",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "nh4m83"
+      ],
+      "outEdges": [
+        "1pshpyb"
+      ],
+      "title": "Event Broker",
+      "modelRef": "eventBus",
+      "shape": "queue",
+      "color": "amber",
+      "style": {
+        "border": "dashed",
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Asynchronous messaging between monolith and microservices (DocumentReceived, OcrCompleted, IndexRequested). Technology to be decided."
+      },
+      "tags": [],
+      "kind": "futureQueue",
+      "x": 1565,
+      "y": 1299,
+      "width": 370,
+      "height": 172,
+      "labelBBox": {
+        "x": 22,
+        "y": 34,
+        "width": 327,
+        "height": 101
+      }
+    },
+    {
+      "id": "paperless",
+      "parent": null,
+      "level": 0,
+      "children": [
+        "paperless.spa",
+        "paperless.consumer",
+        "paperless.worker",
+        "paperless.api",
+        "paperless.ocrAcl",
+        "paperless.broker",
+        "paperless.searchIndex",
+        "paperless.searchAcl",
+        "paperless.db"
+      ],
+      "inEdges": [
+        "o4wn2f",
+        "5dkbaf",
+        "5dk08t",
+        "1qii9mq",
+        "13jb8wg",
+        "1pa39c8",
+        "1mjnts8",
+        "1pshpyb"
+      ],
+      "outEdges": [
+        "puxeym",
+        "l16m3e",
+        "rh3qzi",
+        "13v21j5",
+        "1s0mus4",
+        "pyusi8",
+        "80pjy4",
+        "yj0aqe",
+        "15tut54",
+        "nh4m83",
+        "ifkqbq",
+        "1yvdimg"
+      ],
+      "title": "Paperless-ngx System",
+      "modelRef": "paperless",
+      "shape": "rectangle",
+      "color": "indigo",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Legacy monolith (Django + Angular + Celery). Owns documents, metadata, permissions, OCR and search today."
+      },
+      "tags": [],
+      "kind": "mainSystem",
+      "depth": 1,
+      "navigateTo": "containers_asis",
+      "x": 845,
+      "y": 252,
+      "width": 2086,
+      "height": 908,
+      "labelBBox": {
+        "x": 6,
+        "y": 0,
+        "width": 146,
+        "height": 15
+      }
+    },
+    {
+      "id": "paperless.spa",
+      "parent": "paperless",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "o4wn2f",
+        "5dkbaf",
+        "1n4y8pc"
+      ],
+      "outEdges": [
+        "1np8vf4"
+      ],
+      "title": "Web UI (SPA)",
+      "modelRef": "paperless.spa",
+      "shape": "browser",
+      "color": "blue",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Single-page app that runs in the browser. Built from src-ui and served as static files by the web application."
+      },
+      "tags": [],
+      "technology": "Angular, TypeScript",
+      "kind": "spaApp",
+      "x": 2567,
+      "y": 312,
+      "width": 322,
+      "height": 180,
+      "labelBBox": {
+        "x": 22,
+        "y": 37,
+        "width": 278,
+        "height": 103
+      }
+    },
+    {
+      "id": "paperless.consumer",
+      "parent": "paperless",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "13jb8wg"
+      ],
+      "outEdges": [
+        "t93kd3",
+        "80pjy4"
+      ],
+      "title": "Folder Consumer",
+      "modelRef": "paperless.consumer",
+      "shape": "rectangle",
+      "color": "blue",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Watches the consume folder and enqueues a task for every new file."
+      },
+      "tags": [],
+      "technology": "Python, Django management command (watchdog)",
+      "kind": "serverApp",
+      "x": 1412,
+      "y": 327,
+      "width": 341,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 46,
+        "width": 306,
+        "height": 85
+      }
+    },
+    {
+      "id": "paperless.worker",
+      "parent": "paperless",
+      "level": 1,
+      "children": [],
+      "inEdges": [],
+      "outEdges": [
+        "18jify7",
+        "1gc34vu",
+        "gqkg18",
+        "10hw5l8",
+        "13v21j5",
+        "1s0mus4",
+        "pyusi8"
+      ],
+      "title": "Task Worker & Scheduler",
+      "modelRef": "paperless.worker",
+      "shape": "rectangle",
+      "color": "blue",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Runs the consumption pipeline: parsing, OCR (OCRmyPDF/Tesseract), classification and indexing. Also fetches mail and runs scheduled tasks."
+      },
+      "tags": [],
+      "technology": "Python, Celery (worker + beat)",
+      "kind": "serverApp",
+      "x": 907,
+      "y": 335,
+      "width": 344,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 28,
+        "width": 308,
+        "height": 121
+      }
+    },
+    {
+      "id": "paperless.api",
+      "parent": "paperless",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "5dk08t",
+        "1qii9mq",
+        "1np8vf4"
+      ],
+      "outEdges": [
+        "1n4y8pc",
+        "1q9ckj5",
+        "1lr7ino",
+        "2avmq",
+        "1g6ido2",
+        "puxeym",
+        "l16m3e",
+        "rh3qzi"
+      ],
+      "title": "Web Application & REST API",
+      "modelRef": "paperless.api",
+      "shape": "rectangle",
+      "color": "blue",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Handles HTTP and WebSocket. Owns authentication, users, groups and permissions. Serves the SPA, the Django admin and the REST API."
+      },
+      "tags": [],
+      "technology": "Python, Django, Django REST Framework, ASGI server",
+      "kind": "serverApp",
+      "x": 1901,
+      "y": 317,
+      "width": 360,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 28,
+        "width": 324,
+        "height": 120
+      }
+    },
+    {
+      "id": "paperless.ocrAcl",
+      "parent": "paperless",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "1pa39c8",
+        "1pshpyb",
+        "10hw5l8"
+      ],
+      "outEdges": [
+        "hdt5cs",
+        "yj0aqe",
+        "15tut54",
+        "nh4m83"
+      ],
+      "title": "OCR Anti-Corruption Layer",
+      "modelRef": "paperless.ocrAcl",
+      "shape": "rectangle",
+      "color": "amber",
+      "style": {
+        "border": "dashed",
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Replaces the in-process OCR step of the worker. Translates a legacy document into an OCR request, publishes it and maps the result back to the legacy model."
+      },
+      "tags": [],
+      "technology": "Python module inside the monolith (Phase 1)",
+      "kind": "adapter",
+      "x": 1571,
+      "y": 921,
+      "width": 346,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 28,
+        "width": 311,
+        "height": 120
+      }
+    },
+    {
+      "id": "mailServer",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "13v21j5"
+      ],
+      "outEdges": [],
+      "title": "Mail Servers",
+      "modelRef": "mailServer",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "IMAP mailboxes that Paperless pulls attachments from, and the SMTP server it sends notifications through."
+      },
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 312,
+      "y": 349,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 19,
+        "y": 47,
+        "width": 282,
+        "height": 83
+      }
+    },
+    {
+      "id": "paperless.broker",
+      "parent": "paperless",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "1q9ckj5",
+        "18jify7",
+        "t93kd3"
+      ],
+      "outEdges": [],
+      "title": "Message Broker",
+      "modelRef": "paperless.broker",
+      "shape": "queue",
+      "color": "green",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Celery task queue, cache and channel layer for WebSocket status updates."
+      },
+      "tags": [],
+      "technology": "Valkey (Redis-compatible)",
+      "kind": "messageQueue",
+      "x": 887,
+      "y": 946,
+      "width": 339,
+      "height": 172,
+      "labelBBox": {
+        "x": 22,
+        "y": 42,
+        "width": 296,
+        "height": 85
+      }
+    },
+    {
+      "id": "paperless.searchIndex",
+      "parent": "paperless",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "2avmq",
+        "gqkg18"
+      ],
+      "outEdges": [],
+      "title": "Full-text Index",
+      "modelRef": "paperless.searchIndex",
+      "shape": "storage",
+      "color": "green",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Full-text index written by the worker and read by the web application, both on the same disk."
+      },
+      "tags": [],
+      "technology": "On-disk index in the data volume (engine to be confirmed)",
+      "kind": "fileStorage",
+      "x": 1728,
+      "y": 637,
+      "width": 346,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 37,
+        "width": 311,
+        "height": 103
+      }
+    },
+    {
+      "id": "paperless.searchAcl",
+      "parent": "paperless",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "1mjnts8",
+        "1g6ido2"
+      ],
+      "outEdges": [
+        "v4ge30",
+        "ifkqbq",
+        "1yvdimg"
+      ],
+      "title": "Search Anti-Corruption Layer",
+      "modelRef": "paperless.searchAcl",
+      "shape": "rectangle",
+      "color": "amber",
+      "style": {
+        "border": "dashed",
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Replaces the on-disk index calls. Sends queries to the Search service and applies the permission filter before returning results to the API."
+      },
+      "tags": [],
+      "technology": "Python module inside the monolith (Phase 2)",
+      "kind": "adapter",
+      "x": 2509,
+      "y": 1011,
+      "width": 340,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 28,
+        "width": 304,
+        "height": 121
+      }
+    },
+    {
+      "id": "storage",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "l16m3e",
+        "1s0mus4",
+        "80pjy4"
+      ],
+      "outEdges": [],
+      "title": "File Storage",
+      "modelRef": "storage",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Local or network volumes holding originals, archive PDFs, thumbnails and exports. No object storage is used today."
+      },
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 889,
+      "y": -121,
+      "width": 326,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 291,
+        "height": 83
+      }
+    },
+    {
+      "id": "observability",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "rh3qzi",
+        "pyusi8"
+      ],
+      "outEdges": [],
+      "title": "Observability Stack",
+      "modelRef": "observability",
+      "shape": "rectangle",
+      "color": "amber",
+      "style": {
+        "border": "dashed",
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Central metrics, logs and traces for monolith and microservices (DevOps / observability). Technology to be decided."
+      },
+      "tags": [],
+      "kind": "futureService",
+      "x": 1430,
+      "y": -497,
+      "width": 333,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 297,
+        "height": 83
+      }
+    },
+    {
+      "id": "paperless.db",
+      "parent": "paperless",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "1lr7ino",
+        "1gc34vu",
+        "hdt5cs",
+        "v4ge30"
+      ],
+      "outEdges": [],
+      "title": "Database",
+      "modelRef": "paperless.db",
+      "shape": "cylinder",
+      "color": "green",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Stores document metadata, tags, correspondents, users, groups and permissions."
+      },
+      "tags": [],
+      "technology": "PostgreSQL 18",
+      "kind": "database",
+      "x": 2548,
+      "y": 675,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 42,
+        "y": 37,
+        "width": 236,
+        "height": 103
+      }
+    },
+    {
+      "id": "idp",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "puxeym",
+        "yj0aqe",
+        "ifkqbq"
+      ],
+      "outEdges": [],
+      "title": "IAM",
+      "modelRef": "idp",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Identity and access management. Authenticates users. Technology not decided yet; the legacy system supports OIDC/OAuth providers and remote-user header SSO."
+      },
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 2583,
+      "y": 1193,
+      "width": 359,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 38,
+        "width": 323,
+        "height": 101
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "o4wn2f",
+      "source": "endUser",
+      "target": "paperless.spa",
+      "label": "Uses the web interface",
+      "description": {
+        "txt": "HTTPS"
+      },
+      "points": [
+        [
+          3115,
+          401
+        ],
+        [
+          3044,
+          399
+        ],
+        [
+          2959,
+          400
+        ],
+        [
+          2891,
+          400
+        ]
+      ],
+      "labelBBox": {
+        "x": 2908,
+        "y": 360,
+        "width": 146,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1x5zqpc"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 3003,
+          "y": 400
+        }
+      ]
+    },
+    {
+      "id": "5dkbaf",
+      "source": "adminUser",
+      "target": "paperless.spa",
+      "label": "Manages users, permissions and settings",
+      "description": {
+        "txt": "HTTPS"
+      },
+      "points": [
+        [
+          2727,
+          126
+        ],
+        [
+          2730,
+          159
+        ],
+        [
+          2733,
+          195
+        ],
+        [
+          2734,
+          212
+        ],
+        [
+          2736,
+          230
+        ],
+        [
+          2709,
+          215
+        ],
+        [
+          2710,
+          235
+        ],
+        [
+          2710,
+          248
+        ],
+        [
+          2712,
+          271
+        ],
+        [
+          2714,
+          294
+        ]
+      ],
+      "labelBBox": {
+        "x": 2731,
+        "y": 191,
+        "width": 262,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "hediz5"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 2716,
+          "y": 153
+        },
+        {
+          "x": 2720,
+          "y": 195
+        },
+        {
+          "x": 2722,
+          "y": 233
+        }
+      ]
+    },
+    {
+      "id": "5dk08t",
+      "source": "adminUser",
+      "target": "paperless.api",
+      "label": "Uses Django admin and runs management \ncommands",
+      "description": {
+        "txt": "HTTPS, CLI"
+      },
+      "points": [
+        [
+          2535,
+          123
+        ],
+        [
+          2341,
+          220
+        ],
+        [
+          2049,
+          370
+        ],
+        [
+          1961,
+          443
+        ],
+        [
+          1913,
+          644
+        ],
+        [
+          2199,
+          328
+        ],
+        [
+          2171,
+          351
+        ],
+        [
+          2170,
+          352
+        ],
+        [
+          2167,
+          354
+        ],
+        [
+          2165,
+          355
+        ]
+      ],
+      "labelBBox": {
+        "x": 2255,
+        "y": 184,
+        "width": 270,
+        "height": 35
+      },
+      "parent": null,
+      "relations": [
+        "1klyd58"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 2437,
+          "y": 197
+        },
+        {
+          "x": 2365,
+          "y": 239
+        }
+      ]
+    },
+    {
+      "id": "1qii9mq",
+      "source": "apiClient",
+      "target": "paperless.api",
+      "label": "Uploads and reads documents",
+      "description": {
+        "txt": "REST API, token"
+      },
+      "points": [
+        [
+          2078,
+          89
+        ],
+        [
+          2078,
+          133
+        ],
+        [
+          2078,
+          187
+        ],
+        [
+          2078,
+          217
+        ],
+        [
+          2079,
+          353
+        ],
+        [
+          2079,
+          231
+        ],
+        [
+          2079,
+          285
+        ],
+        [
+          2079,
+          288
+        ],
+        [
+          2079,
+          293
+        ],
+        [
+          2079,
+          298
+        ]
+      ],
+      "labelBBox": {
+        "x": 1983,
+        "y": 131,
+        "width": 194,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "6i8q9e"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 2078,
+          "y": 167
+        },
+        {
+          "x": 2079,
+          "y": 208
+        }
+      ]
+    },
+    {
+      "id": "13jb8wg",
+      "source": "scanners",
+      "target": "paperless.consumer",
+      "label": "Drop files to be consumed",
+      "description": {
+        "txt": "Filesystem"
+      },
+      "points": [
+        [
+          1588,
+          90
+        ],
+        [
+          1587,
+          149
+        ],
+        [
+          1585,
+          219
+        ],
+        [
+          1583,
+          280
+        ]
+      ],
+      "labelBBox": {
+        "x": 1505,
+        "y": 268,
+        "width": 167,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "a2x1ib"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1586,
+          "y": 183
+        }
+      ]
+    },
+    {
+      "id": "1pa39c8",
+      "source": "ocrService",
+      "target": "paperless.ocrAcl",
+      "label": "Will return text and archive PDF",
+      "description": {
+        "txt": "callback / queue (TBD)"
+      },
+      "points": [
+        [
+          1152,
+          1262
+        ],
+        [
+          1187,
+          1228
+        ],
+        [
+          1223,
+          1197
+        ],
+        [
+          1258,
+          1174
+        ],
+        [
+          1402,
+          1087
+        ],
+        [
+          1432,
+          1149
+        ],
+        [
+          1575,
+          1092
+        ],
+        [
+          1586,
+          1089
+        ],
+        [
+          1596,
+          1083
+        ],
+        [
+          1605,
+          1080
+        ]
+      ],
+      "labelBBox": {
+        "x": 1308,
+        "y": 1082,
+        "width": 202,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "rk0od5"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1335,
+          "y": 1171
+        },
+        {
+          "x": 1399,
+          "y": 1131
+        }
+      ]
+    },
+    {
+      "id": "1mjnts8",
+      "source": "searchService",
+      "target": "paperless.searchAcl",
+      "label": "Returns matching document ids",
+      "description": {
+        "txt": "REST (TBD)"
+      },
+      "points": [
+        [
+          2929,
+          1339
+        ],
+        [
+          2925,
+          1337
+        ],
+        [
+          2920,
+          1335
+        ],
+        [
+          2916,
+          1334
+        ],
+        [
+          2767,
+          1284
+        ],
+        [
+          2669,
+          1394
+        ],
+        [
+          2568,
+          1274
+        ],
+        [
+          2549,
+          1251
+        ],
+        [
+          2554,
+          1225
+        ],
+        [
+          2570,
+          1199
+        ]
+      ],
+      "labelBBox": {
+        "x": 2569,
+        "y": 1252,
+        "width": 201,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "10akdgf"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1pshpyb",
+      "source": "eventBus",
+      "target": "paperless.ocrAcl",
+      "label": "Delivers OCR result",
+      "description": {
+        "txt": "AMQP / Redis Streams (TBD)"
+      },
+      "points": [
+        [
+          1749,
+          1320
+        ],
+        [
+          1748,
+          1312
+        ],
+        [
+          1748,
+          1307
+        ],
+        [
+          1748,
+          1299
+        ],
+        [
+          1747,
+          1242
+        ],
+        [
+          1746,
+          1232
+        ],
+        [
+          1746,
+          1191
+        ],
+        [
+          1745,
+          1135
+        ],
+        [
+          1746,
+          1149
+        ],
+        [
+          1743,
+          1084
+        ],
+        [
+          1744,
+          1077
+        ],
+        [
+          1745,
+          1069
+        ],
+        [
+          1744,
+          1063
+        ]
+      ],
+      "labelBBox": {
+        "x": 1640,
+        "y": 1231,
+        "width": 128,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "vfunkt"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1692,
+          "y": 1226
+        },
+        {
+          "x": 1688,
+          "y": 1172
+        }
+      ]
+    },
+    {
+      "id": "1np8vf4",
+      "source": "paperless.spa",
+      "target": "paperless.api",
+      "label": "Calls the API and receives live task \nstatus",
+      "description": {
+        "txt": "JSON / HTTPS, WebSocket"
+      },
+      "points": [
+        [
+          2732,
+          462
+        ],
+        [
+          2691,
+          480
+        ],
+        [
+          2547,
+          495
+        ],
+        [
+          2479,
+          502
+        ],
+        [
+          2461,
+          502
+        ],
+        [
+          2370,
+          482
+        ],
+        [
+          2292,
+          456
+        ]
+      ],
+      "labelBBox": {
+        "x": 2305,
+        "y": 496,
+        "width": 223,
+        "height": 35
+      },
+      "parent": "paperless",
+      "relations": [
+        "1jhbdgi"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 2580,
+          "y": 487
+        },
+        {
+          "x": 2410,
+          "y": 488
+        }
+      ]
+    },
+    {
+      "id": "1n4y8pc",
+      "source": "paperless.api",
+      "target": "paperless.spa",
+      "label": "Serves the static bundle",
+      "description": {
+        "txt": "HTTPS"
+      },
+      "points": [
+        [
+          2240,
+          380
+        ],
+        [
+          2303,
+          371
+        ],
+        [
+          2362,
+          364
+        ],
+        [
+          2415,
+          363
+        ],
+        [
+          2460,
+          363
+        ],
+        [
+          2495,
+          363
+        ],
+        [
+          2522,
+          367
+        ]
+      ],
+      "labelBBox": {
+        "x": 2334,
+        "y": 336,
+        "width": 153,
+        "height": 18
+      },
+      "parent": "paperless",
+      "relations": [
+        "1nvyyg3"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 2332,
+          "y": 369
+        },
+        {
+          "x": 2476,
+          "y": 364
+        }
+      ]
+    },
+    {
+      "id": "1q9ckj5",
+      "source": "paperless.api",
+      "target": "paperless.broker",
+      "label": "Enqueues tasks; pushes status updates",
+      "description": {
+        "txt": "Redis protocol"
+      },
+      "points": [
+        [
+          1950,
+          512
+        ],
+        [
+          1936,
+          520
+        ],
+        [
+          1922,
+          530
+        ],
+        [
+          1908,
+          540
+        ],
+        [
+          1783,
+          629
+        ],
+        [
+          1445,
+          788
+        ],
+        [
+          1312,
+          863
+        ],
+        [
+          1271,
+          888
+        ],
+        [
+          1224,
+          918
+        ],
+        [
+          1180,
+          943
+        ]
+      ],
+      "labelBBox": {
+        "x": 1203,
+        "y": 897,
+        "width": 252,
+        "height": 18
+      },
+      "parent": "paperless",
+      "relations": [
+        "trtqef"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1639,
+          "y": 677
+        },
+        {
+          "x": 1492,
+          "y": 766
+        }
+      ]
+    },
+    {
+      "id": "1lr7ino",
+      "source": "paperless.api",
+      "target": "paperless.db",
+      "label": "Reads and writes metadata and \npermissions",
+      "description": {
+        "txt": "SQL"
+      },
+      "points": [
+        [
+          2208,
+          478
+        ],
+        [
+          2359,
+          562
+        ],
+        [
+          2584,
+          688
+        ],
+        [
+          2670,
+          737
+        ],
+        [
+          2765,
+          819
+        ],
+        [
+          2746,
+          808
+        ],
+        [
+          2728,
+          790
+        ]
+      ],
+      "labelBBox": {
+        "x": 2509,
+        "y": 602,
+        "width": 202,
+        "height": 35
+      },
+      "parent": "paperless",
+      "relations": [
+        "6b484p"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 2369,
+          "y": 571
+        },
+        {
+          "x": 2424,
+          "y": 602
+        }
+      ]
+    },
+    {
+      "id": "2avmq",
+      "source": "paperless.api",
+      "target": "paperless.searchIndex",
+      "label": "Queries the index",
+      "description": {
+        "txt": "File I/O"
+      },
+      "points": [
+        [
+          2030,
+          486
+        ],
+        [
+          2004,
+          530
+        ],
+        [
+          1975,
+          587
+        ],
+        [
+          1948,
+          631
+        ]
+      ],
+      "labelBBox": {
+        "x": 1909,
+        "y": 569,
+        "width": 114,
+        "height": 18
+      },
+      "parent": "paperless",
+      "relations": [
+        "uq584z"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 2000,
+          "y": 539
+        }
+      ]
+    },
+    {
+      "id": "1g6ido2",
+      "source": "paperless.api",
+      "target": "paperless.searchAcl",
+      "label": "Delegates search queries",
+      "description": {
+        "txt": "Python call"
+      },
+      "points": [
+        [
+          1617,
+          826
+        ],
+        [
+          1645,
+          835
+        ],
+        [
+          1673,
+          844
+        ],
+        [
+          1700,
+          852
+        ],
+        [
+          2018,
+          940
+        ],
+        [
+          2108,
+          921
+        ],
+        [
+          2426,
+          1011
+        ],
+        [
+          2450,
+          1018
+        ],
+        [
+          2475,
+          1026
+        ],
+        [
+          2500,
+          1034
+        ]
+      ],
+      "labelBBox": {
+        "x": 2177,
+        "y": 921,
+        "width": 163,
+        "height": 18
+      },
+      "parent": "paperless",
+      "relations": [
+        "gjq3af"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "18jify7",
+      "source": "paperless.worker",
+      "target": "paperless.broker",
+      "label": "Consumes tasks",
+      "description": {
+        "txt": "Redis protocol"
+      },
+      "points": [
+        [
+          1048,
+          457
+        ],
+        [
+          1035,
+          472
+        ],
+        [
+          1025,
+          493
+        ],
+        [
+          1022,
+          509
+        ],
+        [
+          1014,
+          534
+        ],
+        [
+          1013,
+          546
+        ],
+        [
+          1016,
+          593
+        ],
+        [
+          1017,
+          693
+        ],
+        [
+          1032,
+          833
+        ],
+        [
+          1042,
+          930
+        ]
+      ],
+      "labelBBox": {
+        "x": 926,
+        "y": 688,
+        "width": 107,
+        "height": 18
+      },
+      "parent": "paperless",
+      "relations": [
+        "f7vrfs"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1067,
+          "y": 692
+        },
+        {
+          "x": 1063,
+          "y": 762
+        }
+      ]
+    },
+    {
+      "id": "1gc34vu",
+      "source": "paperless.worker",
+      "target": "paperless.db",
+      "label": "Reads and writes metadata",
+      "description": {
+        "txt": "SQL"
+      },
+      "points": [
+        [
+          1158,
+          458
+        ],
+        [
+          1254,
+          496
+        ],
+        [
+          1430,
+          558
+        ],
+        [
+          1661,
+          609
+        ],
+        [
+          1871,
+          658
+        ],
+        [
+          2220,
+          703
+        ],
+        [
+          2453,
+          732
+        ]
+      ],
+      "labelBBox": {
+        "x": 2321,
+        "y": 712,
+        "width": 174,
+        "height": 18
+      },
+      "parent": "paperless",
+      "relations": [
+        "4unyrq"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1359,
+          "y": 527
+        },
+        {
+          "x": 2051,
+          "y": 677
+        }
+      ]
+    },
+    {
+      "id": "gqkg18",
+      "source": "paperless.worker",
+      "target": "paperless.searchIndex",
+      "label": "Updates the index",
+      "description": {
+        "txt": "File I/O"
+      },
+      "points": [
+        [
+          1085,
+          470
+        ],
+        [
+          1105,
+          515
+        ],
+        [
+          1148,
+          591
+        ],
+        [
+          1252,
+          646
+        ],
+        [
+          1296,
+          670
+        ],
+        [
+          1310,
+          678
+        ],
+        [
+          1378,
+          689
+        ],
+        [
+          1456,
+          703
+        ],
+        [
+          1540,
+          711
+        ],
+        [
+          1625,
+          716
+        ]
+      ],
+      "labelBBox": {
+        "x": 1582,
+        "y": 668,
+        "width": 117,
+        "height": 18
+      },
+      "parent": "paperless",
+      "relations": [
+        "1jj7cs"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1139,
+          "y": 554
+        },
+        {
+          "x": 1308,
+          "y": 673
+        },
+        {
+          "x": 1499,
+          "y": 706
+        }
+      ]
+    },
+    {
+      "id": "10hw5l8",
+      "source": "paperless.worker",
+      "target": "paperless.ocrAcl",
+      "label": "Delegates the OCR step (replaces \nin-process OCR)",
+      "description": {
+        "txt": "Python call"
+      },
+      "points": [
+        [
+          1191,
+          549
+        ],
+        [
+          1238,
+          600
+        ],
+        [
+          1292,
+          659
+        ],
+        [
+          1347,
+          707
+        ],
+        [
+          1385,
+          738
+        ],
+        [
+          1424,
+          771
+        ],
+        [
+          1461,
+          802
+        ]
+      ],
+      "labelBBox": {
+        "x": 1604,
+        "y": 848,
+        "width": 217,
+        "height": 35
+      },
+      "parent": "paperless",
+      "relations": [
+        "fm5hoe"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1265,
+          "y": 630
+        },
+        {
+          "x": 1404,
+          "y": 755
+        }
+      ]
+    },
+    {
+      "id": "t93kd3",
+      "source": "paperless.consumer",
+      "target": "paperless.broker",
+      "label": "Enqueues a task per new file",
+      "description": {
+        "txt": "Redis protocol"
+      },
+      "points": [
+        [
+          1390,
+          482
+        ],
+        [
+          1291,
+          523
+        ],
+        [
+          1171,
+          587
+        ],
+        [
+          1080,
+          669
+        ],
+        [
+          1010,
+          734
+        ],
+        [
+          1004,
+          763
+        ],
+        [
+          991,
+          829
+        ],
+        [
+          980,
+          878
+        ],
+        [
+          993,
+          920
+        ],
+        [
+          1008,
+          956
+        ]
+      ],
+      "labelBBox": {
+        "x": 1102,
+        "y": 850,
+        "width": 184,
+        "height": 18
+      },
+      "parent": "paperless",
+      "relations": [
+        "1ogsio3"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1395,
+          "y": 619
+        },
+        {
+          "x": 1354,
+          "y": 679
+        },
+        {
+          "x": 1277,
+          "y": 769
+        }
+      ]
+    },
+    {
+      "id": "hdt5cs",
+      "source": "paperless.ocrAcl",
+      "target": "paperless.db",
+      "label": "Persists extracted text in the legacy \nmodel",
+      "description": {
+        "txt": "SQL"
+      },
+      "points": [
+        [
+          1915,
+          958
+        ],
+        [
+          1985,
+          940
+        ],
+        [
+          2053,
+          921
+        ],
+        [
+          2089,
+          912
+        ],
+        [
+          2245,
+          872
+        ],
+        [
+          1802,
+          990
+        ],
+        [
+          1961,
+          952
+        ],
+        [
+          2063,
+          925
+        ],
+        [
+          2311,
+          860
+        ],
+        [
+          2491,
+          813
+        ]
+      ],
+      "labelBBox": {
+        "x": 2378,
+        "y": 855,
+        "width": 224,
+        "height": 35
+      },
+      "parent": "paperless",
+      "relations": [
+        "z3q6ry"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 2169,
+          "y": 902
+        },
+        {
+          "x": 2296,
+          "y": 870
+        }
+      ]
+    },
+    {
+      "id": "v4ge30",
+      "source": "paperless.searchAcl",
+      "target": "paperless.db",
+      "label": "Filters results by permissions",
+      "description": {
+        "txt": "SQL"
+      },
+      "points": [
+        [
+          2509,
+          1162
+        ],
+        [
+          2481,
+          1172
+        ],
+        [
+          2453,
+          1182
+        ],
+        [
+          2426,
+          1191
+        ],
+        [
+          2249,
+          1252
+        ],
+        [
+          2047,
+          1320
+        ],
+        [
+          1907,
+          1366
+        ]
+      ],
+      "labelBBox": {
+        "x": 2238,
+        "y": 1252,
+        "width": 184,
+        "height": 18
+      },
+      "parent": "paperless",
+      "relations": [
+        "1oygdp0"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "puxeym",
+      "source": "paperless.api",
+      "target": "idp",
+      "label": "Validates tokens",
+      "description": {
+        "txt": "OIDC / OAuth2"
+      },
+      "points": [
+        [
+          2193,
+          510
+        ],
+        [
+          2335,
+          639
+        ],
+        [
+          2566,
+          865
+        ],
+        [
+          2652,
+          1010
+        ],
+        [
+          2677,
+          1052
+        ],
+        [
+          2697,
+          1102
+        ],
+        [
+          2716,
+          1150
+        ]
+      ],
+      "labelBBox": {
+        "x": 2711,
+        "y": 1107,
+        "width": 107,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1vt7ah5"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 2243,
+          "y": 840
+        },
+        {
+          "x": 2686,
+          "y": 1078
+        }
+      ]
+    },
+    {
+      "id": "l16m3e",
+      "source": "paperless.api",
+      "target": "storage",
+      "label": "Stores uploads; serves originals and \nthumbnails",
+      "description": {
+        "txt": "File I/O"
+      },
+      "points": [
+        [
+          1979,
+          363
+        ],
+        [
+          1801,
+          286
+        ],
+        [
+          1437,
+          132
+        ],
+        [
+          1371,
+          106
+        ],
+        [
+          1308,
+          78
+        ],
+        [
+          1231,
+          45
+        ],
+        [
+          1169,
+          18
+        ]
+      ],
+      "labelBBox": {
+        "x": 1333,
+        "y": 104,
+        "width": 230,
+        "height": 34
+      },
+      "parent": null,
+      "relations": [
+        "l09zpk"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1635,
+          "y": 214
+        },
+        {
+          "x": 1267,
+          "y": 61
+        }
+      ]
+    },
+    {
+      "id": "rh3qzi",
+      "source": "paperless.api",
+      "target": "observability",
+      "label": "Emits metrics, logs and traces",
+      "description": {
+        "txt": "OpenTelemetry (TBD)"
+      },
+      "points": [
+        [
+          2037,
+          329
+        ],
+        [
+          1986,
+          238
+        ],
+        [
+          1894,
+          74
+        ],
+        [
+          1782,
+          -108
+        ],
+        [
+          1754,
+          -156
+        ],
+        [
+          1716,
+          -216
+        ],
+        [
+          1684,
+          -267
+        ]
+      ],
+      "labelBBox": {
+        "x": 1695,
+        "y": -212,
+        "width": 191,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1npvrn1"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1933,
+          "y": 144
+        },
+        {
+          "x": 1736,
+          "y": -184
+        }
+      ]
+    },
+    {
+      "id": "13v21j5",
+      "source": "paperless.worker",
+      "target": "mailServer",
+      "label": "Pulls attachments; sends notifications",
+      "description": {
+        "txt": "IMAP, SMTP"
+      },
+      "points": [
+        [
+          1064,
+          424
+        ],
+        [
+          1063,
+          423
+        ],
+        [
+          1059,
+          424
+        ],
+        [
+          1056,
+          424
+        ],
+        [
+          975,
+          426
+        ],
+        [
+          520,
+          437
+        ],
+        [
+          475,
+          426
+        ],
+        [
+          479,
+          413
+        ],
+        [
+          479,
+          412
+        ],
+        [
+          477,
+          417
+        ]
+      ],
+      "labelBBox": {
+        "x": 651,
+        "y": 389,
+        "width": 237,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1tlidrp"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 812,
+          "y": 430
+        },
+        {
+          "x": 720,
+          "y": 431
+        }
+      ]
+    },
+    {
+      "id": "1s0mus4",
+      "source": "paperless.worker",
+      "target": "storage",
+      "label": "Writes originals, archive PDFs and \nthumbnails",
+      "description": {
+        "txt": "File I/O"
+      },
+      "points": [
+        [
+          1073,
+          379
+        ],
+        [
+          1073,
+          376
+        ],
+        [
+          1072,
+          371
+        ],
+        [
+          1072,
+          368
+        ],
+        [
+          1069,
+          325
+        ],
+        [
+          1076,
+          193
+        ],
+        [
+          1076,
+          126
+        ],
+        [
+          1098,
+          131
+        ],
+        [
+          1086,
+          67
+        ],
+        [
+          1071,
+          21
+        ]
+      ],
+      "labelBBox": {
+        "x": 960,
+        "y": 172,
+        "width": 219,
+        "height": 35
+      },
+      "parent": null,
+      "relations": [
+        "1gnd887"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1079,
+          "y": 220
+        },
+        {
+          "x": 1075,
+          "y": 175
+        }
+      ]
+    },
+    {
+      "id": "pyusi8",
+      "source": "paperless.worker",
+      "target": "observability",
+      "label": "Emits metrics, logs and traces",
+      "description": {
+        "txt": "OpenTelemetry (TBD)"
+      },
+      "points": [
+        [
+          1112,
+          355
+        ],
+        [
+          1118,
+          347
+        ],
+        [
+          1122,
+          340
+        ],
+        [
+          1127,
+          334
+        ],
+        [
+          1247,
+          169
+        ],
+        [
+          1647,
+          -179
+        ],
+        [
+          1762,
+          -345
+        ],
+        [
+          1835,
+          -423
+        ],
+        [
+          1884,
+          -462
+        ],
+        [
+          1927,
+          -536
+        ],
+        [
+          1980,
+          -624
+        ],
+        [
+          1967,
+          -643
+        ],
+        [
+          1905,
+          -559
+        ],
+        [
+          1896,
+          -545
+        ],
+        [
+          1830,
+          -512
+        ],
+        [
+          1762,
+          -481
+        ]
+      ],
+      "labelBBox": {
+        "x": 1341,
+        "y": -217,
+        "width": 191,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1gjsy76"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1296,
+          "y": 75
+        },
+        {
+          "x": 1379,
+          "y": -57
+        }
+      ]
+    },
+    {
+      "id": "80pjy4",
+      "source": "paperless.consumer",
+      "target": "storage",
+      "label": "Watches the consume folder",
+      "description": {
+        "txt": "File I/O"
+      },
+      "points": [
+        [
+          1525,
+          375
+        ],
+        [
+          1522,
+          372
+        ],
+        [
+          1518,
+          369
+        ],
+        [
+          1513,
+          364
+        ],
+        [
+          1434,
+          296
+        ],
+        [
+          1479,
+          322
+        ],
+        [
+          1412,
+          261
+        ],
+        [
+          1348,
+          204
+        ],
+        [
+          1283,
+          159
+        ],
+        [
+          1212,
+          97
+        ],
+        [
+          1189,
+          78
+        ],
+        [
+          1186,
+          64
+        ],
+        [
+          1145,
+          33
+        ],
+        [
+          1130,
+          23
+        ],
+        [
+          1110,
+          8
+        ],
+        [
+          1094,
+          -2
+        ]
+      ],
+      "labelBBox": {
+        "x": 1265,
+        "y": 198,
+        "width": 181,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1g40lzd"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1343,
+          "y": 217
+        },
+        {
+          "x": 1274,
+          "y": 157
+        }
+      ]
+    },
+    {
+      "id": "yj0aqe",
+      "source": "paperless.ocrAcl",
+      "target": "idp",
+      "label": "Obtains a service token",
+      "description": {
+        "txt": "OAuth2 client credentials"
+      },
+      "points": [
+        [
+          1868,
+          1067
+        ],
+        [
+          1881,
+          1068
+        ],
+        [
+          1895,
+          1073
+        ],
+        [
+          1909,
+          1079
+        ],
+        [
+          2160,
+          1141
+        ],
+        [
+          2232,
+          1044
+        ],
+        [
+          2482,
+          1119
+        ],
+        [
+          2538,
+          1137
+        ],
+        [
+          2595,
+          1167
+        ],
+        [
+          2646,
+          1199
+        ]
+      ],
+      "labelBBox": {
+        "x": 2478,
+        "y": 1098,
+        "width": 150,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "15nzm05"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1900,
+          "y": 1077
+        },
+        {
+          "x": 2183,
+          "y": 1094
+        },
+        {
+          "x": 2566,
+          "y": 1154
+        }
+      ]
+    },
+    {
+      "id": "15tut54",
+      "source": "paperless.ocrAcl",
+      "target": "ocrService",
+      "label": "Queries job status (sync)",
+      "description": {
+        "txt": "REST (TBD)"
+      },
+      "points": [
+        [
+          1614,
+          1072
+        ],
+        [
+          1599,
+          1079
+        ],
+        [
+          1590,
+          1085
+        ],
+        [
+          1575,
+          1092
+        ],
+        [
+          1520,
+          1121
+        ],
+        [
+          1507,
+          1125
+        ],
+        [
+          1449,
+          1151
+        ],
+        [
+          1412,
+          1168
+        ],
+        [
+          1404,
+          1172
+        ],
+        [
+          1369,
+          1191
+        ],
+        [
+          1310,
+          1219
+        ],
+        [
+          1298,
+          1223
+        ],
+        [
+          1241,
+          1251
+        ],
+        [
+          1233,
+          1254
+        ],
+        [
+          1227,
+          1259
+        ],
+        [
+          1219,
+          1265
+        ]
+      ],
+      "labelBBox": {
+        "x": 1460,
+        "y": 1199,
+        "width": 159,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1hif920"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1505,
+          "y": 1185
+        },
+        {
+          "x": 1354,
+          "y": 1275
+        }
+      ]
+    },
+    {
+      "id": "nh4m83",
+      "source": "paperless.ocrAcl",
+      "target": "eventBus",
+      "label": "Publishes DocumentReceived (async)",
+      "description": {
+        "txt": "AMQP / Redis Streams (TBD)"
+      },
+      "points": [
+        [
+          1745,
+          1059
+        ],
+        [
+          1744,
+          1069
+        ],
+        [
+          1744,
+          1077
+        ],
+        [
+          1743,
+          1084
+        ],
+        [
+          1745,
+          1138
+        ],
+        [
+          1746,
+          1169
+        ],
+        [
+          1745,
+          1246
+        ],
+        [
+          1747,
+          1265
+        ],
+        [
+          1749,
+          1291
+        ],
+        [
+          1748,
+          1316
+        ]
+      ],
+      "labelBBox": {
+        "x": 1757,
+        "y": 1149,
+        "width": 241,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "f02cqa"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "controlPoints": [
+        {
+          "x": 1797,
+          "y": 1170
+        },
+        {
+          "x": 1805,
+          "y": 1237
+        }
+      ]
+    },
+    {
+      "id": "ifkqbq",
+      "source": "paperless.searchAcl",
+      "target": "idp",
+      "label": "Obtains a service token",
+      "description": {
+        "txt": "OAuth2 client credentials"
+      },
+      "points": [
+        [
+          2849,
+          1164
+        ],
+        [
+          2877,
+          1173
+        ],
+        [
+          2905,
+          1183
+        ],
+        [
+          2932,
+          1191
+        ],
+        [
+          3026,
+          1221
+        ],
+        [
+          3053,
+          1218
+        ],
+        [
+          3145,
+          1251
+        ],
+        [
+          3213,
+          1275
+        ],
+        [
+          3286,
+          1306
+        ],
+        [
+          3350,
+          1334
+        ]
+      ],
+      "labelBBox": {
+        "x": 3201,
+        "y": 1252,
+        "width": 150,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1r3xulb"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1yvdimg",
+      "source": "paperless.searchAcl",
+      "target": "searchService",
+      "label": "Sends query with user context (sync)",
+      "description": {
+        "txt": "REST (TBD)"
+      },
+      "points": [
+        [
+          2784,
+          1191
+        ],
+        [
+          2817,
+          1218
+        ],
+        [
+          2853,
+          1248
+        ],
+        [
+          2887,
+          1274
+        ],
+        [
+          2909,
+          1292
+        ],
+        [
+          2934,
+          1310
+        ],
+        [
+          2958,
+          1328
+        ]
+      ],
+      "labelBBox": {
+        "x": 2888,
+        "y": 1252,
+        "width": 234,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1gzwv4u"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    }
+  ],
+  "_layout": "manual"
+}
