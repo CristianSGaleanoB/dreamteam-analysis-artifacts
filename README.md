@@ -6,11 +6,12 @@
 
 ---
 
-## 🎯 Resumen del Objetivo del Capstone
+## Resumen del Objetivo del Capstone
 
-El objetivo principal de este proyecto es la **modernización incremental del sistema de gestión documental (DMS) monolítico Paperless-ngx**. 
+El objetivo principal de este proyecto es la **modernización incremental del sistema de gestión documental (DMS) monolítico Paperless-ngx**.
 
-Mediante la aplicación del patrón arquitectónico **Strangler Fig** (higo estrangulador) y la implementación de una **Capa Anticorrupción (ACL)**, el equipo extraerá de forma aislada y containerizada dos módulos críticos de alto valor para el negocio:
+Mediante la aplicación del patrón arquitectónico **Strangler Fig** y la implementación de una **Capa Anticorrupción (ACL)**, el equipo extraerá de forma aislada y containerizada dos módulos críticos de alto valor para el negocio:
+
 1. **Fase 1:** Extracción del subsistema de **OCR** como un microservicio independiente.
 2. **Fase 2:** Extracción del subsistema de **Búsqueda e Indexación** como un microservicio independiente.
 
@@ -18,14 +19,14 @@ Toda la solución se desarrolla bajo una arquitectura **Polyrepo** compuesta por
 
 ---
 
-## 📚 Enlace a la Documentación del Sistema Legado
+## Enlace a la Documentación del Sistema Legado
 
 * **Documentación Oficial de Paperless-ngx:** [https://docs.paperless-ngx.com/](https://docs.paperless-ngx.com/)
 * **Repositorio de Código Legado (`paperless-ngx`):** [GitLab - DreamTeam / Paperless-ngx Legacy](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx)
 
 ---
 
-## 🌐 Estrategia de Repositorios (Polyrepo Architecture)
+## Estrategia de Repositorios (Polyrepo Architecture)
 
 | Repositorio | Descripción | Enlace |
 | :--- | :--- | :--- |
@@ -36,7 +37,7 @@ Toda la solución se desarrolla bajo una arquitectura **Polyrepo** compuesta por
 
 ---
 
-## ✅ Tareas Iniciales Completadas (Semana 1)
+## Tareas Iniciales Completadas (Semana 1)
 
 1. **Despliegue Local del Monolito:** Configuración exitosa con Docker Compose (PostgreSQL, Valkey/Redis y Paperless-ngx) fijando la versión estable e inmutable `v3.2.1`.
 2. **Mapeo de Flujos Críticos:** Documentación e inspección detallada de los procesos de Carga de documentos, OCR, Búsqueda y Autenticación/Permisos (IAM).
@@ -46,11 +47,11 @@ Toda la solución se desarrolla bajo una arquitectura **Polyrepo** compuesta por
 
 ---
 
-## 👥 Miembros del Grupo y Roles Iniciales
+## Miembros del Grupo y Roles Iniciales
 
-| Nombre Completo | Rol Inicial | Responsabilidad Principal |
+| Nombre Completo | Rol Inicial |
 | :--- | :--- | :--- |
-| **Cristian Galeano** | `Software Architect / Tech Lead` | Definición de límites arquitectónicos, diseño de diagramas C4 y guía técnica del equipo. |
-| **Catriel Pereira** | `DevOps & Infrastructure Lead` | Gestión de Docker Compose, estrategia de contenedores, pinning de imágenes y CI/CD en GitLab. |
-| **Alex Mamani** | `Backend Developer & Quality Eng.` | Análisis de APIs del monolito, validación de endpoints y diseño de casos de prueba. |
-| **Emanuel Gamarra** | `Fullstack Dev & Agile Coordinator` | Gestión del tablero Kanban, coordinación de reuniones de alineación y soporte en flujos UI/UX. |
+| **Cristian Galeano** | `Fullstack Dev / DevOps & Infrastructure` |
+| **Catriel Pereira** | `Fullstack Dev / DevOps & Infrastructure` |
+| **Alex Mamani** | `Fullstack Dev & Software Architect` |
+| **Emanuel Gamarra** | `Fullstack Dev & Software Architect` |

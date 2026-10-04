@@ -278,6 +278,7 @@ Para garantizar un flujo de trabajo desacoplado, mantenible y alineado con los e
 - **Estructura de Carpetas de los Repositorios:**
 
   **a) Repositorio `analisys-artifacts` (Documentación & Spikes):**
+
   ```text
   analisys-artifacts/
   ├── README.md                 # Guía principal del repositorio de artefactos
@@ -289,6 +290,7 @@ Para garantizar un flujo de trabajo desacoplado, mantenible y alineado con los e
   ```
 
   **b) Repositorio `paperless-ngx` (Sistema Monolítico Legado):**
+
   ```text
   paperless-ngx/
   ├── Dockerfile                # Dockerfile de producción del monolito
@@ -300,6 +302,7 @@ Para garantizar un flujo de trabajo desacoplado, mantenible y alineado con los e
   ```
 
   **c) Repositorio `ocr-service` (Microservicio de OCR - Fase 1):**
+
   ```text
   ocr-service/
   ├── .gitlab-ci.yml            # Pipeline CI/CD de compilación y publicación
@@ -310,6 +313,7 @@ Para garantizar un flujo de trabajo desacoplado, mantenible y alineado con los e
   ```
 
   **d) Repositorio `search-service` (Microservicio de Búsqueda - Fase 2):**
+  
   ```text
   search-service/
   ├── .gitlab-ci.yml            # Pipeline CI/CD de compilación y publicación
