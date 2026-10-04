@@ -91,17 +91,17 @@ model {
       description "Single-page app that runs in the browser. Built from src-ui and served as static files by the web application."
     }
 
-    // 2.2 Application containers (AS-IS: all packaged in ONE Docker image, run as separate processes)
+    // 2.2 Application containers (AS-IS: all packaged in ONE Docker image, run as separate processes via s6-overlay)
     serverApp api "Web Application & REST API" {
-      technology "Python, Django, Django REST Framework, ASGI server"
+      technology "Python, Django, Django REST Framework, django-allauth, ASGI"
       description "Handles HTTP and WebSocket. Owns authentication, users, groups and permissions. Serves the SPA, the Django admin and the REST API."
     }
     serverApp worker "Task Worker & Scheduler" {
-      technology "Python, Celery (worker + beat)"
-      description "Runs the consumption pipeline: parsing, OCR (OCRmyPDF/Tesseract), classification and indexing. Also fetches mail and runs scheduled tasks."
+      technology "Python, Celery (worker + beat), scikit-learn"
+      description "Runs the consumption pipeline: parsing, OCR (OCRmyPDF/Tesseract), ML classification and indexing. Also fetches mail and runs scheduled tasks."
     }
     serverApp consumer "Folder Consumer" {
-      technology "Python, Django management command (watchdog)"
+      technology "Python, Django management command (watchfiles)"
       description "Watches the consume folder and enqueues a task for every new file."
     }
 
@@ -111,11 +111,11 @@ model {
       description "Celery task queue, cache and channel layer for WebSocket status updates."
     }
     database db "Database" {
-      technology "PostgreSQL 18"
+      technology "PostgreSQL 18 (or SQLite / MariaDB)"
       description "Stores document metadata, tags, correspondents, users, groups and permissions."
     }
     fileStorage searchIndex "Full-text Index" {
-      technology "On-disk index in the data volume (engine to be confirmed)"
+      technology "Tantivy (Rust-based search backend)"
       description "Full-text index written by the worker and read by the web application, both on the same disk."
     }
 
@@ -136,6 +136,8 @@ model {
   externalSystem mailServer "Mail Servers" "IMAP mailboxes that Paperless pulls attachments from, and the SMTP server it sends notifications through."
   externalSystem scanners "Scanners / Network Shares" "Devices and shares that drop files into the consume folder."
   externalSystem storage "File Storage" "Local or network volumes holding originals, archive PDFs, thumbnails and exports. No object storage is used today."
+  externalSystem tika "Apache Tika" "Optional external service for extracting text from Office documents and HTML."
+  externalSystem gotenberg "Gotenberg" "Optional external service for converting Office documents and HTML to PDF."
 
   // 4. Future Microservices and platform services (Capstone Migration Targets)
   futureService ocrService "Future OCR Microservice" "Will own text extraction from scans (containerized, independent). Monolith keeps documents and metadata."
@@ -171,6 +173,8 @@ model {
   searchService -> idp "Validates tokens"
   paperless.worker -> mailServer "Pulls attachments; sends notifications" "IMAP, SMTP"
   scanners -> paperless.consumer "Drop files to be consumed" "Filesystem"
+  paperless.worker -> tika "Extracts text from Office files" "REST / HTTP"
+  paperless.worker -> gotenberg "Converts Office files to PDF" "REST / HTTP"
 
   // 8. Future Migration Paths - Phase 1: OCR (Strangler Fig + Anti-Corruption Layer)
   paperless.worker -> paperless.ocrAcl "Delegates the OCR step (replaces in-process OCR)" "Python call"
