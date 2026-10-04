@@ -151,10 +151,12 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 ```
 
   ![alt text](images/despliegue-local-Alex.png)
+
   ![alt text](images/contenedores-config-Alex.png)
 
 - **Evidencia del despliegue:**
   ![alt text](images/evidencia-despliegue1-Alex.png)
+
   ![alt text](images/evidencia-despliegue2-Alex.png)
 
 - **Identificación de menús y funcionalidades en la UI:**
@@ -166,6 +168,7 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
   - **Módulo / Sección de OCR:** no es una pantalla independiente, se compone de la sección de **Tasks** (estado del procesamiento) y de la pestaña **Contenido** del documento, donde se muestra el texto extraído.
 
   ![alt text](images/ocr-doc-contenido-Alex.png)
+  
   ![alt text](images/ocr-tasks-Alex.png)
 
   - **Módulo / Sección de Búsqueda:** se encuentra en la barra **Búsqueda** del encabezado. Realiza búsqueda de texto completo con autocompletado, ordena los resultados por relevancia y resalta las coincidencias.
