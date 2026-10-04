@@ -411,7 +411,7 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 
 ---
 
-### 2.3. Documentación de Decisiones de Arquitectura
+### 2.3. Documentación de Decisiones de Arquitectura (Emmita lo hace)
 
 - **Explicación de las elecciones realizadas:**  
   `[Justificar la delimitación de responsabilidades y fronteras de microservicios]`
@@ -431,10 +431,11 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 
 ### 3.1. Configuración del Tablero de Tareas
 
-- **Herramienta utilizada:** `[Trello / Jira / GitLab Issues / GitHub Projects]`
-- **Enlace al Tablero Kanban:** `[Insertar URL del tablero]`
-- **Captura del Tablero Kanban en Ejecución:**  
-  `[Insertar captura de pantalla del tablero]`
+- **Herramienta utilizada:**  Gitlab Issues
+- **Enlace al Tablero Kanban:** <https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/boards#/>
+- **Captura del Tablero Kanban en Ejecución:**
+
+![alt text](images/issue-board.png)
 
 - **Estructura del Backlog Inicial:**
 
