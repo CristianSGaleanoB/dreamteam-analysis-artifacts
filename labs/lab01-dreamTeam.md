@@ -137,6 +137,7 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 ##### 1.C.1. Despliegue local de Paperless-ngx
 
 - **Comandos ejecutados y configuración:**
+
   Para el despliegue local se descargó el proyecto desde GitHub como archivo `.zip`, se descomprimió y se verificó que el proyecto se hubiera descargado correctamente y que su estructura estuviera completa.
 
 ```bash
@@ -155,6 +156,7 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
   ![alt text](images/contenedores-config-Alex.png)
 
 - **Evidencia del despliegue:**
+
   ![alt text](images/evidencia-despliegue1-Alex.png)
 
   ![alt text](images/evidencia-despliegue2-Alex.png)
@@ -168,7 +170,7 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
   - **Módulo / Sección de OCR:** no es una pantalla independiente, se compone de la sección de **Tasks** (estado del procesamiento) y de la pestaña **Contenido** del documento, donde se muestra el texto extraído.
 
   ![alt text](images/ocr-doc-contenido-Alex.png)
-  
+
   ![alt text](images/ocr-tasks-Alex.png)
 
   - **Módulo / Sección de Búsqueda:** se encuentra en la barra **Búsqueda** del encabezado. Realiza búsqueda de texto completo con autocompletado, ordena los resultados por relevancia y resalta las coincidencias.
