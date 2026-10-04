@@ -194,7 +194,7 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
 - **Documentación del flujo de Búsqueda de Documentos:**
   - **Búsqueda simple:** se escribió un término en la barra **Búsqueda** del encabezado y el sistema devolvió los documentos cuyo contenido coincidía, ordenados por relevancia y con el texto resaltado.
-  
+
 - **Documentación del flujo de Autenticación y Permisos (IAM):**
   - **Autenticación:** se accede con usuario y contraseña desde la pantalla de inicio de sesión. Las aplicaciones externas pueden acceder mediante la API con un token, el cual se consulta en **Mi Perfil**.
   - **Usuarios y grupos:** se gestionan desde **Usuarios & Grupos**, en la sección Administración. Se utilizó el usuario administrador `paperless` y se creó el usuario estándar.
@@ -303,65 +303,58 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
  
   | Elemento | Tipo | Descripción | Conexiones |
   |---|---|---|---|
-  | Web UI (SPA) | Contenedor | Aplicación Angular que corre en el navegador y es la interfaz del usuario. | API. |
-  | Web Application & REST API | Contenedor | Aplicación Django que expone la API, sirve la SPA y gestiona autenticación, usuarios y permisos. | SPA, broker, base de datos, índice, almacenamiento e IAM. |
+  | Web UI (SPA) | Contenedor | Aplicación Angular que corre en el navegador. Se sirve como archivos estáticos desde la aplicación web. | API. |
+  | Web Application & REST API | Contenedor | Aplicación Django que atiende HTTP y WebSocket, gestiona autenticación, usuarios y permisos, y sirve la SPA y la API REST. | SPA, broker, base de datos, índice, almacenamiento e IAM. |
   | Task Worker & Scheduler | Contenedor | Proceso Celery que procesa los documentos (OCR, clasificación e indexación), descarga correos y ejecuta tareas programadas. | Broker, base de datos, índice, almacenamiento, correo, Tika y Gotenberg. |
   | Folder Consumer | Contenedor | Proceso que vigila la carpeta `consume` y encola una tarea por cada archivo nuevo. | Escáneres, almacenamiento y broker. |
-  | Message Broker | Contenedor | Cola de mensajes (Valkey) que también funciona como caché y canal de estado de las tareas. | API, worker y consumidor. |
-  | Database y Full-text Index | Contenedor | PostgreSQL guarda metadatos, usuarios y permisos, y Tantivy guarda el índice de búsqueda. | API y worker. |
-  | IAM | Sistema externo | Servicio de identidad y acceso propuesto a futuro, emite tokens. | API. |
-  | File Storage | Sistema externo | Volúmenes con originales, PDF archivados y miniaturas. | API, worker y consumidor. |
-  | Mail Servers, Scanners, Tika y Gotenberg | Sistema externo | Entregan archivos o procesan documentos para el worker. | Worker y consumidor. |
-
+  | Message Broker | Contenedor | Cola de tareas de Celery (Valkey), caché y canal para las actualizaciones de estado por WebSocket. | API, worker y consumidor. |
+  | Database y Full-text Index | Contenedor | PostgreSQL guarda metadatos, etiquetas, usuarios, grupos y permisos. Tantivy guarda el índice de texto completo. | API y worker. |
+  | IAM | Sistema externo | Servicio de identidad y acceso propuesto a futuro. | API. |
+  | File Storage | Sistema externo | Volúmenes con originales, PDF archivados, miniaturas y exportaciones. | API, worker y consumidor. |
+  | Mail Servers, Scanners, Tika y Gotenberg | Sistema externo | Los correos y escáneres entregan archivos. Tika y Gotenberg procesan documentos. | Mail Servers, Tika y Gotenberg con el worker. Scanners con el consumidor. |
 
 - **Fase 1 (To-Be - Extracción del OCR):** muestra la primera etapa de la migración donde el OCR deja de ejecutarse dentro del worker y pasa a un microservicio independiente. Una capa anticorrupción dentro del monolito traduce el documento a una solicitud de OCR y la publica en un broker de eventos. El microservicio la procesa, devuelve el resultado y la capa lo guarda en la base de datos con el modelo actual. El servicio valida sus tokens con el IAM y envía sus métricas a la pila de observabilidad. Los elementos futuros se distinguen por el color ámbar y el borde punteado, y las tecnologías por definir se marcan como TBD.    
 
   ![C4 Nivel 2 - Fase 1](../architecture/images/containers_phase1.png)  
 
-  | Elemento | Tipo | Descripción | Conexiones |
+  | Elemento | Tipo | Cambio | Conexiones |
   |---|---|---|---|
-  | Web UI (SPA) | Contenedor | Aplicación Angular que corre en el navegador y es la interfaz del usuario. | API. |
-  | Web Application & REST API | Contenedor | Aplicación Django que expone la API, sirve la SPA y gestiona autenticación, usuarios y permisos. | SPA, broker, base de datos, índice, almacenamiento, IAM y observabilidad. |
-  | Task Worker & Scheduler | Contenedor | Proceso Celery que procesa los documentos, descarga correos y ejecuta tareas programadas. El OCR ahora lo delega a la OCR ACL. | Broker, base de datos, índice, almacenamiento, correo, Tika, Gotenberg, OCR ACL y observabilidad. |
-  | Folder Consumer | Contenedor | Proceso que vigila la carpeta `consume` y encola una tarea por cada archivo nuevo. | Escáneres, almacenamiento y broker. |
-  | Message Broker | Contenedor | Cola de mensajes (Valkey) que también funciona como caché y canal de estado de las tareas. | API, worker y consumidor. |
-  | Database y Full-text Index | Contenedor | PostgreSQL guarda metadatos, usuarios y permisos, y Tantivy guarda el índice de búsqueda. | API, worker y OCR ACL. |
-  | OCR Anti-Corruption Layer | Capa anticorrupción | Módulo del monolito que traduce entre el modelo actual y el servicio de OCR, y reemplaza el paso de OCR del worker. | Worker, event broker, base de datos e IAM. |
-  | Future OCR Microservice | Microservicio futuro | Servicio independiente que extrae el texto de los documentos escaneados. | Event broker, almacenamiento, IAM y observabilidad. |
-  | Event Broker | Mensajería futura | Mensajería asíncrona entre el monolito y los microservicios (TBD). Transporta `DocumentReceived` y `OcrCompleted`. | OCR ACL y microservicio de OCR. |
-  | Observability Stack | Plataforma futura | Plataforma central de métricas, registros y trazas (TBD). | API, worker y microservicio de OCR. |
-  | IAM | Sistema externo | Servicio de identidad y acceso propuesto a futuro, emite y valida tokens. | API, OCR ACL y microservicio de OCR. |
-  | File Storage | Sistema externo | Volúmenes con originales, PDF archivados y miniaturas. | API, worker, consumidor y microservicio de OCR. |
-  | Mail Servers, Scanners, Tika y Gotenberg | Sistema externo | Entregan archivos o procesan documentos para el worker. | Worker y consumidor. |
+  | Web Application & REST API | Contenedor (modificado) | Ahora envía sus métricas, registros y trazas a observabilidad. | Se agrega: observabilidad. |
+  | Task Worker & Scheduler | Contenedor (modificado) | El OCR lo delega a la OCR ACL. | Se agrega: OCR ACL y observabilidad. |
+  | Database y Full-text Index | Contenedor (modificado) | La base de datos ahora también guarda el texto extraído que entrega la OCR ACL. | Se agrega: OCR ACL (base de datos). |
+  | OCR Anti-Corruption Layer | Capa anticorrupción (nuevo) | Módulo Python dentro del monolito que reemplaza el paso de OCR del worker. Traduce un documento a una solicitud de OCR, la publica y guarda el resultado en el modelo actual. | Worker, Event Broker, microservicio de OCR, base de datos e IAM. |
+  | Future OCR Microservice | Microservicio futuro (nuevo) | Servicio independiente que se encargará de la extracción de texto de los escaneos. | Event Broker, OCR ACL, almacenamiento, IAM y observabilidad. |
+  | Event Broker | Mensajería futura (nuevo) | Mensajería asíncrona entre el monolito y los microservicios (TBD). Transporta `DocumentReceived` y `OcrCompleted`. | OCR ACL y microservicio de OCR. |
+  | Observability Stack | Plataforma futura (nuevo) | Plataforma central de métricas, registros y trazas (TBD). | API, worker y microservicio de OCR. |
+  | IAM | Sistema externo (modificado) | Ahora también valida los tokens de la OCR ACL y del microservicio de OCR. | Se agrega: OCR ACL y microservicio de OCR. |
+  | File Storage | Sistema externo (modificado) | Ahora también lo lee el microservicio de OCR. | Se agrega: microservicio de OCR. |
 
+  Se mantienen sin cambios: Web UI (SPA), Folder Consumer, Message Broker y Mail Servers, Scanners, Tika y Gotenberg. Microservicio extraído en esta fase:
+
+  | Microservicio | Descripción | Se comunica con |
+  |---|---|---|
+  | Future OCR Microservice | Se encargará de la extracción de texto de los escaneos. El monolito conserva los documentos y metadatos. | Event Broker, OCR ACL, IAM, File Storage y Observability Stack. |
 
 - **Fase 2 (To-Be - Extracción de la Búsqueda):** muestra la arquitectura con OCR y Búsqueda extraídos como microservicios. Una segunda capa anticorrupción envía las consultas de la API al servicio de búsqueda junto con el contexto del usuario. El servicio devuelve los identificadores coincidentes y el monolito los filtra por permisos antes de responder. La indexación se dispara con el evento que publica el servicio de OCR al terminar. El monolito conserva los documentos, los metadatos y los permisos, mientras que el IAM y la observabilidad son transversales a todos los servicios.     
 
   ![C4 Nivel 2 - Fase 2](../architecture/images/containers_phase2.png)    
 
-
-  | Elemento | Tipo | Descripción | Conexiones |
+  | Elemento | Tipo | Cambio | Conexiones |
   |---|---|---|---|
-  | Web UI (SPA) | Contenedor | Aplicación Angular que corre en el navegador y es la interfaz del usuario. | API. |
-  | Web Application & REST API | Contenedor | Aplicación Django que expone la API, sirve la SPA y gestiona autenticación, usuarios y permisos. Las búsquedas ahora las delega a la Search ACL. | SPA, broker, base de datos, almacenamiento, IAM, Search ACL y observabilidad. |
-  | Task Worker & Scheduler | Contenedor | Proceso Celery que procesa los documentos, descarga correos y ejecuta tareas programadas. El OCR lo delega a la OCR ACL. | Broker, base de datos, almacenamiento, correo, Tika, Gotenberg, OCR ACL y observabilidad. |
-  | Folder Consumer | Contenedor | Proceso que vigila la carpeta `consume` y encola una tarea por cada archivo nuevo. | Escáneres, almacenamiento y broker. |
-  | Message Broker | Contenedor | Cola de mensajes (Valkey) que también funciona como caché y canal de estado de las tareas. | API, worker y consumidor. |
-  | Database | Contenedor | PostgreSQL guarda metadatos, usuarios y permisos. El índice de búsqueda ya no está en el monolito. | API, worker y ACLs. |
-  | OCR y Search Anti-Corruption Layers | Capa anticorrupción | Módulos del monolito que traducen entre el modelo actual y los nuevos servicios. La OCR ACL reemplaza el OCR del worker y la Search ACL reemplaza las consultas al índice y filtra los resultados por permisos. | Worker, API, event broker, microservicios, base de datos e IAM. |
-  | Future OCR y Search Microservices | Microservicio futuro | Servicios independientes que extraen el texto de los documentos y que indexan y consultan los documentos. | ACLs, event broker, almacenamiento, IAM y observabilidad. |
-  | Event Broker | Mensajería futura | Mensajería asíncrona entre el monolito y los microservicios (TBD). Transporta `DocumentReceived`, `OcrCompleted` e `IndexRequested`. | OCR ACL y microservicios. |
-  | Observability Stack | Plataforma futura | Plataforma central de métricas, registros y trazas (TBD). | API, worker y microservicios. |
-  | IAM | Sistema externo | Servicio de identidad y acceso propuesto a futuro, emite y valida tokens. | API, ACLs y microservicios. |
-  | File Storage | Sistema externo | Volúmenes con originales, PDF archivados y miniaturas. | API, worker, consumidor y microservicio de OCR. |
-  | Mail Servers, Scanners, Tika y Gotenberg | Sistema externo | Entregan archivos o procesan documentos para el worker. | Worker y consumidor. |
+  | Web Application & REST API | Contenedor (modificado) | Las búsquedas las delega a la Search ACL. | Se agrega: Search ACL. |
+  | Database y Full-text Index | Contenedor (modificado) | La base de datos ahora también la usa la Search ACL para filtrar por permisos. | Se agrega: Search ACL (base de datos). |
+  | Search Anti-Corruption Layer | Capa anticorrupción (nuevo) | Módulo Python dentro del monolito que reemplaza las llamadas al índice en disco. Envía las consultas al microservicio de búsqueda y aplica el filtro de permisos. | API, microservicio de búsqueda, base de datos e IAM. |
+  | Future Search Microservice | Microservicio futuro (nuevo) | Servicio independiente que se encargará de la indexación y las consultas. | Search ACL, Event Broker, IAM y observabilidad. |
+  | Event Broker | Mensajería futura (modificado) | Ahora también transporta `IndexRequested`. | Se agrega: microservicio de búsqueda. |
+  | Observability Stack | Plataforma futura (modificado) | Ahora también recibe los datos del microservicio de búsqueda. | Se agrega: microservicio de búsqueda. |
+  | IAM | Sistema externo (modificado) | Ahora también valida los tokens de la Search ACL y del microservicio de búsqueda. | Se agrega: Search ACL y microservicio de búsqueda. |
 
-  Microservicios extraídos hasta esta fase:
+  Se mantienen sin cambios: Web UI (SPA), Task Worker & Scheduler, Folder Consumer, Message Broker, OCR ACL, Future OCR Microservice, File Storage y Mail Servers, Scanners, Tika y Gotenberg. Microservicios extraídos hasta esta fase:
 
-  | Microservicio | Descripción de funcionalidad | Comunicación |
+  | Microservicio | Descripción | Se comunica con |
   |---|---|---|
-  | Future OCR Microservice | Extrae el texto de los documentos escaneados. Antes el OCR corría dentro del worker, ahora es un servicio independiente que devuelve el texto y el PDF archivado. | Recibe `DocumentReceived` y publica `OcrCompleted` por el Event Broker (asíncrono). Responde el estado a la OCR ACL por REST. Lee los originales del File Storage, valida sus tokens con el IAM y envía sus métricas a observabilidad. |
-  | Future Search Microservice | Indexa y consulta los documentos. Antes el índice estaba en disco y lo usaban la API y el worker, ahora lo maneja este servicio. Devuelve los identificadores coincidentes y el monolito los filtra por permisos. | Recibe las consultas de la Search ACL por REST (síncrono) con el contexto del usuario. Recibe `IndexRequested` por el Event Broker cuando el OCR termina. Valida sus tokens con el IAM y envía sus métricas a observabilidad. |
+  | Future OCR Microservice | Se mantiene igual que en la Fase 1. | Event Broker, OCR ACL, IAM, File Storage y Observability Stack. |
+  | Future Search Microservice | Se encargará de la indexación y las consultas. El monolito conserva los permisos y las reglas de filtrado. | Search ACL, Event Broker, IAM y Observability Stack. |
 
 ---
 
