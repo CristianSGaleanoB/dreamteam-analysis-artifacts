@@ -8,7 +8,6 @@
 
 ---
 
-
 ## Objetivos del Laboratorio
 
 1. **Comprender el funcionamiento de Paperless-ngx**, sus módulos principales y puntos críticos para extracción/migración.
