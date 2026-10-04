@@ -11,11 +11,11 @@
   autoLayout: {
     direction: 'TB',
   },
-  hash: 'tJ_V39MGTRuIcCQFRA7ZUkQ1KL0jF861UzycD28Bo3I',
+  hash: 'ozGz1vPnlNh0JwjKZYIx2tLk0KWiv-cS0BEZKPyF_ks',
   bounds: {
-    x: 292,
+    x: 274,
     y: -535,
-    width: 3251,
+    width: 3269,
     height: 2033,
   },
   nodes: [
@@ -51,8 +51,7 @@
         width: 309,
         height: 65,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'adminUser',
@@ -87,8 +86,7 @@
         width: 330,
         height: 83,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'apiClient',
@@ -122,8 +120,7 @@
         width: 304,
         height: 83,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'scanners',
@@ -152,13 +149,12 @@
       width: 320,
       height: 180,
       labelBBox: {
-        x: 18,
+        x: 19,
         y: 56,
         width: 283,
         height: 65,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'ocrService',
@@ -190,13 +186,12 @@
       width: 339,
       height: 180,
       labelBBox: {
-        x: 18,
+        x: 19,
         y: 47,
         width: 303,
         height: 83,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'searchService',
@@ -233,8 +228,7 @@
         width: 276,
         height: 65,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'eventBus',
@@ -271,8 +265,7 @@
         width: 327,
         height: 101,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'paperless',
@@ -305,6 +298,8 @@
         'rh3qzi',
         '13v21j5',
         '1s0mus4',
+        'pnye8q',
+        '1qjpo6g',
         'pyusi8',
         '80pjy4',
         'yj0aqe',
@@ -338,7 +333,7 @@
         width: 146,
         height: 15,
       },
-      links: null,
+      drifts: null,
     },
     {
       id: 'paperless.spa',
@@ -377,8 +372,7 @@
         width: 278,
         height: 103,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'paperless.consumer',
@@ -404,7 +398,7 @@
         txt: 'Watches the consume folder and enqueues a task for every new file.',
       },
       tags: [],
-      technology: 'Python, Django management command (watchdog)',
+      technology: 'Python, Django management command (watchfiles)',
       kind: 'serverApp',
       x: 1412,
       y: 327,
@@ -416,8 +410,7 @@
         width: 306,
         height: 85,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'paperless.worker',
@@ -432,6 +425,8 @@
         '10hw5l8',
         '13v21j5',
         '1s0mus4',
+        'pnye8q',
+        '1qjpo6g',
         'pyusi8',
       ],
       title: 'Task Worker & Scheduler',
@@ -443,23 +438,22 @@
         size: 'md',
       },
       description: {
-        txt: 'Runs the consumption pipeline: parsing, OCR (OCRmyPDF/Tesseract), classification and indexing. Also fetches mail and runs scheduled tasks.',
+        txt: 'Runs the consumption pipeline: parsing, OCR (OCRmyPDF/Tesseract), ML classification and indexing. Also fetches mail and runs scheduled tasks.',
       },
       tags: [],
-      technology: 'Python, Celery (worker + beat)',
+      technology: 'Python, Celery (worker + beat), scikit-learn',
       kind: 'serverApp',
       x: 907,
       y: 335,
-      width: 344,
+      width: 351,
       height: 180,
       labelBBox: {
-        x: 18,
+        x: 19,
         y: 28,
-        width: 308,
+        width: 315,
         height: 121,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'paperless.api',
@@ -493,7 +487,7 @@
         txt: 'Handles HTTP and WebSocket. Owns authentication, users, groups and permissions. Serves the SPA, the Django admin and the REST API.',
       },
       tags: [],
-      technology: 'Python, Django, Django REST Framework, ASGI server',
+      technology: 'Python, Django, Django REST Framework, django-allauth, ASGI',
       kind: 'serverApp',
       x: 1901,
       y: 317,
@@ -505,8 +499,7 @@
         width: 324,
         height: 120,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'paperless.ocrAcl',
@@ -549,8 +542,7 @@
         width: 311,
         height: 120,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'mailServer',
@@ -579,13 +571,80 @@
       width: 320,
       height: 180,
       labelBBox: {
-        x: 19,
+        x: 20,
         y: 47,
         width: 282,
         height: 83,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
+    },
+    {
+      id: 'tika',
+      parent: null,
+      level: 0,
+      children: [],
+      inEdges: [
+        'pnye8q',
+      ],
+      outEdges: [],
+      title: 'Apache Tika',
+      modelRef: 'tika',
+      shape: 'rectangle',
+      color: 'slate',
+      style: {
+        opacity: 15,
+        size: 'md',
+      },
+      description: {
+        txt: 'Optional external service for extracting text from Office documents and HTML.',
+      },
+      tags: [],
+      kind: 'externalSystem',
+      x: 294,
+      y: 672,
+      width: 324,
+      height: 180,
+      labelBBox: {
+        x: 18,
+        y: 56,
+        width: 288,
+        height: 65,
+      },
+      drifts: null,
+    },
+    {
+      id: 'gotenberg',
+      parent: null,
+      level: 0,
+      children: [],
+      inEdges: [
+        '1qjpo6g',
+      ],
+      outEdges: [],
+      title: 'Gotenberg',
+      modelRef: 'gotenberg',
+      shape: 'rectangle',
+      color: 'slate',
+      style: {
+        opacity: 15,
+        size: 'md',
+      },
+      description: {
+        txt: 'Optional external service for converting Office documents and HTML to PDF.',
+      },
+      tags: [],
+      kind: 'externalSystem',
+      x: 314,
+      y: 968,
+      width: 320,
+      height: 180,
+      labelBBox: {
+        x: 28,
+        y: 56,
+        width: 264,
+        height: 65,
+      },
+      drifts: null,
     },
     {
       id: 'paperless.broker',
@@ -622,8 +681,7 @@
         width: 296,
         height: 85,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'paperless.searchIndex',
@@ -647,7 +705,7 @@
         txt: 'Full-text index written by the worker and read by the web application, both on the same disk.',
       },
       tags: [],
-      technology: 'On-disk index in the data volume (engine to be confirmed)',
+      technology: 'Tantivy (Rust-based search backend)',
       kind: 'fileStorage',
       x: 1727,
       y: 680,
@@ -659,8 +717,7 @@
         width: 311,
         height: 103,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'paperless.searchAcl',
@@ -701,8 +758,7 @@
         width: 304,
         height: 121,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'storage',
@@ -738,8 +794,7 @@
         width: 291,
         height: 83,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'observability',
@@ -770,13 +825,12 @@
       width: 333,
       height: 180,
       labelBBox: {
-        x: 18,
+        x: 19,
         y: 47,
         width: 297,
         height: 83,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'paperless.db',
@@ -802,7 +856,7 @@
         txt: 'Stores document metadata, tags, correspondents, users, groups and permissions.',
       },
       tags: [],
-      technology: 'PostgreSQL 18',
+      technology: 'PostgreSQL 18 (or SQLite / MariaDB)',
       kind: 'database',
       x: 2555,
       y: 658,
@@ -814,8 +868,7 @@
         width: 236,
         height: 103,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
     {
       id: 'idp',
@@ -846,21 +899,27 @@
       width: 359,
       height: 180,
       labelBBox: {
-        x: 18,
+        x: 19,
         y: 38,
         width: 323,
         height: 101,
       },
-      navigateTo: null,
-      links: null,
+      drifts: null,
     },
   ],
   edges: [
     {
       id: 'o4wn2f',
+      parent: null,
       source: 'endUser',
       target: 'paperless.spa',
       label: 'Uses the web interface',
+      relations: [
+        'weocty',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'HTTPS',
       },
@@ -888,28 +947,27 @@
         width: 146,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '1x5zqpc',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 3003,
           y: 400,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '5dkbaf',
+      parent: null,
       source: 'adminUser',
       target: 'paperless.spa',
       label: 'Manages users, permissions and settings',
+      relations: [
+        '5y7m53',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'HTTPS',
       },
@@ -961,13 +1019,6 @@
         width: 262,
         height: 18,
       },
-      parent: null,
-      relations: [
-        'hediz5',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 2716,
@@ -982,15 +1033,21 @@
           y: 233,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '5dk08t',
+      parent: null,
       source: 'adminUser',
       target: 'paperless.api',
       label: 'Uses Django admin and runs management \ncommands',
+      relations: [
+        '1rhbl3i',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'HTTPS, CLI',
       },
@@ -1042,13 +1099,6 @@
         width: 270,
         height: 35,
       },
-      parent: null,
-      relations: [
-        '1klyd58',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 2437,
@@ -1059,15 +1109,21 @@
           y: 239,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '1qii9mq',
+      parent: null,
       source: 'apiClient',
       target: 'paperless.api',
       label: 'Uploads and reads documents',
+      relations: [
+        '1njlv1s',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'REST API, token',
       },
@@ -1119,13 +1175,6 @@
         width: 194,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '6i8q9e',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 2078,
@@ -1136,15 +1185,21 @@
           y: 208,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '13jb8wg',
+      parent: null,
       source: 'scanners',
       target: 'paperless.consumer',
       label: 'Drop files to be consumed',
+      relations: [
+        '16mcdi9',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'Filesystem',
       },
@@ -1172,28 +1227,27 @@
         width: 167,
         height: 18,
       },
-      parent: null,
-      relations: [
-        'a2x1ib',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1578,
           y: 170,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '1pa39c8',
+      parent: null,
       source: 'ocrService',
       target: 'paperless.ocrAcl',
       label: 'Will return text and archive PDF',
+      relations: [
+        'pmqc7x',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'callback / queue (TBD)',
       },
@@ -1245,13 +1299,6 @@
         width: 202,
         height: 18,
       },
-      parent: null,
-      relations: [
-        'rk0od5',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1335,
@@ -1262,15 +1309,21 @@
           y: 1131,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '1mjnts8',
+      parent: null,
       source: 'searchService',
       target: 'paperless.searchAcl',
       label: 'Returns matching document ids',
+      relations: [
+        'vo4y2g',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'REST (TBD)',
       },
@@ -1322,16 +1375,6 @@
         width: 201,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '10akdgf',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      navigateTo: null,
-      tags: null,
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 3109,
@@ -1342,12 +1385,21 @@
           y: 1022,
         },
       ],
+      isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: '1pshpyb',
+      parent: null,
       source: 'eventBus',
       target: 'paperless.ocrAcl',
       label: 'Delivers OCR result',
+      relations: [
+        '1decz00',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'AMQP / Redis Streams (TBD)',
       },
@@ -1411,13 +1463,6 @@
         width: 128,
         height: 18,
       },
-      parent: null,
-      relations: [
-        'vfunkt',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1692,
@@ -1428,15 +1473,21 @@
           y: 1172,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '1np8vf4',
+      parent: 'paperless',
       source: 'paperless.spa',
       target: 'paperless.api',
       label: 'Calls the API and receives live task \nstatus',
+      relations: [
+        '1ibfl64',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'JSON / HTTPS, WebSocket',
       },
@@ -1476,13 +1527,6 @@
         width: 223,
         height: 35,
       },
-      parent: 'paperless',
-      relations: [
-        '1jhbdgi',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 2449,
@@ -1493,15 +1537,21 @@
           y: 429,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: '1n4y8pc',
+      parent: 'paperless',
       source: 'paperless.api',
       target: 'paperless.spa',
       label: 'Serves the static bundle',
+      relations: [
+        '1u4noq5',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'HTTPS',
       },
@@ -1541,13 +1591,6 @@
         width: 153,
         height: 18,
       },
-      parent: 'paperless',
-      relations: [
-        '1nvyyg3',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 2332,
@@ -1558,15 +1601,21 @@
           y: 364,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '1q9ckj5',
+      parent: 'paperless',
       source: 'paperless.api',
       target: 'paperless.broker',
       label: 'Enqueues tasks; pushes status updates',
+      relations: [
+        'spk8md',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'Redis protocol',
       },
@@ -1618,13 +1667,6 @@
         width: 252,
         height: 18,
       },
-      parent: 'paperless',
-      relations: [
-        'trtqef',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1639,
@@ -1635,15 +1677,21 @@
           y: 766,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '1lr7ino',
+      parent: 'paperless',
       source: 'paperless.api',
       target: 'paperless.db',
       label: 'Reads and writes metadata and \npermissions',
+      relations: [
+        '15aie5e',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'SQL',
       },
@@ -1683,13 +1731,6 @@
         width: 202,
         height: 35,
       },
-      parent: 'paperless',
-      relations: [
-        '6b484p',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 2372,
@@ -1700,15 +1741,21 @@
           y: 592,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '2avmq',
+      parent: 'paperless',
       source: 'paperless.api',
       target: 'paperless.searchIndex',
       label: 'Queries the index',
+      relations: [
+        'pcndz1',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'File I/O',
       },
@@ -1736,28 +1783,27 @@
         width: 114,
         height: 18,
       },
-      parent: 'paperless',
-      relations: [
-        'uq584z',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1999,
           y: 557,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: '1g6ido2',
+      parent: 'paperless',
       source: 'paperless.api',
       target: 'paperless.searchAcl',
       label: 'Delegates search queries',
+      relations: [
+        '1b1l8ob',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'Python call',
       },
@@ -1809,16 +1855,6 @@
         width: 163,
         height: 18,
       },
-      parent: 'paperless',
-      relations: [
-        'gjq3af',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      navigateTo: null,
-      tags: null,
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 2245,
@@ -1829,12 +1865,21 @@
           y: 800,
         },
       ],
+      isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: '18jify7',
+      parent: 'paperless',
       source: 'paperless.worker',
       target: 'paperless.broker',
       label: 'Consumes tasks',
+      relations: [
+        '1s7i65m',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'Redis protocol',
       },
@@ -1886,13 +1931,6 @@
         width: 107,
         height: 18,
       },
-      parent: 'paperless',
-      relations: [
-        'f7vrfs',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1067,
@@ -1903,15 +1941,21 @@
           y: 762,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '1gc34vu',
+      parent: 'paperless',
       source: 'paperless.worker',
       target: 'paperless.db',
       label: 'Reads and writes metadata',
+      relations: [
+        '1u7rbzh',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'SQL',
       },
@@ -1951,13 +1995,6 @@
         width: 174,
         height: 18,
       },
-      parent: 'paperless',
-      relations: [
-        '4unyrq',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1718,
@@ -1968,15 +2005,21 @@
           y: 613,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: 'gqkg18',
+      parent: 'paperless',
       source: 'paperless.worker',
       target: 'paperless.searchIndex',
       label: 'Updates the index',
+      relations: [
+        '1hj199u',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'File I/O',
       },
@@ -2028,13 +2071,6 @@
         width: 117,
         height: 18,
       },
-      parent: 'paperless',
-      relations: [
-        '1jj7cs',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1138,
@@ -2049,15 +2085,21 @@
           y: 729,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: '10hw5l8',
+      parent: 'paperless',
       source: 'paperless.worker',
       target: 'paperless.ocrAcl',
       label: 'Delegates the OCR step (replaces \nin-process OCR)',
+      relations: [
+        '15wuzle',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'Python call',
       },
@@ -2097,13 +2139,6 @@
         width: 217,
         height: 35,
       },
-      parent: 'paperless',
-      relations: [
-        'fm5hoe',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1265,
@@ -2114,15 +2149,21 @@
           y: 755,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: 't93kd3',
+      parent: 'paperless',
       source: 'paperless.consumer',
       target: 'paperless.broker',
       label: 'Enqueues a task per new file',
+      relations: [
+        'ji2k5h',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'Redis protocol',
       },
@@ -2174,13 +2215,6 @@
         width: 184,
         height: 18,
       },
-      parent: 'paperless',
-      relations: [
-        '1ogsio3',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1395,
@@ -2195,15 +2229,21 @@
           y: 769,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: 'hdt5cs',
+      parent: 'paperless',
       source: 'paperless.ocrAcl',
       target: 'paperless.db',
       label: 'Persists extracted text in the legacy \nmodel',
+      relations: [
+        '16xvemi',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'SQL',
       },
@@ -2255,13 +2295,6 @@
         width: 224,
         height: 35,
       },
-      parent: 'paperless',
-      relations: [
-        'z3q6ry',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 2172,
@@ -2272,15 +2305,21 @@
           y: 860,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: 'v4ge30',
+      parent: 'paperless',
       source: 'paperless.searchAcl',
       target: 'paperless.db',
       label: 'Filters results by permissions',
+      relations: [
+        'a1iezj',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'SQL',
       },
@@ -2320,16 +2359,6 @@
         width: 184,
         height: 18,
       },
-      parent: 'paperless',
-      relations: [
-        '1oygdp0',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      navigateTo: null,
-      tags: null,
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 2720,
@@ -2340,12 +2369,21 @@
           y: 879,
         },
       ],
+      isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: 'puxeym',
+      parent: null,
       source: 'paperless.api',
       target: 'idp',
       label: 'Validates tokens',
+      relations: [
+        '1ispd8r',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'OIDC / OAuth2',
       },
@@ -2385,13 +2423,6 @@
         width: 107,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '1vt7ah5',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 2107,
@@ -2402,15 +2433,21 @@
           y: 1164,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: 'l16m3e',
+      parent: null,
       source: 'paperless.api',
       target: 'storage',
       label: 'Stores uploads; serves originals and \nthumbnails',
+      relations: [
+        '402rgq',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'File I/O',
       },
@@ -2450,13 +2487,6 @@
         width: 230,
         height: 34,
       },
-      parent: null,
-      relations: [
-        'l09zpk',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1635,
@@ -2467,15 +2497,21 @@
           y: 61,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: 'rh3qzi',
+      parent: null,
       source: 'paperless.api',
       target: 'observability',
       label: 'Emits metrics, logs and traces',
+      relations: [
+        'yqey09',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'OpenTelemetry (TBD)',
       },
@@ -2515,13 +2551,6 @@
         width: 191,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '1npvrn1',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1919,
@@ -2532,15 +2561,21 @@
           y: -197,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: '13v21j5',
+      parent: null,
       source: 'paperless.worker',
       target: 'mailServer',
       label: 'Pulls attachments; sends notifications',
+      relations: [
+        '1nzivqr',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'IMAP, SMTP',
       },
@@ -2592,13 +2627,6 @@
         width: 237,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '1tlidrp',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 812,
@@ -2609,15 +2637,21 @@
           y: 431,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: '1s0mus4',
+      parent: null,
       source: 'paperless.worker',
       target: 'storage',
       label: 'Writes originals, archive PDFs and \nthumbnails',
+      relations: [
+        '1ixzfad',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'File I/O',
       },
@@ -2669,13 +2703,6 @@
         width: 219,
         height: 35,
       },
-      parent: null,
-      relations: [
-        '1gnd887',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1067,
@@ -2686,15 +2713,107 @@
           y: 169,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      isLabelCustomized: true,
+      drifts: null,
+    },
+    {
+      id: 'pnye8q',
+      parent: null,
+      source: 'paperless.worker',
+      target: 'tika',
+      label: 'Extracts text from Office files',
+      relations: [
+        '1zenmy',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
+      description: {
+        txt: 'REST / HTTP',
+      },
+      points: [
+        [
+          796,
+          578,
+        ],
+        [
+          736,
+          610,
+        ],
+      ],
+      labelBBox: {
+        x: 638,
+        y: 613,
+        width: 182,
+        height: 18,
+      },
+      controlPoints: [
+        {
+          x: 796,
+          y: 578,
+        },
+        {
+          x: 736,
+          y: 610,
+        },
+      ],
+      isLabelCustomized: true,
+    },
+    {
+      id: '1qjpo6g',
+      parent: null,
+      source: 'paperless.worker',
+      target: 'gotenberg',
+      label: 'Converts Office files to PDF',
+      relations: [
+        '8t6erb',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
+      description: {
+        txt: 'REST / HTTP',
+      },
+      points: [
+        [
+          806,
+          710,
+        ],
+        [
+          749,
+          770,
+        ],
+      ],
+      labelBBox: {
+        x: 625,
+        y: 893,
+        width: 177,
+        height: 18,
+      },
+      controlPoints: [
+        {
+          x: 806,
+          y: 710,
+        },
+        {
+          x: 749,
+          y: 770,
+        },
+      ],
       isLabelCustomized: true,
     },
     {
       id: 'pyusi8',
+      parent: null,
       source: 'paperless.worker',
       target: 'observability',
       label: 'Emits metrics, logs and traces',
+      relations: [
+        '1ipmh7q',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'OpenTelemetry (TBD)',
       },
@@ -2770,13 +2889,6 @@
         width: 191,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '1gjsy76',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1278,
@@ -2787,15 +2899,21 @@
           y: -67,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: '80pjy4',
+      parent: null,
       source: 'paperless.consumer',
       target: 'storage',
       label: 'Watches the consume folder',
+      relations: [
+        '918gpb',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'File I/O',
       },
@@ -2871,13 +2989,6 @@
         width: 181,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '1g40lzd',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1343,
@@ -2888,15 +2999,21 @@
           y: 157,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: 'yj0aqe',
+      parent: null,
       source: 'paperless.ocrAcl',
       target: 'idp',
       label: 'Obtains a service token',
+      relations: [
+        'pl52u9',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'OAuth2 client credentials',
       },
@@ -2948,13 +3065,6 @@
         width: 150,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '15nzm05',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1845,
@@ -2969,15 +3079,21 @@
           y: 1238,
         },
       ],
-      navigateTo: null,
-      tags: null,
       isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: '15tut54',
+      parent: null,
       source: 'paperless.ocrAcl',
       target: 'ocrService',
       label: 'Queries job status (sync)',
+      relations: [
+        't4osyk',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'REST (TBD)',
       },
@@ -3053,13 +3169,6 @@
         width: 159,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '1hif920',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1505,
@@ -3070,15 +3179,21 @@
           y: 1275,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: 'nh4m83',
+      parent: null,
       source: 'paperless.ocrAcl',
       target: 'eventBus',
       label: 'Publishes DocumentReceived (async)',
+      relations: [
+        'ghfv2r',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'AMQP / Redis Streams (TBD)',
       },
@@ -3130,13 +3245,6 @@
         width: 241,
         height: 18,
       },
-      parent: null,
-      relations: [
-        'f02cqa',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
       controlPoints: [
         {
           x: 1797,
@@ -3147,15 +3255,21 @@
           y: 1237,
         },
       ],
-      navigateTo: null,
-      tags: null,
+      drifts: null,
       isLabelCustomized: false,
     },
     {
       id: 'ifkqbq',
+      parent: null,
       source: 'paperless.searchAcl',
       target: 'idp',
       label: 'Obtains a service token',
+      relations: [
+        '17mf4s4',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'OAuth2 client credentials',
       },
@@ -3207,16 +3321,6 @@
         width: 150,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '1r3xulb',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      navigateTo: null,
-      tags: null,
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 2590,
@@ -3227,12 +3331,21 @@
           y: 1227,
         },
       ],
+      isLabelCustomized: true,
+      drifts: null,
     },
     {
       id: '1yvdimg',
+      parent: null,
       source: 'paperless.searchAcl',
       target: 'searchService',
       label: 'Sends query with user context (sync)',
+      relations: [
+        '1l7sohl',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
       description: {
         txt: 'REST (TBD)',
       },
@@ -3272,16 +3385,6 @@
         width: 234,
         height: 18,
       },
-      parent: null,
-      relations: [
-        '1gzwv4u',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      navigateTo: null,
-      tags: null,
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 2915,
@@ -3296,6 +3399,8 @@
           y: 1120,
         },
       ],
+      isLabelCustomized: true,
+      drifts: null,
     },
   ],
   _layout: 'manual',

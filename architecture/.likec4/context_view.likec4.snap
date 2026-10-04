@@ -10,12 +10,12 @@
   autoLayout: {
     direction: 'TB',
   },
-  hash: '2Bd7NpkRBQv6Tyqo5XMKSgVtQt_selaw5Z4DwBklpdo',
+  hash: 'htDlTNBIJDoTqCTEoe4h1GyQQjfKuRI7QyNqFuFSLaU',
   bounds: {
-    x: 103,
+    x: 46,
     y: -24,
-    width: 2286,
-    height: 1030,
+    width: 2343,
+    height: 1252,
   },
   nodes: [
     {
@@ -177,6 +177,8 @@
         '1usid7s',
         'ypjil5',
         '1grrop8',
+        '25w83m',
+        '7plcts',
         '19j2q5y',
         '1fcwk12',
       ],
@@ -237,6 +239,76 @@
         y: 47,
         width: 282,
         height: 83,
+      },
+      navigateTo: null,
+      links: null,
+    },
+    {
+      id: 'tika',
+      parent: null,
+      level: 0,
+      children: [],
+      inEdges: [
+        '25w83m',
+      ],
+      outEdges: [],
+      title: 'Apache Tika',
+      modelRef: 'tika',
+      shape: 'rectangle',
+      color: 'slate',
+      style: {
+        opacity: 15,
+        size: 'md',
+      },
+      description: {
+        txt: 'Optional external service for extracting text from Office documents and HTML.',
+      },
+      tags: [],
+      kind: 'externalSystem',
+      x: 66,
+      y: 31,
+      width: 324,
+      height: 180,
+      labelBBox: {
+        x: 18,
+        y: 56,
+        width: 288,
+        height: 65,
+      },
+      navigateTo: null,
+      links: null,
+    },
+    {
+      id: 'gotenberg',
+      parent: null,
+      level: 0,
+      children: [],
+      inEdges: [
+        '7plcts',
+      ],
+      outEdges: [],
+      title: 'Gotenberg',
+      modelRef: 'gotenberg',
+      shape: 'rectangle',
+      color: 'slate',
+      style: {
+        opacity: 15,
+        size: 'md',
+      },
+      description: {
+        txt: 'Optional external service for converting Office documents and HTML to PDF.',
+      },
+      tags: [],
+      kind: 'externalSystem',
+      x: 995,
+      y: 1028,
+      width: 320,
+      height: 180,
+      labelBBox: {
+        x: 28,
+        y: 56,
+        width: 264,
+        height: 65,
       },
       navigateTo: null,
       links: null,
@@ -404,7 +476,7 @@
       target: 'paperless',
       label: 'Uses the web interface',
       relations: [
-        '1x5zqpc',
+        'weocty',
       ],
       color: 'gray',
       line: 'dashed',
@@ -448,7 +520,6 @@
         width: 146,
         height: 18,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 1781,
@@ -459,6 +530,7 @@
           y: 413,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -469,7 +541,7 @@
       target: 'idp',
       label: 'Logs in and obtains a token',
       relations: [
-        '2saerb',
+        '19bnan2',
       ],
       color: 'gray',
       line: 'dashed',
@@ -510,7 +582,6 @@
         width: 175,
         height: 18,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 2094,
@@ -525,6 +596,7 @@
           y: 690,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -535,8 +607,8 @@
       target: 'paperless',
       label: '[...]',
       relations: [
-        'hediz5',
-        '1klyd58',
+        '5y7m53',
+        '1rhbl3i',
       ],
       color: 'gray',
       line: 'dashed',
@@ -577,7 +649,7 @@
       target: 'paperless',
       label: 'Uploads and reads documents',
       relations: [
-        '6i8q9e',
+        '1njlv1s',
       ],
       color: 'gray',
       line: 'dashed',
@@ -609,13 +681,13 @@
         width: 194,
         height: 18,
       },
-      isLabelCustomized: false,
       controlPoints: [
         {
           x: 1504,
           y: 233,
         },
       ],
+      isLabelCustomized: false,
       navigateTo: null,
       tags: null,
     },
@@ -626,7 +698,7 @@
       target: 'idp',
       label: 'Obtains a token',
       relations: [
-        '1o8uwfd',
+        '1p8jg5c',
       ],
       color: 'gray',
       line: 'dashed',
@@ -679,7 +751,6 @@
         width: 102,
         height: 18,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 1828,
@@ -690,6 +761,7 @@
           y: 554,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -700,9 +772,9 @@
       target: 'idp',
       label: '[...]',
       relations: [
-        '1vt7ah5',
-        '15nzm05',
-        '1r3xulb',
+        '1ispd8r',
+        'pl52u9',
+        '17mf4s4',
       ],
       color: 'gray',
       line: 'dashed',
@@ -743,7 +815,6 @@
         width: 25,
         height: 18,
       },
-      isLabelCustomized: false,
       controlPoints: [
         {
           x: 1559,
@@ -754,6 +825,7 @@
           y: 699,
         },
       ],
+      isLabelCustomized: false,
       navigateTo: null,
       tags: null,
     },
@@ -764,7 +836,7 @@
       target: 'mailServer',
       label: 'Pulls attachments; sends notifications',
       relations: [
-        '1tlidrp',
+        '1nzivqr',
       ],
       color: 'gray',
       line: 'dashed',
@@ -808,7 +880,6 @@
         width: 237,
         height: 18,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 947,
@@ -819,6 +890,7 @@
           y: 403,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -829,9 +901,9 @@
       target: 'storage',
       label: '[...]',
       relations: [
-        '1g40lzd',
-        'l09zpk',
-        '1gnd887',
+        '918gpb',
+        '402rgq',
+        '1ixzfad',
       ],
       color: 'gray',
       line: 'dashed',
@@ -887,7 +959,6 @@
         width: 25,
         height: 18,
       },
-      isLabelCustomized: false,
       controlPoints: [
         {
           x: 828,
@@ -898,6 +969,97 @@
           y: 567,
         },
       ],
+      isLabelCustomized: false,
+      navigateTo: null,
+      tags: null,
+    },
+    {
+      id: '25w83m',
+      parent: null,
+      source: 'paperless',
+      target: 'tika',
+      label: 'Extracts text from Office files',
+      relations: [
+        '1zenmy',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
+      description: {
+        txt: 'REST / HTTP',
+      },
+      points: [
+        [
+          775,
+          278,
+        ],
+        [
+          684,
+          252,
+        ],
+      ],
+      labelBBox: {
+        x: 411,
+        y: 142,
+        width: 182,
+        height: 18,
+      },
+      controlPoints: [
+        {
+          x: 775,
+          y: 278,
+        },
+        {
+          x: 684,
+          y: 252,
+        },
+      ],
+      isLabelCustomized: true,
+      navigateTo: null,
+      tags: null,
+    },
+    {
+      id: '7plcts',
+      parent: null,
+      source: 'paperless',
+      target: 'gotenberg',
+      label: 'Converts Office files to PDF',
+      relations: [
+        '8t6erb',
+      ],
+      color: 'gray',
+      line: 'dashed',
+      head: 'normal',
+      description: {
+        txt: 'REST / HTTP',
+      },
+      points: [
+        [
+          1197,
+          734,
+        ],
+        [
+          1191,
+          795,
+        ],
+      ],
+      labelBBox: {
+        x: 1191,
+        y: 990,
+        width: 177,
+        height: 18,
+      },
+      controlPoints: [
+        {
+          x: 1197,
+          y: 734,
+        },
+        {
+          x: 1191,
+          y: 795,
+        },
+      ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -908,7 +1070,7 @@
       target: 'ocrService',
       label: 'Queries job status (sync)',
       relations: [
-        '1hif920',
+        't4osyk',
       ],
       color: 'gray',
       line: 'dashed',
@@ -952,7 +1114,6 @@
         width: 159,
         height: 18,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 960,
@@ -963,6 +1124,7 @@
           y: 673,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -973,7 +1135,7 @@
       target: 'searchService',
       label: 'Sends query with user context (sync)',
       relations: [
-        '1gzwv4u',
+        '1l7sohl',
       ],
       color: 'gray',
       line: 'dashed',
@@ -1017,7 +1179,6 @@
         width: 234,
         height: 18,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 1382,
@@ -1028,6 +1189,7 @@
           y: 608,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -1038,7 +1200,7 @@
       target: 'paperless',
       label: 'Drop files to be consumed',
       relations: [
-        'a2x1ib',
+        '16mcdi9',
       ],
       color: 'gray',
       line: 'dashed',
@@ -1082,7 +1244,7 @@
       target: 'paperless',
       label: 'Will return text and archive PDF',
       relations: [
-        'rk0od5',
+        'pmqc7x',
       ],
       color: 'gray',
       line: 'dashed',
@@ -1126,7 +1288,6 @@
         width: 202,
         height: 18,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 1000,
@@ -1137,6 +1298,7 @@
           y: 580,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -1147,7 +1309,7 @@
       target: 'paperless',
       label: 'Returns matching document ids',
       relations: [
-        '10akdgf',
+        'vo4y2g',
       ],
       color: 'gray',
       line: 'dashed',
@@ -1191,7 +1353,6 @@
         width: 201,
         height: 18,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 1286,
@@ -1202,6 +1363,7 @@
           y: 532,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -1212,7 +1374,7 @@
       target: 'idp',
       label: 'Validates tokens',
       relations: [
-        '5wd0ci',
+        'nz4ts0',
       ],
       color: 'gray',
       line: 'dashed',
@@ -1253,7 +1415,6 @@
         width: 107,
         height: 18,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 1225,
@@ -1264,6 +1425,7 @@
           y: 912,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -1274,7 +1436,7 @@
       target: 'idp',
       label: 'Validates tokens',
       relations: [
-        '1nyvnht',
+        '6eo9x3',
       ],
       color: 'gray',
       line: 'dashed',
@@ -1315,7 +1477,6 @@
         width: 107,
         height: 18,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 1637,
@@ -1326,6 +1487,7 @@
           y: 825,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
@@ -1336,7 +1498,7 @@
       target: 'storage',
       label: 'Reads originals, writes archive PDF \n(shared volume, TBD)',
       relations: [
-        'ske1l0',
+        'nt0zrc',
       ],
       color: 'gray',
       line: 'dashed',
@@ -1380,7 +1542,6 @@
         width: 226,
         height: 34,
       },
-      isLabelCustomized: true,
       controlPoints: [
         {
           x: 644,
@@ -1391,6 +1552,7 @@
           y: 789,
         },
       ],
+      isLabelCustomized: true,
       navigateTo: null,
       tags: null,
     },
