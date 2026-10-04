@@ -137,32 +137,91 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 ##### 1.C.1. Despliegue local de Paperless-ngx
 
 - **Comandos ejecutados y configuración:**
+  Para el despliegue local se descargó el proyecto desde GitHub como archivo `.zip`, se descomprimió y se verificó que el proyecto se hubiera descargado correctamente y que su estructura estuviera completa.
 
-  ```bash
-  # Registrar aquí los comandos utilizados para clonar, configurar y levantar con Docker Compose
-  ```
+```bash
+  # Verificación de la estructura del proyecto descomprimido
+  ls
+  tree docker/compose/
+
+  # Levantamiento de los contenedores desde docker/compose
+  docker compose pull
+  docker compose up -d
+  docker compose ps
+```
+
+  ![alt text](images/despliegue-local-Alex.png)
+  ![alt text](images/contenedores-config-Alex.png)
 
 - **Evidencia del despliegue:**
-  - *Captura del sistema en ejecución (pantalla principal, login, dashboard):*  
-    `[Insertar captura de pantalla de Alex Mamani]`
+  ![alt text](images/evidencia-despliegue1-Alex.png)
+  ![alt text](images/evidencia-despliegue2-Alex.png)
+
 
 - **Identificación de menús y funcionalidades en la UI:**
-  - **Módulo / Sección de OCR:** `[Describir ubicación en UI y opciones encontradas]`
-  - **Módulo / Sección de Búsqueda:** `[Describir ubicación en UI y filtros/opciones observadas]`
+  - **Módulo / Carga de documentos:** se encuentra en el **Panel de control**, con el botón **Cargar documentos**. También se pueden arrastrar y soltar archivos en cualquier parte de la aplicación. El progreso se observa en la notificación de la campana y en **Tasks**.    
+   
+  ![alt text](images/upload-doc-Alex.png)   
+
+  - **Módulo / Sección de OCR:** no es una pantalla independiente, se compone de la sección de **Tasks** (estado del procesamiento) y de la pestaña **Contenido** del documento, donde se muestra el texto extraído.    
+   
+  ![alt text](images/ocr-doc-contenido-Alex.png)     
+  ![alt text](images/ocr-tasks-Alex.png)    
+
+  - **Módulo / Sección de Búsqueda:** se encuentra en la barra **Búsqueda** del encabezado. Realiza búsqueda de texto completo con autocompletado, ordena los resultados por relevancia y resalta las coincidencias.   
+     
+  ![alt text](images/search-Alex.png)   
+  
+
+  - **Módulo / Filtrado de documentos:** se encuentra en el menú **Documentos**. Permite filtrar por etiquetas, interlocutores, tipos de documento, rutas de almacenamiento, fechas y campos personalizados. Los filtros pueden guardarse como **Vistas guardadas**.    
+   
+  ![alt text](images/filter-alex.png)
+
 
 ##### 1.C.2. Mapeo de Flujos Críticos
 
-- **Documentación del flujo de Carga de Documentos:**  
-  `[Descripción detallada del paso a paso de carga realizado por Alex]`
-- **Documentación del flujo de OCR:**  
-  `[Mecanismo de activación y visualización del resultado del texto extraído]`
-- **Documentación del flujo de Búsqueda de Documentos:**  
-  `[Funcionamiento de la búsqueda simple y avanzada, y resultados obtenidos]`
-- **Documentación del flujo de Autenticación y Permisos (IAM):**  
-  `[Gestión de usuarios, roles, permisos y acceso observados en la plataforma]`
-- **Diagrama de Flujo (Alex Mamani):**  
-  `[Insertar imagen o diagrama de flujo diseñado por Alex]`
+- **Documentación del flujo de Carga de Documentos:**
+  1. Se inició sesión en `http://localhost:8000` con el usuario `paperless`.
+  2. En el **Panel de control** se usó el botón **Cargar documentos** para subir el archivo "Comunidad protegida".
+  3. La interfaz web envía el archivo a la API del sistema, que lo recibe y lo registra para su procesamiento.
+  4. Se verificó el avance del procesamiento en la sección **Tasks**.
+  5. Al finalizar, el documento apareció en la sección **Documentos**, donde se validó que quedara registrado correctamente.
 
+- **Documentación del flujo de OCR:**
+  - **Mecanismo de activación:** el OCR se activa al cargar el documento. Para este análisis se revisó la sección **Tasks**, donde se consulta el estado de cada procesamiento.
+  - **Visualización del resultado:** se abre el documento desde **Documentos** y se accede a la pestaña **Contenido**, donde aparece el texto extraído (URL `localhost:8000/documents/1/content`).
+  - **Resultado obtenido:** el documento "Comunidad protegida", de 14 páginas, se procesó completamente y se extrajo su contenido de texto.
+
+- **Documentación del flujo de Búsqueda de Documentos:**
+  - **Búsqueda simple:** se escribió un término en la barra **Búsqueda** del encabezado y el sistema devolvió los documentos cuyo contenido coincidía, ordenados por relevancia y con el texto resaltado. Palabra probada: `[palabra]`, con `[n]` resultados.
+
+
+- **Documentación del flujo de Autenticación y Permisos (IAM):**
+  - **Autenticación:** se accede con usuario y contraseña desde la pantalla de inicio de sesión. Las aplicaciones externas pueden acceder mediante la API con un token, el cual se consulta en **Mi Perfil**.
+  - **Usuarios y grupos:** se gestionan desde **Usuarios & Grupos**, en la sección Administración. Se utilizó el usuario administrador `paperless` y se creó el usuario estándar `[usuario]`.
+  - **Permisos:** el sistema maneja permisos globales por tipo de objeto y permisos por documento, que se configuran en la pestaña **Permisos**.    
+
+- **Diagrama de Flujo (Alex Mamani):**
+
+```mermaid
+  flowchart TD
+      U([Usuario]) -->|Sube documento| UI[Interfaz Web]
+      UI -->|Envía archivo| API[API del monolito]
+      API -->|Registra la tarea| BR[(Broker)]
+      BR -->|Entrega la tarea| W[Worker]
+      W -->|Aplica OCR| OCR[OCR]
+      OCR -->|Texto extraído| W
+      W -->|Guarda datos y contenido| DB[(Base de datos)]
+      W -->|Actualiza índice| IDX[(Índice de búsqueda)]
+
+      U -->|Revisa estado en Tasks| UI
+      U -->|Ve contenido, busca o filtra| UI
+      UI -->|Consulta| API
+      API -->|Lee contenido / Filtra| DB
+      API -->|Busca texto| IDX
+      API -->|Resultados| UI
+      UI -->|Muestra resultados| U
+```
 ---
 
 #### 1.D. Emanuel Gamarra
