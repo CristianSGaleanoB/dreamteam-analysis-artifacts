@@ -258,25 +258,61 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
 ### 2. Configuración del Repositorio y Organización del Equipo
 
-- **Enlace al Repositorio del Grupo (GitHub / GitLab):** `[Insertar URL del repositorio]`
-- **Estructura de Carpetas del Repositorio:**
+Para garantizar un flujo de trabajo ordenado, mantenible y alineado con los estándares del proyecto Capstone, el equipo **Dream Team** definió una estrategia de **dos repositorios independientes en GitLab**:
 
+1. **Repositorio de Documentación y Artefactos (`analisys-artifacts`):**
+   - **Enlace al Repositorio:** [GitLab - DreamTeam / Analisys Artifacts](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analisys-artifacts)
+   - **Propósito:** Alojar la documentación técnica del proyecto Capstone, informes de laboratorio, especificaciones de arquitectura, investigaciones (*spikes*), pruebas de concepto (*POCs*) y modelos LikeC4.
+2. **Repositorio del Código Legado y Servicios (`paperless-ngx`):**
+   - **Enlace al Repositorio:** [GitLab - DreamTeam / Paperless-ngx Legacy](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx)
+   - **Propósito:** Alojar la base de código del monolito legado de Paperless-ngx (fijado en la versión estable `v3.2.1`), configuraciones de Docker Compose, scripts de automatización y el desarrollo de los futuros microservicios de OCR y Búsqueda.
+
+---
+
+- **Estructura de Carpetas de los Repositorios:**
+
+  **a) Repositorio `analisys-artifacts` (Documentación & Spikes):**
   ```text
-  [Insertar estructura de carpetas del repositorio]
+  analisys-artifacts/
+  ├── README.md                 # Guía principal del repositorio de artefactos
+  ├── architecture/             # Especificaciones arquitectónicas y modelos LikeC4
+  │   └── images/               # Diagramas de Contexto y Contenedores exportados (PNG/SVG)
+  ├── docs/                     # Investigaciones, especificaciones técnicas y spikes
+  ├── labs/                     # Informes de laboratorio semanales (ej. lab01-dreamTeam.md)
+  └── pocs/                     # Pruebas de concepto iniciales para microservicios
   ```
 
+  **b) Repositorio `paperless-ngx` (Legado & Microservicios):**
+  ```text
+  paperless-ngx/
+  ├── Dockerfile                # Dockerfile de producción del monolito
+  ├── README.md                 # Documentación técnica de desarrollo y despliegue
+  ├── docker/
+  │   └── compose/              # Orquestación con Docker Compose (docker-compose.yml y .env)
+  ├── src/                      # Código fuente del Backend (Django)
+  └── src-ui/                   # Código fuente del Frontend (Angular SPA)
+  ```
+
+---
+
 - **Resumen del README.md Inicial:**
-  - **Objetivo del capstone:** `[Resumen breve del objetivo del proyecto]`
+  - **Objetivo del capstone:** Modernización incremental del sistema de gestión documental monolítico Paperless-ngx mediante la aplicación del patrón *Strangler Fig*, extrayendo de forma aislada y containerizada los módulos críticos de **OCR (Fase 1)** y **Búsqueda (Fase 2)** hacia microservicios independientes sin interrumpir la operación del negocio.
   - **Enlace a la documentación del sistema legado:** [Documentación Oficial de Paperless-ngx](https://docs.paperless-ngx.com/)
-  - **Tareas iniciales completadas:** `[Lista de tareas finalizadas en la Semana 1]`
+  - **Tareas iniciales completadas (Semana 1):**
+    1. Despliegue local exitoso del monolito con Docker Compose y fijación de versión inmutable `v3.2.1`.
+    2. Mapeo individual de los flujos críticos de la plataforma (Carga, OCR, Búsqueda, IAM).
+    3. Creación y estructuración de la estrategia multi-repositorio en GitLab.
+    4. Modelado de la arquitectura visual mediante diagramas C4 Nivel 1 (Contexto) y Nivel 2 (Contenedores) en LikeC4.
+    5. Configuración del tablero Kanban inicial y desarrollo de la primera sesión de alineación del equipo.
+
   - **Miembros del grupo y roles iniciales:**
 
 | Nombre Completo | Rol Inicial | Responsabilidad Principal |
 | :--- | :--- | :--- |
-| **Cristian Galeano** | `[Rol]` | `[Descripción de responsabilidades]` |
-| **Catriel Pereira** | `[Rol]` | `[Descripción de responsabilidades]` |
-| **Alex Mamani** | `[Rol]` | `[Descripción de responsabilidades]` |
-| **Emanuel Gamarra** | `[Rol]` | `[Descripción de responsabilidades]` |
+| **Cristian Galeano** | `Software Architect / Tech Lead` | Definición de límites arquitectónicos, diseño de diagramas C4 y guía técnica del equipo. |
+| **Catriel Pereira** | `DevOps & Infrastructure Lead` | Gestión de Docker Compose, estrategia de contenedores, pinning de imágenes y CI/CD en GitLab. |
+| **Alex Mamani** | `Backend Developer & Quality Eng.` | Análisis de APIs del monolito, validación de endpoints y diseño de casos de prueba. |
+| **Emanuel Gamarra** | `Fullstack Dev & Agile Coordinator` | Gestión del tablero Kanban, coordinación de reuniones de alineación y soporte en flujos UI/UX. |
 
 ---
 
