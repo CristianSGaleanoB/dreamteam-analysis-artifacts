@@ -4,7 +4,7 @@
 **Institución:** Jala University  
 **Materia:** Software Development 6  
 **Documento:** Análisis Inicial del Sistema Legado y Configuración del Entorno  
-**Fecha:** 3 de octubre, 2026  
+**Fecha:** 4 de octubre, 2026  
 
 ---
 
@@ -324,30 +324,116 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
 - **Comandos ejecutados y configuración:**
 
+  Para el despliegue local se utilizó la configuración Docker Compose con PostgreSQL incluida en el repositorio de Paperless-ngx descargado desde la rama `main`. Por último, se generó una clave secreta propia para la aplicación.
+
+  Se utilizó `docker-compose.postgres.yml` como configuración base del despliegue. Esta configuración levanta los servicios de PostgreSQL, Valkey como broker y el servidor principal de Paperless-ngx.
+
   ```bash
-  # Registrar aquí los comandos utilizados para clonar, configurar y levantar con Docker Compose
+  # Ubicarse en la configuración Docker
+  cd docker/compose
+
+  # Crear el archivo Compose utilizado para el despliegue
+  cp docker-compose.postgres.yml docker-compose.yml
+
+  # Descargar las imágenes requeridas
+  docker compose pull
+
+  # Levantar los servicios
+  docker compose up -d
+
+  # Verificar el estado de los contenedores
+  docker compose ps
   ```
 
 - **Evidencia del despliegue:**
-  - *Captura del sistema en ejecución (pantalla principal, login, dashboard):*  
-    `[Insertar captura de pantalla de Emanuel Gamarra]`
+
+  El sistema fue desplegado localmente mediante Docker Compose. Se verificó la ejecución de los servicios broker, db y webserver, quedando la aplicación disponible mediante el puerto 8000.
+  
+  ![alt text](images/despliegue-local-Emanuel.png)
+
+
+  Al acceder a http://localhost:8000 se mostró la interfaz de autenticación de Paperless-ngx y posteriormente el panel principal de la aplicación.
+
+  ![`\[Insertar captura de pantalla de Emanuel Gamarra\]`](images/evidencia-dashboard-Emanuel.png) 
+    
+  ![`\[Insertar captura de pantalla de Emanuel Gamarra\]`](images/evidencia-login-Emanuel.png)
 
 - **Identificación de menús y funcionalidades en la UI:**
-  - **Módulo / Sección de OCR:** `[Describir ubicación en UI y opciones encontradas]`
-  - **Módulo / Sección de Búsqueda:** `[Describir ubicación en UI y filtros/opciones observadas]`
+
+  - **Módulo / Sección de OCR:** 
+   
+    El OCR no se presenta como un único módulo independiente dentro de la interfaz. Su configuración se encuentra en **Configuración -> Ajustes de OCR**, donde se pueden observar opciones relacionadas con el idioma, modo de procesamiento, rotación, limpieza y generación del archivo procesado. El estado del procesamiento puede consultarse desde **Tasks**, mientras que el texto extraído se visualiza posteriormente desde la pestaña **Contenido** de cada documento.
+
+    ![alt text](images/ocr-settings-Emanuel.png)
+
+
+  - **Módulo / Sección de Búsqueda:** La funcionalidad de búsqueda está integrada principalmente en la sección **Documentos**, donde se muestra búsqueda textual y diferentes opciones de filtrado. La interfaz permite combinar la búsqueda con criterios como etiquetas, interlocutores, tipos de documento, fechas y otros atributos del documento.
+
+    ![alt text](images/search-module-Emanuel.png)
+
 
 ##### 1.D.2. Mapeo de Flujos Críticos
 
 - **Documentación del flujo de Carga de Documentos:**  
-  `[Descripción detallada del paso a paso de carga realizado por Emanuel]`
+  Se inició sesión en Paperless-ngx y se utilizó la opción **Cargar documentos** para subir un archivo de prueba desde la interfaz web. Una vez seleccionado el archivo, el sistema inició automáticamente su procesamiento en segundo plano. El estado de la operación pudo observarse desde la sección **Tasks** y, al finalizar, el documento quedó disponible en la sección **Documentos**.
+
+  ![alt text](images/doc-uploaded-Emanuel.png)
+
+  ![alt text](images/ocr-tasks-Emanuel.png) 
+
 - **Documentación del flujo de OCR:**  
-  `[Mecanismo de activación y visualización del resultado del texto extraído]`
+  El OCR se activó automáticamente después de cargar el documento, sin necesidad de iniciar manualmente el reconocimiento. El procesamiento se realizó en segundo plano y su estado pudo verificarse desde **Tasks**. Una vez completado, el texto extraído quedó disponible al abrir el documento y acceder a la pestaña **Contenido**.
+
+  La prueba permitió comprobar que Paperless-ngx transforma el contenido del archivo en texto consultable dentro de la plataforma.
+
+  ![alt text](images/ocr-content-Emanuel.png)
+
 - **Documentación del flujo de Búsqueda de Documentos:**  
-  `[Funcionamiento de la búsqueda simple y avanzada, y resultados obtenidos]`
+  
+  Para comprobar la búsqueda se utilizó una palabra presente dentro del contenido extraído por OCR y que no formaba parte del título del archivo. Específicamente, se buscó el término `kill`, visible dentro del contenido del documento procesado. Al introducir este término, Paperless-ngx devolvió el documento correspondiente, confirmando que la búsqueda puede trabajar sobre el contenido extraído mediante OCR.
+
+  ![alt text](images/search-result-Emanuel.png)
+
 - **Documentación del flujo de Autenticación y Permisos (IAM):**  
-  `[Gestión de usuarios, roles, permisos y acceso observados en la plataforma]`
+  El acceso a Paperless-ngx se realiza mediante autenticación con usuario y contraseña. Para la prueba se utilizó el usuario administrador creado durante la configuración inicial.
+
+  La gestión de usuarios y grupos se encuentra en la sección **Usuarios & Grupos**, donde es posible crear y administrar cuentas y grupos de acceso.
+
+  A nivel de documentos, Paperless-ngx permite definir un propietario y asignar permisos de visualización o edición a usuarios y grupos específicos. Esto permite controlar qué usuarios pueden consultar o modificar cada documento dentro del sistema.
+
+  ![alt text](images/users-groups-Emanuel.png)
+
+  ![alt text](images/document-permissions-Emanuel.png) 
+
 - **Diagrama de Flujo (Emanuel Gamarra):**  
-  `[Insertar imagen o diagrama de flujo diseñado por Emanuel]`
+  
+```mermaid
+flowchart TD
+    U([Usuario]) -->|Inicia sesión| UI[Interfaz Web Paperless-ngx]
+
+    UI -->|Valida acceso| AUTH[Autenticación y permisos]
+    AUTH -->|Usuario<br> autorizado| UI
+
+    U -->|Carga documento| UI
+    UI -->|Envía archivo| API[Backend Paperless-ngx]
+
+    API -->|Registra procesamiento| BR[(Broker)]
+    BR -->|Entrega tarea| WK[Worker de procesamiento]
+
+    WK -->|Ejecuta OCR| OCR[Extracción de texto]
+    OCR -->|Texto<br> procesado| WK
+
+    WK -->|Guarda documento<br> y contenido| DB[(PostgreSQL)]
+    WK -->|Actualiza índice| IDX[(Índice de búsqueda)]
+
+    U -->|Realiza<br> búsqueda| UI
+    UI -->|Consulta término| API
+    API -->|Busca<br> coincidencias| IDX
+    API -->|Valida acceso<br> al documento| DB
+
+    API -->|Retorna resultados| UI
+    UI -->|Muestra documento<br> y contenido| U
+  ```
 
 ---
 
