@@ -351,26 +351,22 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
   
   ![alt text](images/despliegue-local-Emanuel.png)
 
+  Al acceder a <http://localhost:8000> se mostró la interfaz de autenticación de Paperless-ngx y posteriormente el panel principal de la aplicación.
 
-  Al acceder a http://localhost:8000 se mostró la interfaz de autenticación de Paperless-ngx y posteriormente el panel principal de la aplicación.
+  ![`\[Insertar captura de pantalla de Emanuel Gamarra\]`](images/evidencia-dashboard-Emanuel.png)
 
-  ![`\[Insertar captura de pantalla de Emanuel Gamarra\]`](images/evidencia-dashboard-Emanuel.png) 
-    
   ![`\[Insertar captura de pantalla de Emanuel Gamarra\]`](images/evidencia-login-Emanuel.png)
 
 - **Identificación de menús y funcionalidades en la UI:**
 
-  - **Módulo / Sección de OCR:** 
-   
+  - **Módulo / Sección de OCR:**
     El OCR no se presenta como un único módulo independiente dentro de la interfaz. Su configuración se encuentra en **Configuración -> Ajustes de OCR**, donde se pueden observar opciones relacionadas con el idioma, modo de procesamiento, rotación, limpieza y generación del archivo procesado. El estado del procesamiento puede consultarse desde **Tasks**, mientras que el texto extraído se visualiza posteriormente desde la pestaña **Contenido** de cada documento.
 
     ![alt text](images/ocr-settings-Emanuel.png)
 
-
   - **Módulo / Sección de Búsqueda:** La funcionalidad de búsqueda está integrada principalmente en la sección **Documentos**, donde se muestra búsqueda textual y diferentes opciones de filtrado. La interfaz permite combinar la búsqueda con criterios como etiquetas, interlocutores, tipos de documento, fechas y otros atributos del documento.
 
     ![alt text](images/search-module-Emanuel.png)
-
 
 ##### 1.D.2. Mapeo de Flujos Críticos
 
@@ -379,7 +375,7 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
   ![alt text](images/doc-uploaded-Emanuel.png)
 
-  ![alt text](images/ocr-tasks-Emanuel.png) 
+  ![alt text](images/ocr-tasks-Emanuel.png)
 
 - **Documentación del flujo de OCR:**  
   El OCR se activó automáticamente después de cargar el documento, sin necesidad de iniciar manualmente el reconocimiento. El procesamiento se realizó en segundo plano y su estado pudo verificarse desde **Tasks**. Una vez completado, el texto extraído quedó disponible al abrir el documento y acceder a la pestaña **Contenido**.
@@ -403,7 +399,7 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
   ![alt text](images/users-groups-Emanuel.png)
 
-  ![alt text](images/document-permissions-Emanuel.png) 
+  ![alt text](images/document-permissions-Emanuel.png)
 
 - **Diagrama de Flujo (Emanuel Gamarra):**  
   
@@ -507,7 +503,7 @@ Para garantizar un flujo de trabajo desacoplado, mantenible y alineado con los e
 ---
 
 - **Resumen del README.md Inicial:**
-  - Consulta el [README.md principal del repositorio de documentacion](../../README.md) para el detalle del objetivo del Capstone, enlace a la documentación del sistema legado, tareas completadas y la tabla con nombres y roles iniciales del equipo.
+  - Consulta el [README.md principal del repositorio de documentacion](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analysis-artifacts/-/blob/main/README.md?ref_type=heads) para el detalle del objetivo del Capstone, enlace a la documentación del sistema legado, tareas completadas y la tabla con nombres y roles iniciales del equipo.
 
 ---
 
@@ -588,7 +584,7 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 
 ---
 
-### 2.3. Documentación de Decisiones de Arquitectura (Emmita lo hace)
+### 2.3. Documentación de Decisiones de Arquitectura
 
 - **Explicación de las elecciones realizadas:**  
 
@@ -598,8 +594,8 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 
   - **OCR y Búsqueda como límites de microservicios**
 
-    Se seleccionaron **OCR y Búsqueda** como las fronteras iniciales de microservicios porque representan responsabilidades específicas y claramente diferenciadas dentro del procesamiento documental. 
-    
+    Se seleccionaron **OCR y Búsqueda** como las fronteras iniciales de microservicios porque representan responsabilidades específicas y claramente diferenciadas dentro del procesamiento documental.
+
     En la **Fase 1**, el OCR se extrae primero como una tarea de procesamiento especializada que se delega a un nuevo microservicio de extracción de texto sin trasladar la lógica, documentos o metadatos de Paperless-ngx; de manera similar, en la **Fase 2** la funcionalidad de Búsqueda se desacopla para responsabilizarse de la indexación y consultas, permitiendo que este nuevo servicio devuelva coincidencias sin asumir directamente las reglas de autorización y permisos que todavía pertenecen al monolito legado.
 
   - **Uso de Anti-Corruption Layers**
@@ -615,7 +611,6 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
   - **Responsabilidades que permanecen en el monolito**
 
     Durante las primeras fases, Paperless-ngx conserva la propiedad de los documentos, metadatos, usuarios, permisos y reglas de autorización. Esta decisión reduce el alcance de la migración y evita duplicar lógica sensible mientras los microservicios de OCR y búsqueda todavía están siendo extraídos. En especial, la búsqueda devuelve coincidencias, pero el monolito mantiene el filtrado final según permisos.
-
 
 - **Tecnologías observadas en el sistema legado:**
 
@@ -642,8 +637,8 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 ### 3.1. Configuración del Tablero de Tareas
 
 - **Herramienta utilizada:**  Gitlab Issues
-- **Enlace al Tablero Kanban:** <https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/boards#/>
-- **Captura del Tablero Kanban en Ejecución:**
+- **Enlace al Tablero Gitlab Issues:** <https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/boards#/>
+- **Captura del Tablero en Ejecución:**
 
 ![alt text](images/issue-board.png)
 
@@ -651,39 +646,42 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 
 | ID Tarea | Descripción de la Tarea | Responsable | Estado | Plazo Inicial |
 | :--- | :--- | :--- | :--- | :--- |
-| **TSK-01** | `[Descripción de la tarea]` | `[Responsable]` | `[Estado]` | `[Fecha]` |
-| **TSK-02** | `[Descripción de la tarea]` | `[Responsable]` | `[Estado]` | `[Fecha]` |
-| **TSK-03** | `[Descripción de la tarea]` | `[Responsable]` | `[Estado]` | `[Fecha]` |
-| **TSK-04** | `[Descripción de la tarea]` | `[Responsable]` | `[Estado]` | `[Fecha]` |
-| **TSK-05** | `[Descripción de la tarea]` | `[Responsable]` | `[Estado]` | `[Fecha]` |
+| **US-001** | Despliegue local del monolito legado Paperless-ngx con Docker Compose | Equipo | Done | Semana 1 |
+| **US-002** | Mapeo de flujos críticos del sistema (Upload, OCR, Búsqueda, IAM) | Equipo | Done | Semana 1 |
+| **US-003** | Modelado visual C4 de la arquitectura As-Is y las Fases To-Be 1 y 2 | Alex / Emanuel | Done | Semana 1 |
+| **US-004** | Configuración de la estrategia Polyrepo y el tablero Scrum en GitLab | Cristian / Catriel | Done | Semana 1 |
+| **US-005** | Redacción de los portales de calidad (DoR INVEST y DoD SMART) | Cristian / Catriel | Done | Semana 1 |
 
 ---
 
 ### 3.2. Primera Reunión de Alineación
 
-- **Modalidad y Fecha:** `[Presencial / Online / Fecha]`
-- **Canal de Comunicación Oficial del Equipo:** `[Slack / Discord / WhatsApp / Telegram]`
+- **Modalidad y Fecha:** Online / Semana 1 (Octubre 2026)
+- **Canal de Comunicación Oficial del Equipo:** WhatsApp (comunicación interna diaria) y Microsoft Teams (reuniones con el Practitioner/PO)
 - **Acta Resumida de la Reunión:**
 
 > #### Acta de Reunión 1: Alineación Inicial Dream Team
 >
-> **Asistentes:** Cristian Galeano, Catriel Pereira, Alex Mamani, Emanuel Gamarra
-> **Objetivo:** `[Objetivo de la reunión]`
+> **Asistentes:** Cristian Galeano, Catriel Pereira, Alex Mamani, Emanuel Gamarra  
+> **Objetivo:** Definir la metodología de trabajo, acordar los horarios de las ceremonias Scrum y organizar la distribución de tareas del Sprint 0.
 >
 > **Puntos Tratados:**
 >
-> 1. `[Primer punto tratado]`
-> 2. `[Segundo punto tratado]`
-> 3. `[Tercer punto tratado]`
+> 1. Selección de los canales de comunicación oficiales (WhatsApp para bloqueos rápidos, Teams para ceremonias).
+> 2. Definición de horarios (UTC-4): Dailies (Martes a Viernes 10:30), Sprint Planning (Lunes 17:00) y Review/Retro (Viernes 17:00).
+> 3. Discusión sobre el enfoque de migración y la decisión de utilizar una arquitectura Multi-repositorio (Polyrepo).
 >
 > **Acuerdos y Próximos Pasos:**
 >
-> - `[Primer acuerdo o compromiso]`
-> - `[Segundo acuerdo o compromiso]`
-> - `[Tercer acuerdo o compromiso]`
+> - Desplegar localmente la versión `v3.2.1` inmutable para que todos los miembros tengan el entorno base.
+> - Separar la documentación en un repositorio Wiki dedicado, utilizando estrictamente el idioma inglés.
+> - Adoptar sprints de 1 semana finalizando con entregas demostrables.
 >
-> *Evidencia o Captura de la Reunión:*  
-> `[Insertar captura de la reunión online o chat del equipo]`
+> *Evidencia o Captura de la Reunión:*
+
+![alt text](images/end-call.png)
+
+![alt text](images/start-call.png)
 
 ---
 
@@ -691,12 +689,13 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 
 ### Aprendizajes Clave
 
-- **Cristian Galeano:** `[Reflexión individual sobre aprendizajes obtenidos]`
+- **Cristian Galeano:** Con este laboratorio entendí cómo se organiza internamente Paperless-ngx al desplegarlo con Docker Compose: tres contenedores (db, broker y webserver) donde el webserver concentra la aplicación web, el worker de Celery, el planificador y el consumidor de la carpeta consume. Al subir una factura de prueba y revisar los registros del contenedor, comprobé que el OCR se ejecuta de forma automática durante el consumo del documento, y que la búsqueda trabaja sobre el texto extraído y no solo sobre los títulos (por ejemplo, encontrar consulting escribiendo consu). También vi cómo los permisos se asignan por documento mediante un propietario y listas de usuarios y grupos, y por qué conviene usar una cuenta separada del superusuario para el uso diario. Mapear estos flujos me ayudó a identificar dónde conviene cortar el monolito (OCR primero, búsqueda después) y por qué las capas anticorrupción permiten migrar sin romper el modelo actual.
 - **Catriel Pereira:** Durante este laboratorio comprendí el funcionamiento interno y la arquitectura monolítica de Paperless-ngx mediante su despliegue con Docker Compose. Pude analizar la interacción entre el servidor web en Django, la base de datos PostgreSQL y el broker Redis/Valkey para delegar las tareas pesadas de OCR y procesamiento a workers asíncronos de Celery sin bloquear la interfaz. Mapear los flujos críticos de ingesta, extracción de texto y búsqueda me permitió identificar con claridad los puntos de integración y los principales desafíos técnicos para desacoplar estos módulos en futuros microservicios independientes.
 - **Alex Mamani:** Con este laboratorio aprendí cómo funciona internamente un sistema legado y qué estrategias de escalamiento se pueden aplicar para trabajar con él. También pude analizar su estructura y cómo está construido en contenedores con Docker, además de estudiar las funcionalidades de la aplicación. Asimismo, comprendí sus flujos críticos, que son muy importantes para avanzar con el nuevo sistema, el cual nos servirá para escalar y mejorar de manera óptima el sistema que ya teníamos.  
 - **Emanuel Gamarra:** En este laboratorio pude comprender mejor como analizar un sistema legado antes de realizar una migración. El despliegue de la aplicación me permitio identificar sus princiaples componentes y seguir de forma práctica los flujos de carga, OCR, búsqueda y permisos. Además, al revisar la arquitectura propuesta entendí la importancia de realizar una migración incremental, definir correctamente las fronteras de los microservicios y mantener desacoplados los nuevos servicios mediante capas anticorrupción.
 
 ### Próximos Desafíos Identificados
 
-- `[Primer desafío para las siguientes fases]`
-- `[Segundo desafío para las siguientes fases]`
+- Definir y validar el contrato de comunicación entre el monolito y el microservicio de OCR (eventos DocumentReceived y OcrCompleted, formato de mensajes y manejo de errores y reintentos), y elegir la tecnología del Event Broker, hoy marcada como TBD, de modo que la OCR ACL traduzca los datos sin alterar el flujo actual de carga y consumo de documentos.
+
+- Garantizar la consistencia entre OCR, indexación y búsqueda, y la seguridad entre servicios, evitando documentos procesados pero no indexados, y asegurando que el IAM valide los tokens de cada servicio mientras el monolito conserva el filtrado final por permisos.
