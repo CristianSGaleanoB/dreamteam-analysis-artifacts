@@ -591,16 +591,49 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 ### 2.3. Documentación de Decisiones de Arquitectura (Emmita lo hace)
 
 - **Explicación de las elecciones realizadas:**  
-  `[Justificar la delimitación de responsabilidades y fronteras de microservicios]`
-- **Tecnologías observadas en el sistema legado:**  
-  - **Backend:** `[Indicar tecnologías observadas]`
-  - **Frontend:** `[Indicar tecnologías observadas]`
-  - **Base de Datos y Broker:** `[Indicar tecnologías observadas]`
-  - **Contenedorización:** `[Indicar tecnologías observadas]`
+
+  - **Migración incremental en lugar de reescritura completa**
+  
+    La estrategia propuesta sigue una modernización incremental del sistema legado, evitando reemplazar todo Paperless-ngx de una sola vez. El monolito continúa siendo responsable de los documentos, metadatos, usuarios y permisos, mientras que las funcionalidades de OCR y búsqueda se extraen progresivamente como servicios independientes. Esta separación permite reducir el riesgo de la migración y conservar el funcionamiento actual del sistema durante cada etapa.
+
+  - **OCR y Búsqueda como límites de microservicios**
+
+    Se seleccionaron **OCR y Búsqueda** como las fronteras iniciales de microservicios porque representan responsabilidades específicas y claramente diferenciadas dentro del procesamiento documental. 
+    
+    En la **Fase 1**, el OCR se extrae primero como una tarea de procesamiento especializada que se delega a un nuevo microservicio de extracción de texto sin trasladar la lógica, documentos o metadatos de Paperless-ngx; de manera similar, en la **Fase 2** la funcionalidad de Búsqueda se desacopla para responsabilizarse de la indexación y consultas, permitiendo que este nuevo servicio devuelva coincidencias sin asumir directamente las reglas de autorización y permisos que todavía pertenecen al monolito legado.
+
+  - **Uso de Anti-Corruption Layers**
+
+    Para integrar los nuevos servicios se definieron **capas anticorrupción (Anti-Corruption Layers)** dentro del monolito. Estas capas funcionan como una frontera entre Paperless-ngx y los microservicios, traduciendo las operaciones y datos del modelo legado hacia las interfaces de los nuevos componentes. En el caso del OCR, esta reemplaza progresivamente el paso de reconocimiento ejecutado dentro del worker, mientras que la ACL de búsqueda intercepta las consultas que anteriormente se dirigían directamente al índice local.
+
+    Esta separación evita que los microservicios dependan directamente de la estructura interna del monolito y permite que Paperless-ngx mantenga temporalmente sus modelos, reglas y contratos existentes. Así, los nuevos servicios pueden evolucionar de manera independiente mientras la migración avanza de forma controlada.
+
+  - **Estrategias de comunicación según el tipo de operación**
+
+    No todas las funciones extraídas requieren el mismo tipo de integración. Para OCR se plantea una comunicación principalmente asíncrona, adecuada para tareas de procesamiento que pueden ejecutarse en segundo plano sin bloquear al usuario. En cambio, la búsqueda requiere una respuesta más inmediata, por lo que la consulta se envía al microservicio y el resultado retorna al monolito para aplicar permisos y responder al usuario.
+
+  - **Responsabilidades que permanecen en el monolito**
+
+    Durante las primeras fases, Paperless-ngx conserva la propiedad de los documentos, metadatos, usuarios, permisos y reglas de autorización. Esta decisión reduce el alcance de la migración y evita duplicar lógica sensible mientras los microservicios de OCR y búsqueda todavía están siendo extraídos. En especial, la búsqueda devuelve coincidencias, pero el monolito mantiene el filtrado final según permisos.
+
+
+- **Tecnologías observadas en el sistema legado:**
+
+  - **Backend:** Python, Django, Django REST Framework y Celery.
+  - **Frontend:** Angular con TypeScript, implementado como SPA.
+  - **Base de Datos y Broker:** PostgreSQL como base de datos, Valkey como broker de tareas y Tantivy para el índice de búsqueda de texto completo.
+  - **Contenedorización:** Docker y Docker Compose para el despliegue y ejecución de los servicios.
+
 - **Desafíos previstos por el grupo para la migración:**  
-  1. `[Primer desafío técnico identificado]`
-  2. `[Segundo desafío técnico identificado]`
-  3. `[Tercer desafío técnico identificado]`
+
+  1. **Mantener compatibilidad durante la extracción del OCR:**  
+     El nuevo microservicio deberá integrarse sin alterar el flujo actual de carga y procesamiento de documentos. La capa anticorrupción deberá traducir correctamente las solicitudes y resultados para que el monolito continúe trabajando con su modelo existente.
+
+  2. **Mantener consistencia entre OCR, indexación y búsqueda:**  
+     Al separar estas responsabilidades entre distintos servicios, será necesario coordinar correctamente los eventos y resultados para evitar documentos procesados pero no indexados, datos desactualizados o inconsistencias entre el contenido extraído y los resultados de búsqueda.
+
+  3. **Preservar autenticación y permisos entre servicios:**  
+     La migración deberá garantizar que los nuevos microservicios respeten el contexto de seguridad existente. El monolito continuará administrando usuarios y permisos, por lo que las integraciones deberán validar identidad y evitar que los servicios externos expongan información sin autorización.
 
 ---
 
@@ -634,7 +667,7 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 
 > #### Acta de Reunión 1: Alineación Inicial Dream Team
 >
-> **Asistentes:** Cristian Galeano, Catriel Pereira, Alex Mamani, Emanuel Gamarra  
+> **Asistentes:** Cristian Galeano, Catriel Pereira, Alex Mamani, Emanuel Gamarra
 > **Objetivo:** `[Objetivo de la reunión]`
 >
 > **Puntos Tratados:**
@@ -661,7 +694,7 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 - **Cristian Galeano:** `[Reflexión individual sobre aprendizajes obtenidos]`
 - **Catriel Pereira:** Durante este laboratorio comprendí el funcionamiento interno y la arquitectura monolítica de Paperless-ngx mediante su despliegue con Docker Compose. Pude analizar la interacción entre el servidor web en Django, la base de datos PostgreSQL y el broker Redis/Valkey para delegar las tareas pesadas de OCR y procesamiento a workers asíncronos de Celery sin bloquear la interfaz. Mapear los flujos críticos de ingesta, extracción de texto y búsqueda me permitió identificar con claridad los puntos de integración y los principales desafíos técnicos para desacoplar estos módulos en futuros microservicios independientes.
 - **Alex Mamani:** Con este laboratorio aprendí cómo funciona internamente un sistema legado y qué estrategias de escalamiento se pueden aplicar para trabajar con él. También pude analizar su estructura y cómo está construido en contenedores con Docker, además de estudiar las funcionalidades de la aplicación. Asimismo, comprendí sus flujos críticos, que son muy importantes para avanzar con el nuevo sistema, el cual nos servirá para escalar y mejorar de manera óptima el sistema que ya teníamos.  
-- **Emanuel Gamarra:** `[Reflexión individual sobre aprendizajes obtenidos]`
+- **Emanuel Gamarra:** En este laboratorio pude comprender mejor como analizar un sistema legado antes de realizar una migración. El despliegue de la aplicación me permitio identificar sus princiaples componentes y seguir de forma práctica los flujos de carga, OCR, búsqueda y permisos. Además, al revisar la arquitectura propuesta entendí la importancia de realizar una migración incremental, definir correctamente las fronteras de los microservicios y mantener desacoplados los nuevos servicios mediante capas anticorrupción.
 
 ### Próximos Desafíos Identificados
 
