@@ -362,9 +362,9 @@ Para garantizar un flujo de trabajo desacoplado, mantenible y alineado con los e
    - **Enlace al Repositorio:** [GitLab - DreamTeam / Paperless-ngx Legacy](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx)
    - **Propósito:** Alojar la base de código del monolito legado de Paperless-ngx (fijado en la versión estable `v3.2.1`), configuraciones de Docker Compose y adaptaciones de la Capa Anticorrupción (ACL) para redirigir peticiones.
 3. **Repositorio del Microservicio de OCR (`ocr-service`):**
-   - **Enlace al Repositorio:** [GitLab - DreamTeam / OCR Microservice](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/ocr-service)
+   - **Futuro Enlace al Repositorio:** [GitLab - DreamTeam / OCR Microservice](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/ocr-service)
    - **Propósito:** Código fuente independiente del microservicio de OCR (Fase 1), containerizado, con su propio Dockerfile, pipeline CI/CD y pruebas unitarias/integradas.
-4. **Repositorio del Microservicio de Búsqueda (`search-service`):**
+4. **Futuro Repositorio del Microservicio de Búsqueda (`search-service`):**
    - **Enlace al Repositorio:** [GitLab - DreamTeam / Search Microservice](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service)
    - **Propósito:** Código fuente independiente del microservicio de Búsqueda e Indexación (Fase 2), containerizado, con motor de búsqueda optimizado, Dockerfile y pipeline CI/CD.
 
@@ -421,7 +421,7 @@ Para garantizar un flujo de trabajo desacoplado, mantenible y alineado con los e
 ---
 
 - **Resumen del README.md Inicial:**
-  - Consulta el [README.md principal del repositorio](../../README.md) para el detalle del objetivo del Capstone, enlace a la documentación del sistema legado, tareas completadas y la tabla con nombres y roles iniciales del equipo.
+  - Consulta el [README.md principal del repositorio de documentacion](../../README.md) para el detalle del objetivo del Capstone, enlace a la documentación del sistema legado, tareas completadas y la tabla con nombres y roles iniciales del equipo.
 
 ---
 

@@ -39,11 +39,10 @@ Toda la solución se desarrolla bajo una arquitectura **Polyrepo** compuesta por
 
 ## Tareas Iniciales Completadas (Semana 1)
 
-1. **Despliegue Local del Monolito:** Configuración exitosa con Docker Compose (PostgreSQL, Valkey/Redis y Paperless-ngx) fijando la versión estable e inmutable `v3.2.1`.
-2. **Mapeo de Flujos Críticos:** Documentación e inspección detallada de los procesos de Carga de documentos, OCR, Búsqueda y Autenticación/Permisos (IAM).
-3. **Organización del Proyecto:** Creación y estructuración de la estrategia multi-repositorio en GitLab.
-4. **Modelado Visual C4:** Diseño de diagramas de Contexto (Nivel 1) y Contenedores (Nivel 2) en LikeC4.
-5. **Alineación Ágil:** Configuración del tablero Kanban inicial y primera sesión de alineación del equipo.
+1. **[US-001] Despliegue Local del Monolito:** Configuración exitosa con Docker Compose (PostgreSQL, Valkey/Redis y Paperless-ngx) fijando la versión estable e inmutable `v3.2.1`.
+2. **[US-002] Mapeo de Flujos Críticos:** Documentación e inspección detallada de los procesos de Carga de documentos, OCR, Búsqueda y Autenticación/Permisos (IAM).
+3. **[US-003] Modelado Visual C4:** Diseño de diagramas de Contexto (Nivel 1) y Contenedores (Nivel 2) en LikeC4.
+4. **[US-004] Configuración del Entorno Ágil y Repositorios:** Creación de la estrategia multi-repositorio (Polyrepo), inicialización de la Wiki documentada (DoR/DoD) y estructuración del tablero Scrum.
 
 ---
 
