@@ -1,55 +1,55 @@
 # Capstone Project - Software Development 6 (Dream Team)
 
-**Equipo:** Dream Team  
-**Institución:** Jala University  
-**Materia:** Software Development 6  
+**Team:** Dream Team  
+**Institution:** Jala University  
+**Course:** Software Development 6  
 
 ---
 
-## Resumen del Objetivo del Capstone
+## Capstone Objective Summary
 
-El objetivo principal de este proyecto es la **modernización incremental del sistema de gestión documental (DMS) monolítico Paperless-ngx**.
+The primary objective of this project is the **incremental modernization of the monolithic Paperless-ngx document management system (DMS)**.
 
-Mediante la aplicación del patrón arquitectónico **Strangler Fig** y la implementación de una **Capa Anticorrupción (ACL)**, el equipo extraerá de forma aislada y containerizada dos módulos críticos de alto valor para el negocio:
+By applying the **Strangler Fig** architectural pattern and implementing an **Anti-Corruption Layer (ACL)**, the team will extract and containerize two high-value critical business modules in isolation:
 
-1. **Fase 1:** Extracción del subsistema de **OCR** como un microservicio independiente.
-2. **Fase 2:** Extracción del subsistema de **Búsqueda e Indexación** como un microservicio independiente.
+1. **Phase 1:** Extraction of the **OCR** subsystem as an independent microservice.
+2. **Phase 2:** Extraction of the **Search and Indexing** subsystem as an independent microservice.
 
-Toda la solución se desarrolla bajo una arquitectura **Polyrepo** compuesta por 4 repositorios independientes en GitLab para maximizar el desacoplamiento, la mantenibilidad y la integración continua (CI/CD).
-
----
-
-## Enlace a la Documentación del Sistema Legado
-
-* **Documentación Oficial de Paperless-ngx:** [https://docs.paperless-ngx.com/](https://docs.paperless-ngx.com/)
-* **Repositorio de Código Legado (`paperless-ngx`):** [GitLab - DreamTeam / Paperless-ngx Legacy](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx)
+The entire solution is developed under a **Polyrepo** architecture composed of 4 independent repositories in GitLab to maximize decoupling, maintainability, and continuous integration (CI/CD).
 
 ---
 
-## Estrategia de Repositorios (Polyrepo Architecture)
+## Legacy System Documentation Links
 
-| Repositorio | Descripción | Enlace |
-| :--- | :--- | :--- |
-| **`analisys-artifacts`** | Documentación técnica, informes de laboratorio, modelos LikeC4 y POCs. | [Ver Repositorio](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analisys-artifacts) |
-| **`paperless-ngx`** | Monolito legado (v3.2.1), Docker Compose y Capa Anticorrupción (ACL). | [Ver Repositorio](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx) |
-| **`ocr-service`** | Microservicio independiente de OCR (Fase 1) containerizado. | [Ver Repositorio](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/ocr-service) |
-| **`search-service`** | Microservicio independiente de Búsqueda e Indexación (Fase 2). | [Ver Repositorio](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service) |
+- **Official Paperless-ngx Documentation:** [https://docs.paperless-ngx.com/](https://docs.paperless-ngx.com/)
+- **Legacy Code Repository (`paperless-ngx`):** [GitLab - DreamTeam / Paperless-ngx Legacy](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx)
 
 ---
 
-## Tareas Iniciales Completadas (Semana 1)
+## Repository Strategy (Polyrepo Architecture)
 
-1. **[US-001] Despliegue Local del Monolito:** Configuración exitosa con Docker Compose (PostgreSQL, Valkey/Redis y Paperless-ngx) fijando la versión estable e inmutable `v3.2.1`.
-2. **[US-002] Mapeo de Flujos Críticos:** Documentación e inspección detallada de los procesos de Carga de documentos, OCR, Búsqueda y Autenticación/Permisos (IAM).
-3. **[US-003] Modelado Visual C4:** Diseño de diagramas de Contexto (Nivel 1) y Contenedores (Nivel 2) en LikeC4.
-4. **[US-004] Configuración del Entorno Ágil y Repositorios:** Creación de la estrategia multi-repositorio (Polyrepo), inicialización de la Wiki documentada (DoR/DoD) y estructuración del tablero Scrum.
+| Repository | Description | Link |
+| --- | --- | --- |
+| **`analisys-artifacts`** | Technical documentation, lab reports, LikeC4 models, and POCs. | [View Repository](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analisys-artifacts) |
+| **`paperless-ngx`** | Legacy monolith (v3.2.1), Docker Compose, and Anti-Corruption Layer (ACL). | [View Repository](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx) |
+| **`ocr-service`** | Containerized independent OCR microservice (Phase 1). | [View Repository](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/ocr-service) |
+| **`search-service`** | Independent Search and Indexing microservice (Phase 2). | [View Repository](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service) |
 
 ---
 
-## Miembros del Grupo y Roles Iniciales
+## Completed Initial Tasks (Week 1)
 
-| Nombre Completo | Rol Inicial |
-| :--- | :--- | :--- |
+1. **[US-001] Local Deployment of the Monolith:** Successful configuration using Docker Compose (PostgreSQL, Valkey/Redis, and Paperless-ngx), pinning the stable and immutable `v3.2.1` version.
+2. **[US-002] Mapping Critical Flows:** Detailed inspection and documentation of Document Upload, OCR, Search, and Authentication/Permissions (IAM) processes.
+3. **[US-003] C4 Visual Modeling:** Design of Context (Level 1) and Container (Level 2) diagrams using LikeC4.
+4. **[US-004] Agile Environment and Repositories Setup:** Creation of the multi-repository (Polyrepo) strategy, initialization of the documented Wiki (DoR/DoD), and Scrum board structuring.
+
+---
+
+## Team Members and Initial Roles
+
+| Full Name | Initial Role |
+| --- | --- |
 | **Cristian Galeano** | `Fullstack Dev / DevOps & Infrastructure` |
 | **Catriel Pereira** | `Fullstack Dev / DevOps & Infrastructure` |
 | **Alex Mamani** | `Fullstack Dev & Software Architect` |
