@@ -642,6 +642,10 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 
 ![alt text](images/issue-board.png)
 
+Con las issues de este sprint 0
+
+![alt text](images/board-issues-sprint-0.png)
+
 - **Estructura del Backlog Inicial:**
 
 | ID Tarea | Descripción de la Tarea | Responsable | Estado | Plazo Inicial |
