@@ -54,19 +54,19 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
   Se levantan tres contenedores: `db` (PostgreSQL 18), `broker` (Valkey, compatible con Redis) y `webserver`, que ejecuta en un mismo contenedor el servidor web, el worker de Celery, el planificador y el consumidor de la carpeta `consume`. La aplicación queda publicada en el puerto 8000. Se usó la imagen publicada `ghcr.io/paperless-ngx/paperless-ngx:latest`; no se construyó desde el código fuente.
 
-  ![Config Cristian](images/config-Cristian.png)
+  ![Config Cristian](images/lab01/config-Cristian.png)
 
-  ![Pull Cristian](images/pull-Cristian.png)
+  ![Pull Cristian](images/lab01/pull-Cristian.png)
 
-  ![Up y ps Cristian](images/up-ps-Cristian.png)
+  ![Up y ps Cristian](images/lab01/up-ps-Cristian.png)
 
 - **Evidencia del despliegue:**
 
   Al abrir `http://localhost:8000` aparece la pantalla de inicio de sesión. El superusuario `Cris26` se creó automáticamente al arrancar el contenedor, a partir de las variables definidas en `docker-compose.env`. Por eso no se muestra el formulario de registro de la primera cuenta que aparece cuando no existe ningún usuario.
 
-  ![Login Cristian](images/login-Cristian.png)
+  ![Login Cristian](images/lab01/login-Cristian.png)
 
-  ![Dashboard Cristian](images/dashboard-Cristian.png)
+  ![Dashboard Cristian](images/lab01/dashboard-Cristian.png)
 
 - **Identificación de menús y funcionalidades en la UI:**
 
@@ -75,17 +75,17 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
     - **Tasks** (sección Administración): muestra el estado de cada procesamiento.
     - Pestaña **Contenido** del documento: muestra el texto extraído.
 
-    ![Módulo OCR Cristian](images/modulo-OCR-Cristian.png)
+    ![Módulo OCR Cristian](images/lab01/modulo-OCR-Cristian.png)
 
-    ![Tasks Cristian](images/ocr-tasks-Cristian.png)
+    ![Tasks Cristian](images/lab01/ocr-tasks-Cristian.png)
 
   - **Módulo / Sección de Búsqueda:** se encuentra en dos lugares:
     - La barra **Búsqueda** del encabezado, que muestra los documentos coincidentes mientras se escribe.
     - El menú **Documentos**, que tiene un selector de modo de búsqueda (*Título*, *Título y contenido*, *NSF*, *Tipo archivo*, *Duplicates* y *Búsqueda avanzada*) y filtros por Etiquetas, Interlocutor, Tipo de documento, Ruta de almacenamiento, Fechas y Permisos. También hay un botón **Vistas** y una entrada **Vistas guardadas** en la barra lateral, que no se probaron en este laboratorio.
 
-    ![Búsqueda Cristian](images/search-Cristian.png)
+    ![Búsqueda Cristian](images/lab01/search-Cristian.png)
 
-    ![Filtros de búsqueda Cristian](images/search-module-Cristian.png)
+    ![Filtros de búsqueda Cristian](images/lab01/search-module-Cristian.png)
 
 ##### 1.A.2. Mapeo de Flujos Críticos
 
@@ -100,15 +100,15 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
   La captura muestra el selector de archivos con `invoice-acme.png` seleccionado, después de hacer clic en **Cargar documentos**.
 
-  ![Carga de documento](images/upload-document-Cristian.png)
+  ![Carga de documento](images/lab01/upload-document-Cristian.png)
 
-  ![Lista de documentos](images/documentos-lista-Cristian.png)
+  ![Lista de documentos](images/lab01/documentos-lista-Cristian.png)
 
 - **Documentación del flujo de OCR:**
   - **Mecanismo de activación:** el OCR se ejecuta de forma automática durante el consumo del documento, sin ninguna acción adicional del usuario. En los registros del contenedor (`docker compose logs webserver`) se observó que OCRmyPDF detectó que el archivo era una imagen, la convirtió a PDF, ejecutó el reconocimiento de texto y generó un PDF/A-2b. La tarea terminó en unos 4 segundos con el mensaje `consumption finished`.
   - **Visualización del resultado:** al abrir el documento desde **Documentos** y seleccionar la pestaña **Contenido**, se muestra el texto extraído junto a la vista previa. El texto coincidió con el de la factura: "INVOICE 2026-001 / Customer: Acme Corporation / Service: Software migration consulting / Total amount: 1500 dollars / Date: 2 October 2026".
 
-  ![Contenido OCR Cristian](images/ocr-doc-contenido-Cristian.png)
+  ![Contenido OCR Cristian](images/lab01/ocr-doc-contenido-Cristian.png)
 
 - **Documentación del flujo de Búsqueda de Documentos:**
   - **Búsqueda simple:** se escribió `consu`, el inicio de la palabra `consulting`, en la barra **Búsqueda** del encabezado. Esa palabra no está en el título (`invoice-acme`) ni en etiquetas, solo existe en el texto extraído por el OCR. El sistema devolvió el documento mientras se escribía, lo que confirma que la búsqueda se hace sobre el contenido y no solo sobre los títulos.
@@ -119,9 +119,9 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
   - **Usuarios y grupos:** se gestionan desde **Usuarios & Grupos**, en la sección Administración, con los botones *Añadir usuario* y *Añadir grupo*. En una instalación nueva solo existe el superusuario inicial (`Cris26`) y no hay grupos.
   - **Permisos:** cada documento tiene una pestaña **Permisos** con un *Propietario* (en la prueba, `Cris26`) y listas de usuarios y grupos con permiso de *Vista* y de *Edición*. Los permisos de edición también conceden permisos de visualización. La pantalla indica que los objetos sin propietario pueden ser vistos y editados por todos los usuarios.
 
-  ![Usuarios y grupos](images/usuarios-grupos-Cristian.png)
+  ![Usuarios y grupos](images/lab01/usuarios-grupos-Cristian.png)
 
-  ![Permisos del documento](images/permisos-doc-Cristian.png)
+  ![Permisos del documento](images/lab01/permisos-doc-Cristian.png)
 
 - **Diagrama de Flujo (Cristian Galeano):**
 
@@ -157,31 +157,31 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
 - **Comandos ejecutados y configuración:**
 
-  ![Clone Catriel](images/clone-Catriel.png)
+  ![Clone Catriel](images/lab01/clone-Catriel.png)
 
-  ![Config Catriel](images/config-Catriel.png)
+  ![Config Catriel](images/lab01/config-Catriel.png)
 
-  ![Pull Catriel](images/pull-Catriel.png)
+  ![Pull Catriel](images/lab01/pull-Catriel.png)
 
 - **Evidencia del despliegue:**
 
-  ![alt text](images/login-Catriel.png)
+  ![alt text](images/lab01/login-Catriel.png)
 
-  ![alt text](images/dashboard-Catriel.png)
+  ![alt text](images/lab01/dashboard-Catriel.png)
 
 - **Identificación de menús y funcionalidades en la UI:**
 
   OCR
 
-  ![alt text](images/modulo-OCR-Catriel.png)
+  ![alt text](images/lab01/modulo-OCR-Catriel.png)
   
-  ![alt text](images/upload-Document-Catriel.png)
+  ![alt text](images/lab01/upload-Document-Catriel.png)
 
   Search
 
-  ![alt text](images/search-Catriel.png)
+  ![alt text](images/lab01/search-Catriel.png)
   
-  ![alt text](images/search-module-Catriel.png)
+  ![alt text](images/lab01/search-module-Catriel.png)
 
 ##### 1.B.2. Mapeo de Flujos Críticos
 
@@ -242,35 +242,35 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
   docker compose ps
 ```
 
-  ![alt text](images/despliegue-local-Alex.png)
+  ![alt text](images/lab01/despliegue-local-Alex.png)
 
-  ![alt text](images/contenedores-config-Alex.png)
+  ![alt text](images/lab01/contenedores-config-Alex.png)
 
 - **Evidencia del despliegue:**
 
-  ![alt text](images/evidencia-despliegue1-Alex.png)
+  ![alt text](images/lab01/evidencia-despliegue1-Alex.png)
 
-  ![alt text](images/evidencia-despliegue2-Alex.png)
+  ![alt text](images/lab01/evidencia-despliegue2-Alex.png)
 
 - **Identificación de menús y funcionalidades en la UI:**
 
   - **Módulo / Carga de documentos:** se encuentra en el **Panel de control**, con el botón **Cargar documentos**. También se pueden arrastrar y soltar archivos en cualquier parte de la aplicación. El progreso se observa en la notificación de la campana y en **Tasks**.
 
-  ![alt text](images/upload-doc-Alex.png)
+  ![alt text](images/lab01/upload-doc-Alex.png)
 
   - **Módulo / Sección de OCR:** no es una pantalla independiente, se compone de la sección de **Tasks** (estado del procesamiento) y de la pestaña **Contenido** del documento, donde se muestra el texto extraído.
 
-  ![alt text](images/ocr-doc-contenido-Alex.png)
+  ![alt text](images/lab01/ocr-doc-contenido-Alex.png)
 
-  ![alt text](images/ocr-tasks-Alex.png)
+  ![alt text](images/lab01/ocr-tasks-Alex.png)
 
   - **Módulo / Sección de Búsqueda:** se encuentra en la barra **Búsqueda** del encabezado. Realiza búsqueda de texto completo con autocompletado, ordena los resultados por relevancia y resalta las coincidencias.
 
-  ![alt text](images/search-Alex.png)
+  ![alt text](images/lab01/search-Alex.png)
   
   - **Módulo / Filtrado de documentos:** se encuentra en el menú **Documentos**. Permite filtrar por etiquetas, interlocutores, tipos de documento, rutas de almacenamiento, fechas y campos personalizados. Los filtros pueden guardarse como **Vistas guardadas**.
 
-  ![alt text](images/filter-alex.png)
+  ![alt text](images/lab01/filter-alex.png)
 
 ##### 1.C.2. Mapeo de Flujos Críticos
 
@@ -349,46 +349,46 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
   El sistema fue desplegado localmente mediante Docker Compose. Se verificó la ejecución de los servicios broker, db y webserver, quedando la aplicación disponible mediante el puerto 8000.
   
-  ![alt text](images/despliegue-local-Emanuel.png)
+  ![alt text](images/lab01/despliegue-local-Emanuel.png)
 
   Al acceder a <http://localhost:8000> se mostró la interfaz de autenticación de Paperless-ngx y posteriormente el panel principal de la aplicación.
 
-  ![`\[Insertar captura de pantalla de Emanuel Gamarra\]`](images/evidencia-dashboard-Emanuel.png)
+  ![`\[Insertar captura de pantalla de Emanuel Gamarra\]`](images/lab01/evidencia-dashboard-Emanuel.png)
 
-  ![`\[Insertar captura de pantalla de Emanuel Gamarra\]`](images/evidencia-login-Emanuel.png)
+  ![`\[Insertar captura de pantalla de Emanuel Gamarra\]`](images/lab01/evidencia-login-Emanuel.png)
 
 - **Identificación de menús y funcionalidades en la UI:**
 
   - **Módulo / Sección de OCR:**
     El OCR no se presenta como un único módulo independiente dentro de la interfaz. Su configuración se encuentra en **Configuración -> Ajustes de OCR**, donde se pueden observar opciones relacionadas con el idioma, modo de procesamiento, rotación, limpieza y generación del archivo procesado. El estado del procesamiento puede consultarse desde **Tasks**, mientras que el texto extraído se visualiza posteriormente desde la pestaña **Contenido** de cada documento.
 
-    ![alt text](images/ocr-settings-Emanuel.png)
+    ![alt text](images/lab01/ocr-settings-Emanuel.png)
 
   - **Módulo / Sección de Búsqueda:** La funcionalidad de búsqueda está integrada principalmente en la sección **Documentos**, donde se muestra búsqueda textual y diferentes opciones de filtrado. La interfaz permite combinar la búsqueda con criterios como etiquetas, interlocutores, tipos de documento, fechas y otros atributos del documento.
 
-    ![alt text](images/search-module-Emanuel.png)
+    ![alt text](images/lab01/search-module-Emanuel.png)
 
 ##### 1.D.2. Mapeo de Flujos Críticos
 
 - **Documentación del flujo de Carga de Documentos:**  
   Se inició sesión en Paperless-ngx y se utilizó la opción **Cargar documentos** para subir un archivo de prueba desde la interfaz web. Una vez seleccionado el archivo, el sistema inició automáticamente su procesamiento en segundo plano. El estado de la operación pudo observarse desde la sección **Tasks** y, al finalizar, el documento quedó disponible en la sección **Documentos**.
 
-  ![alt text](images/doc-uploaded-Emanuel.png)
+  ![alt text](images/lab01/doc-uploaded-Emanuel.png)
 
-  ![alt text](images/ocr-tasks-Emanuel.png)
+  ![alt text](images/lab01/ocr-tasks-Emanuel.png)
 
 - **Documentación del flujo de OCR:**  
   El OCR se activó automáticamente después de cargar el documento, sin necesidad de iniciar manualmente el reconocimiento. El procesamiento se realizó en segundo plano y su estado pudo verificarse desde **Tasks**. Una vez completado, el texto extraído quedó disponible al abrir el documento y acceder a la pestaña **Contenido**.
 
   La prueba permitió comprobar que Paperless-ngx transforma el contenido del archivo en texto consultable dentro de la plataforma.
 
-  ![alt text](images/ocr-content-Emanuel.png)
+  ![alt text](images/lab01/ocr-content-Emanuel.png)
 
 - **Documentación del flujo de Búsqueda de Documentos:**  
   
   Para comprobar la búsqueda se utilizó una palabra presente dentro del contenido extraído por OCR y que no formaba parte del título del archivo. Específicamente, se buscó el término `kill`, visible dentro del contenido del documento procesado. Al introducir este término, Paperless-ngx devolvió el documento correspondiente, confirmando que la búsqueda puede trabajar sobre el contenido extraído mediante OCR.
 
-  ![alt text](images/search-result-Emanuel.png)
+  ![alt text](images/lab01/search-result-Emanuel.png)
 
 - **Documentación del flujo de Autenticación y Permisos (IAM):**  
   El acceso a Paperless-ngx se realiza mediante autenticación con usuario y contraseña. Para la prueba se utilizó el usuario administrador creado durante la configuración inicial.
@@ -397,9 +397,9 @@ Para realizar el análisis inicial del sistema legado y configuración del entor
 
   A nivel de documentos, Paperless-ngx permite definir un propietario y asignar permisos de visualización o edición a usuarios y grupos específicos. Esto permite controlar qué usuarios pueden consultar o modificar cada documento dentro del sistema.
 
-  ![alt text](images/users-groups-Emanuel.png)
+  ![alt text](images/lab01/users-groups-Emanuel.png)
 
-  ![alt text](images/document-permissions-Emanuel.png)
+  ![alt text](images/lab01/document-permissions-Emanuel.png)
 
 - **Diagrama de Flujo (Emanuel Gamarra):**  
   
@@ -640,11 +640,11 @@ Detalle de los contenedores principales: Monolito Paperless-ngx, Base de Datos, 
 - **Enlace al Tablero Gitlab Issues:** <https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/boards#/>
 - **Captura del Tablero en Ejecución:**
 
-![alt text](images/issue-board.png)
+![alt text](images/lab01/issue-board.png)
 
 Con las issues de este sprint 0
 
-![alt text](images/board-issues-sprint-0.png)
+![alt text](images/lab01/board-issues-sprint-0.png)
 
 - **Estructura del Backlog Inicial:**
 
@@ -683,9 +683,9 @@ Con las issues de este sprint 0
 >
 > *Evidencia o Captura de la Reunión:*
 
-![alt text](images/end-call.png)
+![alt text](images/lab01/end-call.png)
 
-![alt text](images/start-call.png)
+![alt text](images/lab01/start-call.png)
 
 ---
 
