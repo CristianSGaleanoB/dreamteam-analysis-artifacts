@@ -15,3 +15,7 @@ Thumbs.db
 # Temporary files & caches
 .cache/
 node_modules/
+
+# Environment files and build output
+.env
+dist/
