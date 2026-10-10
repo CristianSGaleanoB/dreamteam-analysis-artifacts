@@ -5,7 +5,7 @@
 **Institución:** Jala University  
 **Materia:** Software Development 6  
 **Documento:** IA en el Flujo de Desarrollo y API de Webinar  
-**Fecha:** Semana 2, octubre 2026  
+**Fecha:** Semana 2, octubre 2026
 
 ---
 
@@ -36,31 +36,78 @@ Esta actividad es **individual**.
 
 ### 1.1. Prueba práctica con herramientas de IA
 
-- **Tarea elegida:** `[API GET /hello o función formatTicket]`
+- **Tarea elegida:** API REST `GET /hello` desarrollada con Node.js, Express y JavaScript (CommonJS). El endpoint recibe el parámetro `name` y devuelve un saludo personalizado (HTTP 200), o un error de validación (HTTP 400) si el nombre es inválido.
 - **Prompts usados (cortos):**
-  - Kilo Code: `[Prompt utilizado]`
-  - Gemini CLI: `[Prompt utilizado]`
+  - **Kilo Code:** extensión de VS Code con el modelo `Kilo Auto Free`.
+  - **Antigravity CLI:** versión 1.3.2 con `Gemini 3.8 Flash (High)`, utilizada como sustituto de Gemini CLI debido a un error de autenticación con Google.
+
+  Ambas herramientas recibieron el mismo prompt, solicitando la API, dos pruebas automatizadas con Jest y Supertest y un README breve con instrucciones de ejecución. Las implementaciones se realizaron en directorios independientes.
+
+  **Prompts utilizados:** Se empleó un único prompt en inglés, especificando el endpoint, las validaciones, las respuestas esperadas y los archivos requeridos. El texto completo se encuentra en el [INFORME.md](../../pocs/lab02/emanuel/actividad1/INFORME.md)
+
 - **Evidencia (capturas de prompts y respuestas):**
-  - Kilo Code: `[Insertar captura de pantalla de Emanuel Gamarra]`
-  - Gemini CLI: `[Insertar captura de pantalla de Emanuel Gamarra]`
-- **Ajustes necesarios para que funcione:** `[Dependencias instaladas, correcciones realizadas]`
-- **Código y pruebas:** [pocs/lab02/emanuel/actividad1](../../pocs/lab02/emanuel/actividad1/)
+  - **Kilo Code:**
+    - Prompt:
+
+      ![alt text](../images/lab02/prompt-for-kilocode-Emanuel.png)
+
+    - Response:
+
+      ![alt text](../images/lab02/response-from-kilocode-Emanuel.png)
+
+  - **Gemini CLI:**
+    - Prompt:
+
+      ![alt text](../images/lab02/prompt-for-antigravity-Emanuel.png)
+
+    - Response:
+
+      ![alt text](../images/lab02/response-from-antigravity-Emanuel.png)
+
+- **Ajustes necesarios para que funcione:**
+
+  En ambas implementaciones se presentó un conflicto con el puerto 3000, ocupado por otro proceso. Se utilizó el puerto 3001 para verificar el funcionamiento de las APIs.
+
+  Durante el uso de Antigravity CLI, la herramienta intentó consultar archivos de la implementación de Kilo Code. Se rechazó el acceso para mantener la independencia del experimento.
+
+  ![alt text](../images/lab02/observation-on-antigravity-Emanuel.png)
+
+- **Código y pruebas:**
+  - [Kilo Code](../../pocs/lab02/emanuel/actividad1/kilo-code/)
+  - [Antigravity CLI](../../pocs/lab02/emanuel/actividad1/gemini-cli/)
 
 ### 1.2. Comparación manual y aprendizajes
 
-- **Implementación manual (sin IA):** `[Descripción breve y enlace al código]`
+- **Implementación manual (sin IA):**
+
+  Se desarrolló la misma API utilizando Express, sin asistencia de IA. Se separó la aplicación (`app.js`) del inicio del servidor (`server.js`), se configuraron manualmente las dependencias y se implementaron las pruebas con Jest y Supertest.
+
+  La implementación superó las dos pruebas automatizadas. Durante el desarrollo fue necesario corregir un detalle en el formato del mensaje devuelto por el endpoint.
+
+  ![alt text](../images/lab02/tests-manual-code-Emanuel.png)
+
 - **Tabla comparativa:**
 
-  | Ítem | Kilo Code | Gemini CLI | Manual |
-  | :--- | :--- | :--- | :--- |
-  | Tiempo | `[ ]` | `[ ]` | `[ ]` |
-  | Claridad | `[ ]` | `[ ]` | `[ ]` |
-  | Errores encontrados | `[ ]` | `[ ]` | `[ ]` |
-  | Rendimiento (si aplica) | `[ ]` | `[ ]` | `[ ]` |
+| Ítem                | Kilo Code                 | Antigravity CLI                        | Manual                                  |
+| :------------------ | :------------------------ | :------------------------------------- | :-------------------------------------- |
+| Tiempo              | 3 min 12 s                | 5 min 57 s                             | 13 min 51 s                             |
+| Claridad            | Código compacto y simple  | Separación entre aplicación y servidor | Código sencillo, con estructura modular |
+| Errores encontrados | Conflicto del puerto 3000 | Conflicto del puerto 3000              | Corrección menor en el mensaje          |
+| Rendimiento         | 2/2 tests aprobados       | 2/2 tests aprobados                    | 2/2 tests aprobados                     |
 
-- **Conclusiones accionables:** `[Qué herramienta conviene usar y en qué casos]`
-- **3 aprendizajes personales:** `[Primer aprendizaje]`, `[Segundo aprendizaje]`, `[Tercer aprendizaje]`
-- **Enlaces a los entregables:** `[README.md]` e `[INFORME.md]`
+- **Conclusiones accionables:**
+
+  Kilo Code obtuvo el menor tiempo de implementación, mientras que Antigravity CLI también generó una solución funcional y modular. Ambas herramientas demostraron utilidad para tareas de generación de código, pruebas y documentación.
+
+**Entregables:**
+
+- **3 aprendizajes personales:**
+  1. **Productividad:** las herramientas de IA permiten acelerar considerablemente tareas pequeñas cuando los requisitos están claramente definidos.
+  2. **Supervisión humana:** es necesario revisar el código, los problemas de ejecución y los permisos de acceso solicitados por los agentes.
+  3. **Comprensión técnica:** la implementación manual requiere más tiempo, pero permite comprender directamente la configuración, las validaciones y las pruebas del proyecto.
+- **Enlaces a los entregables:**
+  - [Informe completo de comparación](../../pocs/lab02/emanuel/actividad1/INFORME.md)
+  - [Código y pruebas de las tres implementaciones](../../pocs/lab02/emanuel/actividad1/)
 
 ---
 
@@ -76,12 +123,12 @@ Esta actividad es un **spike del equipo**: el contenido es común a los cuatro i
 
 ### 2.1. Mapeo del Flujo del Capstone
 
-| Fase | Punto de uso de IA | Herramienta | Riesgos | Validación humana | Criterio de éxito (métrica) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Planificación | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
-| Codificación | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
-| Pruebas | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
-| Documentación | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
+| Fase          | Punto de uso de IA | Herramienta | Riesgos | Validación humana | Criterio de éxito (métrica) |
+| :------------ | :----------------- | :---------- | :------ | :---------------- | :-------------------------- |
+| Planificación | `[ ]`              | `[ ]`       | `[ ]`   | `[ ]`             | `[ ]`                       |
+| Codificación  | `[ ]`              | `[ ]`       | `[ ]`   | `[ ]`             | `[ ]`                       |
+| Pruebas       | `[ ]`              | `[ ]`       | `[ ]`   | `[ ]`             | `[ ]`                       |
+| Documentación | `[ ]`              | `[ ]`       | `[ ]`   | `[ ]`             | `[ ]`                       |
 
 ### 2.2. Directrices de Uso Responsable
 
@@ -108,14 +155,14 @@ Esta actividad es **individual**.
 - **Autenticación:** encabezado obligatorio `api-key`, con dos alcances: `standard` (básico) y `admin` (gestión).
 - **Endpoints** (base `/webinar`):
 
-  | Método y ruta | Descripción | Alcance |
-  | :--- | :--- | :--- |
-  | `GET /health` | Estado de la API | Libre |
-  | `GET /sessions?accessToken=<string>` | Devuelve `SessionData` | `standard` o `admin` |
-  | `POST /sessions` | Crea una sesión | `admin` |
-  | `GET /sessions` | Lista todas las sesiones | `admin` |
-  | `DELETE /sessions/:sessionId` | Elimina una sesión | `admin` |
-  | `POST /apikeys` | Crea una API Key `{ apiKey, scope }` | `admin` |
+  | Método y ruta                        | Descripción                          | Alcance              |
+  | :----------------------------------- | :----------------------------------- | :------------------- |
+  | `GET /health`                        | Estado de la API                     | Libre                |
+  | `GET /sessions?accessToken=<string>` | Devuelve `SessionData`               | `standard` o `admin` |
+  | `POST /sessions`                     | Crea una sesión                      | `admin`              |
+  | `GET /sessions`                      | Lista todas las sesiones             | `admin`              |
+  | `DELETE /sessions/:sessionId`        | Elimina una sesión                   | `admin`              |
+  | `POST /apikeys`                      | Crea una API Key `{ apiKey, scope }` | `admin`              |
 
 - **`SessionData`:** campos obligatorios `sessionId`, `accessCode`, `description` y `url`. Campos opcionales: `video.hmsToken`, `scene.glb`, `scene.videoPanels[]`, `netcode.url`, `netcode.room` y `netcode.accessToken`.
 - **Entregar:** código funcionando con conexión a la base de datos, un README breve (configuración de `.env`, cómo ejecutar y ejemplos de petición con `api-key`) y 1 prueba básica (unitaria o de integración) para un endpoint.
