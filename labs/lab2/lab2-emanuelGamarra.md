@@ -169,11 +169,93 @@ Esta actividad es **individual**.
 
 ### 3.1. Implementación y evidencia
 
-- **Base de datos utilizada:** `[Cosmos DB o MongoDB local]`
+Se desarrolló individualmente la API REST para la gestión de sesiones de webinar utilizando **Node.js, Express y TypeScript**, con persistencia en **MongoDB local mediante Docker Compose**. La solución implementa los seis endpoints solicitados, autenticación mediante API Keys y autorización basada en dos alcances: `standard` y `admin`.
+
+El código fuente se encuentra disponible en [pocs/lab02/emanuel/actividad3](../../pocs/lab02/emanuel/actividad3/).
+
+- **Base de datos utilizada:**
+
+  Se utilizó **MongoDB 8**, ejecutado mediante Docker Compose y conectado a la aplicación utilizando Mongoose. Se configuró un volumen para persistir los datos y se utilizó el puerto `27018` del host para evitar conflictos con otra instancia local de MongoDB.
+
+  Para simplificar el entorno académico, MongoDB se configuró sin autenticación interna, una decisión limitada al desarrollo local y no recomendable para producción.
+
 - **Código fuente:** [pocs/lab02/emanuel/actividad3](../../pocs/lab02/emanuel/actividad3/)
-- **Cómo ejecutar y configuración de `.env`:** `[Resumen de los pasos]`
+
+  La implementación sigue una estructura organizada en rutas, controladores, servicios, modelos, middlewares y tipos TypeScript. Las operaciones permiten crear, consultar, listar y eliminar sesiones, además de generar API Keys.
+
+  `SessionData` incluye los cuatro campos obligatorios: `sessionId`, `accessCode`, `description` y `url`. El servidor genera automáticamente los identificadores y tokens de consulta.
+
+- **Cómo ejecutar y configuración de `.env`:**
+
+  Se configuraron las variables de entorno necesarias para el puerto de la aplicación y la conexión a MongoDB:
+
+  ```env
+  PORT=3005
+  DB_URL=mongodb://127.0.0.1:27018/webinar_db
+  ```
+
+  Para iniciar el proyecto:
+
+  ```bash
+  npm install
+  docker compose up -d
+  npm run seed:admin
+  npm run dev
+  ```
+
+  El script `seed:admin` permite generar la primera API Key administrativa, necesaria para acceder a las operaciones protegidas. La configuración completa y los ejemplos de peticiones se encuentran en el `README.md`.
+
 - **Evidencia de funcionamiento:**
-  - API en ejecución y conexión con la BD: `[Insertar captura de pantalla de Emanuel Gamarra]`
-  - Ejemplo de petición con `api-key` (alcances `standard` y `admin`): `[Insertar captura de pantalla de Emanuel Gamarra]`
-- **Prueba básica ejecutada:** `[Endpoint probado y captura del resultado]`
-- **Dificultades y ajustes:** `[Problemas encontrados y cómo se resolvieron]`
+  - API en ejecución y conexión con la BD:
+
+    Se verificó que MongoDB estuviera disponible mediante Docker Compose y que Express estableciera correctamente la conexión antes de iniciar el servidor HTTP.
+
+    ![alt text](../images/lab02/mongodb-container-up-Emanuel.png)
+
+    ![alt text](../images/lab02/db-connection-result-Emanuel.png)
+
+  - Peticiones HTTP y control de acceso mediante `api-key`:
+
+    Se implementaron seis operaciones bajo la ruta base `/webinar`, incluyendo un endpoint público de salud, operaciones administrativas y consultas individuales de sesiones.
+
+    Las API Keys utilizan los alcances `standard` y `admin`. Las credenciales se generan mediante funciones criptográficas de Node.js y sus hashes SHA-256 se almacenan en MongoDB. El middleware comprueba tanto la validez de las claves como los permisos requeridos.
+
+    Se verificaron respuestas HTTP 200, 201 y 204 para operaciones exitosas, así como 400, 401, 403 y 404 ante solicitudes inválidas o no autorizadas.
+
+    Capturas obtenidas para pruebas realizadas:
+    - Creación de una sesión con HTTP 201
+
+    ![alt text](../images/lab02/result-session-create-Emanuel.png)
+    - Listado de sesiones realizado por un administrador
+
+    ![alt text](../images/lab02/result-listing-sessions-Emanuel.png)
+    - Consulta individual mediante `accessToken` con alcance standard
+
+    ![alt text](../images/lab02/result-standard-session-Emanuel.png)
+    - Comparación entre permisos standard y admin
+
+    ![alt text](../images/lab02/result-negative-insufficient-permissions-Emanuel.png)
+    - Eliminación con HTTP 204 y posterior HTTP 404
+
+    ![alt text](../images/lab02/result-delete-session-Emanuel.png)
+
+- **Prueba básica ejecutada:**
+
+  Se implementaron cuatro pruebas automatizadas con Jest y Supertest, cubriendo el estado de la API sin conexión a MongoDB y las respuestas HTTP 401 y 403 ante claves ausentes, inválidas o con permisos insuficientes. Las pruebas utilizan dependencias simuladas para comprobar los endpoints sin requerir credenciales reales.
+
+  Adicionalmente, se realizó una validación integral con MongoDB, verificando la creación de sesiones (201), consulta individual (200), restricciones de acceso (403), listado administrativo (200) y eliminación (204), seguida de una consulta que devuelve 404.
+
+  **Resultado:** 4/4 pruebas automatizadas aprobadas y flujo integral satisfactorio. También se verificó el proyecto mediante ESLint, TypeScript y compilación sin errores.
+
+  ![alt text](../images/lab02/results-jest-tests-Emanuel.png)
+
+- **Dificultades y ajustes:**
+
+  Durante el desarrollo se presentaron algunos problemas que requirieron ajustes:
+  - **Conflicto de puertos:** se modificó el puerto expuesto por MongoDB a `27018` y se actualizó la cadena de conexión.
+  - **Autenticación:** se corrigió una omisión de `next()` en el middleware que impedía continuar hacia el controlador después de una autorización exitosa.
+  - **API Keys:** se verificó la correspondencia entre las credenciales utilizadas y sus registros almacenados en MongoDB.
+  - **Refactorización:** se extrajeron funciones comunes para autenticar claves y construir respuestas de error, reduciendo código duplicado.
+  - **Herramientas de calidad:** se ajustaron dependencias y configuraciones de ESLint para mantener la compatibilidad con TypeScript.
+
+  Finalmente, se obtuvo una API funcional con persistencia, autorización por alcances y pruebas automatizadas, reforzando conceptos de arquitectura por capas, seguridad básica y validación de endpoints.
