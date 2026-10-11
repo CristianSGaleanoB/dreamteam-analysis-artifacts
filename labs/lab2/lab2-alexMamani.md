@@ -143,13 +143,62 @@ Esta actividad es **individual**.
 - **`SessionData`:** campos obligatorios `sessionId`, `accessCode`, `description` y `url`. Campos opcionales: `video.hmsToken`, `scene.glb`, `scene.videoPanels[]`, `netcode.url`, `netcode.room` y `netcode.accessToken`.
 - **Entregar:** código funcionando con conexión a la base de datos, un README breve (configuración de `.env`, cómo ejecutar y ejemplos de petición con `api-key`) y 1 prueba básica (unitaria o de integración) para un endpoint.
 
-### 3.1. Implementación y evidencia
+### 3.1. Implementacion y evidencia
 
-- **Base de datos utilizada:** `[Cosmos DB o MongoDB local]`
-- **Código fuente:** [pocs/lab02/alex/actividad3](../../pocs/lab02/alex/actividad3/)
-- **Cómo ejecutar y configuración de `.env`:** `[Resumen de los pasos]`
+- **Base de datos utilizada:** `MongoDB local`, usando el servicio `mongod` de mi maquina y conectado con `Mongoose`.
+- **Codigo fuente:** [pocs/lab02/alex/actividad3](../../pocs/lab02/alex/actividad3/)
+
+  Se implementaron los 6 endpoints bajo `/webinar` con autenticacion por `api-key` y los alcances `standard` y `admin`. `SessionData` incluye solo los 4 campos obligatorios (`sessionId`, `accessCode`, `description` y `url`), y el servidor genera un `accessToken` al crear cada sesion para poder consultarla. Los campos opcionales no se implementaron.
+
+- **Como ejecutar y configuracion de `.env`:** se configura el `.env` con `PORT=3005` y `DB_URL=mongodb://127.0.0.1:27017/webinar_db`. Con MongoDB corriendo, se ejecuta `npm install` y `npm run dev`. La primera vez que inicia, si no existe ninguna key `admin`, el servidor crea una y la muestra en consola, asi se evita tener un endpoint publico para crear el primer admin. Los ejemplos de peticion estan en el `README.md`.
+
+```
+# 1. configure env
+cat > .env << 'EOF'
+PORT=3005
+DB_URL=mongodb://127.0.0.1:27017/webinar_db
+EOF
+
+# 2. Verificar estado mongo
+sudo systemctl status mongod
+
+# 3. Instalar dependencias
+npm install
+
+# 4. Iniciar la aplicaicon
+npm run dev
+```
+
 - **Evidencia de funcionamiento:**
-  - API en ejecución y conexión con la BD: `[Insertar captura de pantalla de Alex Mamani]`
-  - Ejemplo de petición con `api-key` (alcances `standard` y `admin`): `[Insertar captura de pantalla de Alex Mamani]`
-- **Prueba básica ejecutada:** `[Endpoint probado y captura del resultado]`
-- **Dificultades y ajustes:** `[Problemas encontrados y cómo se resolvieron]`
+  - API en ejecucion y conexion con la BD: el servidor se conecta a `MongoDB`, crea la primera key `admin` y queda escuchando en el puerto 3005.
+
+    ![alt text](../images/lab02/start-service-act3-AlexMamani.png)    
+
+  - Ejemplo de peticion con `api-key`. Con la key `admin` se creo una sesion (201) con `POST /sessions`. Con una key `standard` se consulto la sesion por `accessToken` (200) con `GET /sessions?accessToken=` y se verifico que listar las sesiones con `GET /sessions` devuelve 403, ya que es una operacion solo para `admin`. Las keys se guardan hasheadas (SHA-256) en la BD.
+
+    ![alt text](../images/lab02/request-admin-create-AlexMamani.png)
+
+    ![alt text](../images/lab02/request-standard-AlexMamani.png)
+
+- **Prueba basica ejecutada:** prueba de integracion con `Vitest` y `Supertest` sobre `GET /webinar/health`, que responde 200 sin necesidad de `api-key`. Resultado: 1/1 aprobada.
+
+  ![alt text](../images/lab02/tests-act3-AlexMamani.png)
+
+
+- **Dificultades y ajustes:**
+  - **Instalacion de dependencias:** al instalar aparecio un error `ETARGET` por una version inexistente de `typescript-eslint` en el `package.json`, y luego `Vitest` fallo por el binario nativo (bug de npm con dependencias). Se vio que esto sucedio al pedirle a `Kilo` las configuraciones basicas del entorno, asi que decidimos borrar `node_modules` y `package-lock.json`, y reinstalar sin versiones fijas.
+  - **Definir donde va cada responsabilidad:** al ser una API pequenha, vimos que habia que organizarla sin sobredisenharla, pero tampoco mezclar todo en pocos archivos. Decidimos separarla en capas con responsabilidad unica: `routes` (que ruta exige que alcance), `middlewares` (control de acceso), `controllers` (logica de cada endpoint), `models` (esquemas de `Mongoose` e interfaces) y `utils` (funciones auxiliares). Las dependencias van en una sola direccion, de las rutas hacia los modelos, y los `models` no dependen de ninguna otra capa.
+  - **Donde ubicar las interfaces:** se vio que algunas interfaces no representan datos de la BD (el resultado HTTP y el resultado de la autenticacion) y no era obvio donde ponerlas. Decidimos centralizar todas en `models`, para tener un unico lugar donde consultar los tipos y evitar dependencias circulares.
+  - **Controladores con muchas ramas y repeticion:** al validar, autorizar y responder en cada endpoint, vimos que los controladores se llenaban de `if` con `return` anticipado y de llamadas repetidas a `res`. Decidimos aplicar programacion declarativa: cada controlador es una expresion que devuelve un resultado `{ status, body }`, las decisiones se resuelven con ternarios y funciones como `every` y `some`, y un adaptador (`handle`) convierte ese resultado en la respuesta HTTP. Con esto la logica de cada endpoint quedo mas facil de leer y de probar.
+  - **Que va en `utils` y como separarlo:** la dificultad fue decidir el limite de cada archivo, y se dividio por tipo de responsabilidad:
+    - `validators.ts`: validacion de entrada. Son funciones puras que actuan como `type guards` de TypeScript y comprueban que el `body` tenga la forma esperada antes de usarlo.
+    - `http.ts`: abstraccion de la respuesta. Contiene el adaptador `handle` y los constructores de resultado (`ok`, `created`, `badRequest`, `notFound`, etc.), para que los controladores no conozcan detalles de Express.
+    - `api-key.ts`: generacion, hash (SHA-256) y emision de las `api-key`, y la creacion de la primera key `admin` al arrancar el servidor.
+  - **Decisiones dificiles al separar `utils`:**
+    - Vimos que `api-key.ts` mezcla funciones puras (generar y hashear) con funciones que tocan la BD (`issueApiKey` y `ensureAdminKey`), por lo que queda en el limite entre un `util` y un `service`. Decidimos mantenerlo junto porque la logica es corta y el hash tambien lo necesita el middleware, y separarlo habria creado mas archivos que codigo.
+    - Algo parecido paso con `requireScope`: responde directo con `res` en lugar de usar `handle`, porque necesita controlar el flujo con `next()`. Se acepto esa pequena inconsistencia para no forzar un patron donde no sencaja.
+  - Se definio la gestion d ela DB como:
+    - Ingesta (entrada): `express.json()` interpreta el `body`, `validators.ts` valida su forma y los controladores arman el objeto a guardar (por ejemplo, generan `sessionId` y `accessToken`). Los esquemas de `Mongoose` en `models` son la ultima barrera de validacion.
+    - Persistencia: los controladores usan directamente los modelos de `Mongoose` (`create`, `find`, `findOne`, `deleteOne`), la conexion se aisla en `config/database.ts` y el middleware consulta `ApiKeyModel` para validar las keys.
+    - Consultas (salida): el resultado de cada operacion pasa por `http.ts`, que define el codigo y el formato de la respuesta. Las lecturas usan `lean()` para devolver objetos planos y no documentos completos de `Mongoose`.
+  - Al disnehar la estructura decidimos no implementar servicios porque vimos que no aportaba mucha logica. La API es pequenha (6 endpoints) y cada uno hace una sola operacion sobre la BD, asi que un `service` seria un intermediario que solo reenvia la llamada al modelo sin agregar logica, lo que va contra los principios `KISS` y `YAGNI`. Ademas los modelos de `Mongoose` ya cumplen el rol de acceso a datos. Vimos que tendria sentido agregarla si la logica crece, por ejemplo con reglas de negocio compartidas entre varios controladores, operaciones sobre varios modelos o transacciones.
