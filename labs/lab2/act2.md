@@ -1,11 +1,3 @@
-# Laboratorio 2: Actividad 2 (contenido común del equipo)
-
-Este archivo contiene la Actividad 2, que es **igual para los cuatro integrantes**. Se redacta una sola vez aquí y cada integrante copia en su documento personal todo lo que está desde el encabezado `## Actividad 2` hasta el final de este archivo.
-
-**Responsable de redactarla:** `[Por confirmar: Catriel Pereira o Emanuel Gamarra]`
-
----
-
 ## Actividad 2: Integración de IA al Flujo del Capstone
 
 Esta actividad es un **spike del equipo**: el contenido es común a los cuatro integrantes.
@@ -16,23 +8,35 @@ Esta actividad es un **spike del equipo**: el contenido es común a los cuatro i
 - **Directrices de uso:** definir prácticas para un uso ético y seguro, con medidas de validación y revisión humana de todo material generado por IA.
 - **Registro en el repositorio:** crear el documento `AI-Guidelines.md` en el repositorio del grupo, con las herramientas seleccionadas, los casos de uso, ejemplos y restricciones.
 
+**Cómo lo abordamos.** Nuestro Capstone consiste en modernizar Paperless-ngx, un sistema de gestión de documentos construido como monolito en Django, extrayendo dos módulos, OCR y Búsqueda, como microservicios containerizados. Los integraremos con el monolito mediante el patrón Strangler Fig y una capa anticorrupción, con IAM y observabilidad desde el inicio. Antes de decidir cómo usar IA en ese recorrido, partimos de una idea de la primera semana del curso: la IA acelera la ingeniería, pero no reemplaza la necesidad de un diseño robusto. Nuestro papel es orquestar la arquitectura, validar la seguridad y cuidar el contexto que le damos a las herramientas.
+
+Para no improvisar, tomamos como marco **AI-DLC (AI-Driven Development Life Cycle)**, una metodología presentada por AWS en 2025. Su idea central es que la IA crea un plan, hace preguntas para obtener contexto e implementa solo después de que una persona valida, y que ese ciclo se repite en cada actividad. Elegir AI-DLC es una decisión del equipo, no un requisito del curso. Lo adaptamos en lugar de adoptarlo completo: su implementación de código abierto tiene cinco fases y 33 etapas, demasiada ceremonia para diez semanas y cuatro personas, así que usamos sus perfiles livianos (por ejemplo Classic o Express) y conservamos sus ideas más útiles: puertas de aprobación humana, contexto persistido como archivos en el repositorio y unidades de trabajo (una por módulo). Al ser un proyecto joven que cambia rápido, fijaremos la versión que instalemos y la registraremos en `AI-Guidelines.md`.
+
 ### 2.1. Mapeo del Flujo del Capstone
+
+Recorrimos las cuatro fases del proyecto y marcamos dónde la IA aporta valor, dónde exige más cuidado y dónde no debe actuar sola. En planificación la usaremos para convertir objetivos en historias de usuario y proponer la división en unidades de trabajo (OCR, Búsqueda, capa anticorrupción, IAM, CI/CD), pero las decisiones de arquitectura y de identidad serán del equipo y quedarán en un ADR. En codificación la usaremos para código repetitivo, refactorización y depuración, con revisión reforzada en la capa anticorrupción y la mensajería; la autenticación y la autorización no las escribe la IA sola. En pruebas esperamos el mayor beneficio, con borradores de pruebas unitarias y de contrato y sugerencias de casos borde, siempre con datos sintéticos. En documentación la usaremos para borradores de README y de API, contrastados con lo realmente implementado.
 
 | Fase | Punto de uso de IA | Herramienta | Riesgos | Validación humana | Criterio de éxito (métrica) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Planificación | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
-| Codificación | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
-| Pruebas | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
-| Documentación | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
+| Planificación | Redactar requisitos e historias de usuario; proponer unidades de trabajo (OCR, Búsqueda, ACL, IAM, CI/CD); analizar acoplamientos del monolito; borradores de alternativas de diseño | AI-DLC (perfil Classic) con el asistente de IA elegido por el equipo | Requisitos inventados o mal interpretados; fronteras de módulos incorrectas; decisiones de arquitectura delegadas sin criterio | Sesión de equipo para validar historias y unidades; aprobación en cada etapa; decisiones de arquitectura e IAM en un ADR aprobado por 2 integrantes | 100% de las historias con criterios de aceptación aprobados por el equipo antes de implementarlas |
+| Codificación | Código repetitivo (DTOs, controladores, repositorios); explicación y refactor de código legado; borradores de ACL, consumidores/productores de eventos y Dockerfiles; depuración | AI-DLC (Classic/Express según la tarea) con el asistente de IA elegido por el equipo | Código inseguro o que no se entiende; dependencias inexistentes o con licencia incompatible; filtración de secretos en prompts | Code review en cada PR (2 revisores en nivel reforzado; revisión de seguridad en nivel crítico); el autor debe poder explicar cada línea | 100% de los PR con declaración de uso de IA y revisión aprobada; 0 secretos detectados en el repositorio |
+| Pruebas | Borradores de pruebas unitarias, de integración y de contrato; propuesta de casos borde; datos de prueba sintéticos | Asistente de IA elegido por el equipo, dentro del flujo de AI-DLC (etapa Build and Test) | Pruebas que pasan sin verificar nada; cobertura aparente; uso de documentos reales con datos personales | Verificar que cada prueba falla cuando debe; ejecución en CI; el equipo decide qué casos implementar | Cobertura mínima `[umbral acordado, p. ej. 70%]` en los servicios extraídos; pruebas de integración en verde en CI |
+| Documentación | Borradores de README, documentación de API y eventos, descripciones de arquitectura y retrospectivas | Asistente de IA elegido por el equipo | Documentación que no coincide con el sistema real; atribución o contenido incorrecto | Probar los pasos del README tal como están escritos; contrastar con contratos vigentes; conclusiones y decisiones redactadas por el equipo | Un integrante ajeno al autor reproduce la instalación y ejecución solo con la documentación |
+
+> Las métricas son una propuesta inicial del equipo y se ajustarán tras la primera fase.
 
 ### 2.2. Directrices de Uso Responsable
 
-- **Uso ético y seguro:** `[Prácticas definidas: datos sensibles, licencias, atribución]`
-- **Validación y revisión humana:** `[Quién revisa, qué se revisa y cuándo]`
+- **Uso ético y seguro:** No compartiremos con herramientas de IA contraseñas, tokens, claves, archivos `.env` reales ni documentos reales de personas; para probar OCR y Búsqueda usaremos únicamente documentos sintéticos, ya que un sistema de documentos puede contener información personal. Anonimizaremos logs y fragmentos antes de pegarlos y mantendremos los secretos fuera del repositorio. Trataremos el código generado como si fuera de un tercero no confiable: revisaremos entradas, errores, permisos y dependencias, y no incorporaremos librerías sugeridas sin comprobar que existen, que están mantenidas y que su licencia es compatible con la de Paperless-ngx. Verificaremos siempre las respuestas contra la documentación oficial, porque los modelos pueden inventar APIs o referencias. Cuando se use IA en un entregable, lo declararemos (herramienta, perfil de AI-DLC y qué se verificó), y cada integrante deberá poder explicar y defender cualquier parte del proyecto, incluida la generada con ayuda de IA. Daremos a la IA solo el contexto necesario, apoyándonos en archivos del repositorio en lugar de volcar todo el código.
+- **Validación y revisión humana:** Nada generado por IA entra al repositorio sin que una persona lo lea, lo entienda y lo apruebe. Se aplica con tres mecanismos. Primero, **puertas de aprobación**: cada etapa de AI-DLC termina con una aprobación humana, y quien aprueba deja constancia de qué revisó. Segundo, **listas de verificación**: antes de abrir un Pull Request el autor comprueba que entiende el código, que lo ejecutó, que no hay secretos y que verificó las dependencias; el revisor comprueba que el cambio hace lo que dice, que las pruebas son significativas y que la seguridad está cubierta. Tercero, **niveles de revisión según el riesgo**: estándar (un revisor y CI en verde) para código repetitivo, pruebas y documentación; reforzado (dos revisores y pruebas de integración) para la capa anticorrupción, la mensajería y la infraestructura; y crítico (responsable de seguridad más dos revisores) para autenticación, autorización y secretos. Un **AI Steward** que rotará cada semana vigilará el cumplimiento y llevará un registro de reflexión crítica (qué acertó la IA, qué falló y qué aprendimos), insumo de la retrospectiva final.
 
 ### 2.3. Registro en el Repositorio (`AI-Guidelines.md`)
 
+Creamos `AI-Guidelines.md` en la raíz del repositorio del grupo analysis artifacts como el acuerdo vivo del equipo sobre el uso de IA. Se revisa al final de cada sprint y sus cambios se hacen por Pull Request con al menos dos aprobaciones. Los artefactos que genere AI-DLC (planes, requisitos, diseños, estado y auditoría) se versionan en Git junto al código para que las decisiones queden rastreables.
+
+Link: <https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analysis-artifacts/-/blob/main/AI-Guidelines.md>
+
 - **Enlace al documento:** `[Enlace a AI-Guidelines.md en el repositorio del grupo]`
-- **Herramientas seleccionadas:** `[Lista]`
-- **Casos de uso y ejemplos:** `[Resumen]`
-- **Restricciones:** `[Resumen]`
+- **Herramientas seleccionadas:** AI-DLC Workflows (versión fijada por el equipo, `[x.y.z]`) como marco de trabajo; un asistente de IA compatible en CLI o IDE (`[Claude Code / Kiro / Cursor / Copilot]`) para ejecutarlo; y un chat de IA para consultas de diseño con fragmentos propios y sin secretos.
+- **Casos de uso y ejemplos:** El documento detalla casos por fase y su nivel de supervisión, con ejemplos concretos: arrancar la Fase 01 con una instrucción de AI-DLC para extraer OCR con capa anticorrupción; pedir casos de prueba a partir de un contrato OpenAPI del servicio de Búsqueda; y generar un consumidor de eventos idempotente con reintentos, revisado con pruebas de integración y dos revisores. También incluye una plantilla de Pull Request para declarar el uso de IA y el registro de reflexión crítica.
+- **Restricciones:** Sin secretos, credenciales ni datos personales en prompts; sin código de autenticación, autorización o manejo de secretos fusionado sin revisión del responsable de seguridad; sin dependencias nuevas sin verificar existencia, mantenimiento y licencia; sin Pull Requests con código de IA que el autor no pueda explicar; sin herramientas no registradas en el documento; sin aprobar etapas de AI-DLC en automático; y sin ejecutar AI-DLC en carpetas o repositorios no revisados.
