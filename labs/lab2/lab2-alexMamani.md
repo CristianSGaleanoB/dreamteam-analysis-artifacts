@@ -1,67 +1,90 @@
-# Software Development 6: Laboratory 2 - Alex Mamani
+### 1.1. Prueba practica con herramientas de IA
 
-**Estudiante:** Alex Mamani  
-**Equipo:** Dream Team (Cristian Galeano, Catriel Pereira, Alex Mamani, Emanuel Gamarra)  
-**Institución:** Jala University  
-**Materia:** Software Development 6  
-**Documento:** IA en el Flujo de Desarrollo y API de Webinar  
-**Fecha:** Semana 2, octubre 2026  
+- **Tarea elegida:** API `GET /hello?name=<name>`. Recibe el parametro `name` y retorna un saludo segun el valor recibido. Fue realizada con Node.js, TypeScript y Express. Responde 200 con `{ "message": "Hello, <name>" }`, o 400 si `name` es invalido.
 
----
-
-## Objetivos del Laboratorio
-
-1. **Experimentar dos herramientas de IA** en el flujo de desarrollo: Kilo Code (editor) y Gemini CLI (terminal).
-2. **Evaluar la calidad** del código, las pruebas y la documentación generados por IA, y compararlos con una implementación manual.
-3. **Identificar beneficios y limitaciones** de la IA aplicables al Capstone.
-4. **Definir dónde y cómo se aplicará la IA** en el flujo del Capstone y establecer directrices de uso responsable (`AI-Guidelines.md`).
-5. **Implementar una API mínima de webinar** con Node.js, Express y TypeScript, protegida con API Key (alcances `standard` y `admin`).
-
----
-
-## Actividad 1: Exploración Rápida con Kilo Code + Gemini CLI
-
-Esta actividad es **individual**.
-
-**Qué se pide:**
-
-- Usar **ambas** herramientas: Kilo Code (extensión de VS Code) y Gemini CLI (terminal). Si alguna no está disponible, se sustituye por otra IA y se anota en el informe.
-- Resolver **la misma tarea** en las dos herramientas. Se elige UNA:
-  - **API simple:** `GET /hello` que devuelve `{ message: "Hello, <name>" }`, lee `name` desde la query y valida la entrada.
-  - **Función aislada:** `formatTicket(eventName, date)` que devuelve una cadena formateada y gestiona entradas inválidas.
-- Pedir a la IA: el código, **2 pruebas automatizadas** (por ejemplo un caso válido y uno inválido) y un **README breve**.
-- Registrar los resultados: capturas de los prompts y las respuestas, y los ajustes que fue necesario hacer para que funcione.
-- Implementar **manualmente** la misma tarea (sin IA) y comparar en 4 ítems: tiempo, claridad, errores encontrados y rendimiento (si aplica).
-- Entregar: código y pruebas funcionando, `README.md` (2 a 5 líneas) e `INFORME.md` (prompts usados, una tabla comparativa y 3 aprendizajes personales).
-
-### 1.1. Prueba práctica con herramientas de IA
-
-- **Tarea elegida:** `[API GET /hello o función formatTicket]`
 - **Prompts usados (cortos):**
-  - Kilo Code: `[Prompt utilizado]`
-  - Gemini CLI: `[Prompt utilizado]`
+  - Kilo Code: se configuro la extension de VS Code para trabajar con el modelo `Kilo Auto Free`.
+  - Gemini CLI: se configuro con una `API KEY` para poder conectarse.
+
+  Se uso el mismo prompt en ambos agentes, con una instruccion breve que incluye los requerimientos necesarios para desarrollar la aplicacion, enfocandonos en:
+  - Proporcionar un rol.
+  - Proporcionar contexto y responsabilidades.
+  - Proporcionar la tarea y los requerimientos.
+  - Indicar la ubicacion donde implementar.
+
+  El prompt, redactado en ingles, se encuentra en el [INFORME.md](../../pocs/lab02/alex/actividad1/INFORME.md).
+
 - **Evidencia (capturas de prompts y respuestas):**
-  - Kilo Code: `[Insertar captura de pantalla de Alex Mamani]`
-  - Gemini CLI: `[Insertar captura de pantalla de Alex Mamani]`
-- **Ajustes necesarios para que funcione:** `[Dependencias instaladas, correcciones realizadas]`
-- **Código y pruebas:** [pocs/lab02/alex/actividad1](../../pocs/lab02/alex/actividad1/)
+  - Kilo Code:
+    - Prompt:
 
-### 1.2. Comparación manual y aprendizajes
+      ![alt text](../images/lab02/prompt-kilo-AlexMamani.png)
 
-- **Implementación manual (sin IA):** `[Descripción breve y enlace al código]`
+    - Resultados:
+
+      ![alt text](../images/lab02/result-kilo-AlexMamani.png)
+
+    - Test y ejecucion:
+
+      ![alt text](../images/lab02/test-ejecucion-kilo-AlexMamani.png)
+
+    - Llamadas a la aplicacion:
+
+      ![alt text](../images/lab02/call-aplication-kilo-AlexMamani.png)
+
+  - Gemini CLI:
+    - Prompt:
+
+      ![alt text](../images/lab02/prompt-gemini-AlexMamani.png)
+
+    - Resultados:
+
+      ![alt text](../images/lab02/resultado-gemini-AlexMamani.png)
+
+    - Test y ejecucion:
+
+      ![alt text](../images/lab02/test-ejecucion-gemini-AlexMamani.png)
+
+    - Llamadas a la aplicacion:
+
+      ![alt text](../images/lab02/call-gemini-AlexMamani.png)
+
+- **Ajustes necesarios para que funcione:** con los agentes no fue necesario hacer ningun ajuste visible al codigo, ya que al verificar la aplicacion todo funciono correctamente. El unico ajuste fue el inicio de sesion en Gemini CLI: como ya no soporta la autenticacion por correo, se tuvo que usar una `API KEY`, y con eso se pudo conectar correctamente.
+
+  ![alt text](../images/lab02/ajuste-actividad1-AlexMamani.png)
+
+- **Codigo y pruebas:**
+  - [Kilo Code](../../pocs/lab02/alex/actividad1/kilo-code/)
+  - [Gemini CLI](../../pocs/lab02/alex/actividad1/gemini-cli/)
+
+### 1.2. Comparacion manual y aprendizajes
+
+- **Implementacion manual (sin IA):** se desarrollo la misma aplicacion de forma manual, separando las responsabilidades: por un lado la app con el endpoint y por otro la configuracion del servidor.
+
+  ![alt text](../images/lab02/resultado-sin-ia-AlexMamani.png)
+
 - **Tabla comparativa:**
 
-  | Ítem | Kilo Code | Gemini CLI | Manual |
+  | Item | Kilo Code | Gemini CLI | Manual |
   | :--- | :--- | :--- | :--- |
-  | Tiempo | `[ ]` | `[ ]` | `[ ]` |
-  | Claridad | `[ ]` | `[ ]` | `[ ]` |
-  | Errores encontrados | `[ ]` | `[ ]` | `[ ]` |
-  | Rendimiento (si aplica) | `[ ]` | `[ ]` | `[ ]` |
+  | Tiempo | 5 min 17 s | 6 min 11 s | 14 min 32 s |
+  | Claridad | El proyecto es simple y va directo al punto, resolviendo los requerimientos de forma directa. | Separacion de archivos mas estructurada, cada uno con su responsabilidad. | Codigo estructurado, con archivos de responsabilidad unica y entornos separados. |
+  | Errores encontrados | Ninguno. | Error de inicio de sesion: ya no acepta correo, requiere iniciar sesion con tokens. | Incompatibilidad de version de TypeScript con `ts-jest` y ajuste de la configuracion de inicializacion con puertos. |
+  | Rendimiento (si aplica) | 2/2 aprobados | 2/2 aprobados | 2/2 aprobados |
 
-- **Conclusiones accionables:** `[Qué herramienta conviene usar y en qué casos]`
-- **3 aprendizajes personales:** `[Primer aprendizaje]`, `[Segundo aprendizaje]`, `[Tercer aprendizaje]`
-- **Enlaces a los entregables:** `[README.md]` e `[INFORME.md]`
+- **Conclusiones accionables:** vimos que para una implementacion directa y rapida, sin preocuparnos mucho por la estructura, conviene `Kilo Code`. Si se requiere algo mas estructurado, aunque tarde un poco mas, `Gemini CLI` resulta mas adecuado. Y si se busca control total, aunque aumente el tiempo de desarrollo, la opcion mas viable es la implementacion `manual`.
 
+- **3 aprendizajes personales:**
+  1. Los agentes de IA permiten hacer implementaciones mas rapido, lo que ayuda a avanzar con el desarrollo.
+  2. Para que las implementaciones sean correctas se requiere validar y verificar cada proceso, para que el agente no se desvie de lo propuesto.
+  3. Revisar y analizar lo implementado es importante para comprender el flujo de trabajo y comprobar que se sigan buenas practicas.
+
+- **Archivos relacionados:**
+  - [INFORME.md](../../pocs/lab02/alex/actividad1/INFORME.md)
+  - [Kilo Code](../../pocs/lab02/alex/actividad1/kilo-code/)
+  - [Gemini CLI](../../pocs/lab02/alex/actividad1/gemini-cli/)
+  - [Manual](../../pocs/lab02/alex/actividad1/manual/)
+  
 ---
 
 ## Actividad 2: Integración de IA al Flujo del Capstone
