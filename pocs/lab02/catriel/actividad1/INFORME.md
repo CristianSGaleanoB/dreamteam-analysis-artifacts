@@ -77,30 +77,31 @@ catriel
 
 | Herramienta | Problema encontrado | Corrección aplicada |
 | ----------- | ------------------- | ------------------- |
-| Kilo Code   |                     |                     |
+| Kilo Code   | Falta de validacion | Prompt adicional    |
 | Agy CLI     | Commentarios en spa | Prompt adicional    |
 
 ## Implementación manual
 
-**Detalle útil para el informe:** si pasas un string como `"2026-12-25"`, JavaScript lo interpreta en UTC y en zonas horarias como La Paz (UTC-4) puede mostrar el **día anterior**. Es un error típico que la IA suele pasar por alto, así que revisa si ocurrió en tus pruebas.
+Implemente tomando en cuenta que si pasas un string como `"2026-12-25"`, JavaScript lo interpreta en UTC y en zonas horarias como La Paz (UTC-4) puede mostrar el **día anterior**. Es un error típico que la IA suele pasar por alto.
 
 ### 2. Tabla comparativa
 
 | Ítem | Kilo Code | Gemini CLI | Manual |
 | ---- | --------- | ---------- | ------ |
-| Tiempo (min, incluyendo ajustes) | | | |
-| Claridad (código, tests, README: 1-5) | | | |
-| Errores encontrados (cantidad y tipo) | | | |
-| Rendimiento (ej. ms en 100 000 llamadas) | | | |
+| Tiempo (min, incluyendo ajustes) | 7 | 7 | 50 |
+| Claridad (código, tests, README: 1-5) | 4 | 4 | 5 |
+| Errores encontrados (cantidad y tipo) | 1 | 1 | 0 |
+
+Benchmarks:
+
+![benchmarks](./images/benchmarks.png)
 
 ## 4. Aprendizajes personales
 
-1. ...
-2. ...
-3. ...
+1. **La validación estricta no cuesta nada.** agy-cli y manual sumaron ~4 líneas extra (validación de overflow de día/mes y trim del event name) y apenas影响aron el rendimiento (~5% más lento). Validar no es sinónimo de lento; es sinónimo de robustez.
 
-## 5. Aplicación al Capstone
+2. **Los detalles de parsing marcan la diferencia.** kilo-code usa `date.match()` y acepta `number` como input, lo que la hace ligeramente más rápida y flexible. agy-cli/manual usan `exec()` y un flujo más explícito. Pequeñas decisiones de implementación tienen impacto medible.
 
-Beneficios y limitaciones que ves para tu proyecto.
+3. **La consistencia de código es más valiosa que la velocidad.** agy-cli y manual son idénticas línea por línea, lo que facilita mantenimiento y revisión. kilo-code es más corta pero menos estricta. En producción, prefiro la versión que se entiende a la que es 0.01 µs más rápida.
 
 ---
