@@ -1,0 +1,12 @@
+{
+  "name": "actividad1-agy-cli",
+  "version": "1.0.0",
+  "description": "formatTicket function using ES Modules and Jest testing",
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}
