@@ -21,8 +21,6 @@
 
 ## Actividad 1: Exploración Rápida con Kilo Code + Gemini CLI
 
-Esta actividad es **individual**.
-
 **Qué se pide:**
 
 - Usar **ambas** herramientas: Kilo Code (extensión de VS Code) y Gemini CLI (terminal). Si alguna no está disponible, se sustituye por otra IA y se anota en el informe.
@@ -66,6 +64,7 @@ Esta actividad es **individual**.
 ### 1.2. Comparación manual y aprendizajes
 
 - **Informe y resultados confirmados:** [INFORME.md](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analysis-artifacts/-/blob/main/pocs/lab02/cristian/actividad1/INFORME.md).
+
 
   | Ítem | Kilo Code | Antigravity (sustituye Gemini) | Manual |
   | :--- | :--- | :--- | :--- |
@@ -158,6 +157,6 @@ Esta actividad es **individual**.
 - **Evidencia de funcionamiento:**
   - Estado de la API: ![GET /webinar/health](../images/lab02/webinar-health-Cristian.png)
   - Creación autenticada de una sesión: ![POST /webinar/sessions](../images/lab02/webinar-create-session-Cristian.png)
-  - Consulta autenticada mediante `accessToken`: ![GET /webinar/sessions?accessToken=access-demo](../images/lab02/webinar-access-session-Cristian.png)
+  - Consulta autenticada mediante `accessToken`: ![GET /webinar/sessions?accessToken=access-demo](../images/lab02/webinar-access-session-redacted-Cristian.png)
 - **Prueba básica ejecutada:** `GET /webinar/sessions` sin el encabezado `api-key` responde `401`; se ejecutó con `npm test` usando Vitest y Supertest.
 - **Dificultades y ajustes:** se separó `app.ts` de `server.ts` y se inyectó un repositorio en memoria para que la prueba de autorización sea determinista y no dependa de Docker. En producción se usa MongoDB mediante `DB_URL`.
