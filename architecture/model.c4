@@ -132,7 +132,7 @@ model {
   }
 
   // 3. Current External Systems
-  externalSystem idp "IAM" "Identity and access management. Authenticates users. Technology not decided yet; the legacy system supports OIDC/OAuth providers and remote-user header SSO."
+  externalSystem idp "IAM (Keycloak)" "Target identity and access management: self-hosted Keycloak using OIDC/OAuth 2.0. It authenticates users and issues short-lived JWTs. Django/Guardian remains the source of truth for per-document permissions."
   externalSystem mailServer "Mail Servers" "IMAP mailboxes that Paperless pulls attachments from, and the SMTP server it sends notifications through."
   externalSystem scanners "Scanners / Network Shares" "Devices and shares that drop files into the consume folder."
   externalSystem storage "File Storage" "Local or network volumes holding originals, archive PDFs, thumbnails and exports. No object storage is used today."
@@ -166,11 +166,11 @@ model {
   paperless.api -> paperless.searchIndex "Queries the index" "File I/O"
 
   // 7. Relationships - external systems (kept from Level 1)
-  endUser -> idp "Logs in and obtains a token"
-  apiClient -> idp "Obtains a token"
-  paperless.api -> idp "Validates tokens" "OIDC / OAuth2"
-  ocrService -> idp "Validates tokens"
-  searchService -> idp "Validates tokens"
+  endUser -> idp "Authenticates with OIDC authorization code + PKCE"
+  apiClient -> idp "Obtains an OAuth 2.0 access token"
+  paperless.api -> idp "OIDC login; validates JWT issuer, audience and signature through discovery/JWKS" "OIDC / OAuth2"
+  ocrService -> idp "Validates audience-constrained service JWTs through JWKS" "OAuth2 / JWT"
+  searchService -> idp "Validates audience-constrained delegated JWTs through JWKS" "OAuth2 / JWT"
   paperless.worker -> mailServer "Pulls attachments; sends notifications" "IMAP, SMTP"
   scanners -> paperless.consumer "Drop files to be consumed" "Filesystem"
   paperless.worker -> tika "Extracts text from Office files" "REST / HTTP"
@@ -185,7 +185,7 @@ model {
   paperless.ocrAcl -> ocrService "Queries job status (sync)" "REST (TBD)"
   ocrService -> paperless.ocrAcl "Will return text and archive PDF" "callback / queue (TBD)"
   paperless.ocrAcl -> paperless.db "Persists extracted text in the legacy model" "SQL"
-  paperless.ocrAcl -> idp "Obtains a service token" "OAuth2 client credentials"
+  paperless.ocrAcl -> idp "Obtains a short-lived OCR service token (aud=ocr-service, scope=ocr.process)" "OAuth2 client credentials"
   ocrService -> storage "Reads originals, writes archive PDF (shared volume, TBD)" "File I/O"
 
   // 9. Future Migration Paths - Phase 2: Search
@@ -193,7 +193,7 @@ model {
   paperless.searchAcl -> searchService "Sends query with user context (sync)" "REST (TBD)"
   searchService -> paperless.searchAcl "Returns matching document ids" "REST (TBD)"
   paperless.searchAcl -> paperless.db "Filters results by permissions" "SQL"
-  paperless.searchAcl -> idp "Obtains a service token" "OAuth2 client credentials"
+  paperless.searchAcl -> idp "Exchanges the validated user token for aud=search-service" "OAuth2 token exchange"
   eventBus -> searchService "Delivers IndexRequested (async)" "AMQP / Redis Streams (TBD)"
   ocrService -> eventBus "Publishes OcrCompleted, which triggers indexing" "AMQP / Redis Streams (TBD)"
 
