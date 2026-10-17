@@ -441,3 +441,63 @@ sequenceDiagram
 
 ---
 
+## Actividad #2 - Prueba de Concepto (PoC) – Anti-Corruption Layer (ACL)
+
+
+### Formalizar el Diseño de la ACL 
+#### Diagrma C4 nivel 2
+**Phase 1 (To-Be - OCR Extraction)**  
+![alt text](images/lab03/containers_phase1.png)
+**Phase 2 (To-Be - Search Extraction)**  
+![alt text](images/lab03/containers_phase2.png)
+
+#### Ajustes realizados:
+
+**El monolito**
+
+Se mantuvo el monolito Paperless-ngx para la gestión de documentos, metadatos, usuarios y permisos por documento. Sus contenedores (Web UI, API REST, Task Worker, Folder Consumer, Message Broker, base de datos e índice de texto completo) se mantienen como en el estado As-Is, de modo que el flujo actual no se rompe en ninguna fase (Strangler Fig). Solo cambian dos puntos de contacto: el worker delega el paso de OCR a la ACL (Fase 1) y la API delega las búsquedas a la ACL (Fase 2). Los cambios dentro del monolito se limitan a la ACL y a los hooks que la invocan.
+
+**La capa ACL**
+
+Antes el diagrama mostraba dos capas separadas (una ACL de OCR y otra de Search). Se unificó en **una sola ACL**, representada como un módulo dentro del monolito. Es el único componente que conoce a la vez el modelo legado y los contratos de los nuevos servicios, por lo que los microservicios nunca dependen de los modelos internos del monolito. Sus responsabilidades son:
+
+- **Fase 1 (OCR):** reemplazar el paso de OCR en proceso del worker; traducir un documento legado en una solicitud OCR, publicar `DocumentReceived`, recibir `OcrCompleted`, mapear el resultado al modelo legado y guardar el texto en la base de datos.
+- **Fase 2 (Search):** reemplazar las llamadas al índice en disco, enviar la consulta con el contexto de usuario al servicio de búsqueda, recibir los identificadores candidatos y aplicar el filtro final de permisos antes de responder a la API.
+
+**El microservicio OCR (mock)**
+
+Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core). Su responsabilidad es la extracción de texto de documentos escaneados; el monolito conserva los documentos y los metadatos. Recibe trabajos mediante eventos, publica `OcrCompleted` con el texto y la referencia al PDF de archivo, y nunca inicia llamadas hacia el monolito. Expone REST únicamente para consultar estado y diagnóstico, no como segundo canal de resultados. Lee los originales y escribe el PDF de archivo en almacenamiento compartido (provisional, por definir). Envía métricas, logs y trazas a la pila de observabilidad.
+
+**Los flujos de datos y autenticación**
+
+*Flujos de datos (Fase 1):*
+
+1. El worker entrega el documento a la ACL mediante una llamada Python.
+2. La ACL publica `DocumentReceived` en el Event Broker (tecnología por definir).
+3. El broker entrega el trabajo al microservicio OCR, que procesa el documento.
+4. El microservicio publica `OcrCompleted` y el broker lo entrega a la ACL.
+5. La ACL guarda el texto en la base de datos con el modelo legado.
+6. De forma síncrona, la ACL puede consultar el estado del trabajo por REST.
+
+*Flujos de datos (Fase 2):* la API delega la consulta a la ACL, que la envía por REST al servicio de búsqueda; este devuelve ids candidatos y la ACL aplica el filtro de permisos en la base de datos. La indexación se dispara con el evento `IndexRequested`, derivado de `OcrCompleted`.
+
+*Autenticación:*
+
+- La ACL obtiene de Keycloak un token de corta duración con `aud=ocr-service` y `scope=ocr.process` (OAuth2 client credentials).
+- El microservicio OCR valida ese JWT (emisor, audiencia y firma) mediante JWKS; las solicitudes sin token válido se rechazan.
+- En Fase 2, la ACL intercambia el token del usuario por uno con `aud=search-service` (OAuth2 token exchange).
+- Los tokens solo llevan identidad básica; los permisos por documento no viajan en ellos y siguen decidiéndose en el monolito (Django Guardian).
+- Toda solicitud y evento lleva un identificador de correlación, y los servicios emiten métricas, logs y trazas por OpenTelemetry.
+
+#### Actualizacion de la documentación oficial
+**Encale de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/architecture/c4-containers 
+
+
+---
+
+## Actividad #3 - Planificación de Migración Segura e Incremental
+
+### Definición de Interfaces 
+#### Identificacion y documentacion de las interfaces necesarias para la implementación del microservicio OCR, incluyendo los endpoints de consumo, eventos, triggers y flujos de autenticación.
+#### Descripcion de los contratos de integración requeridos.
+#### Documentacion de estas interfaces en la documentación oficial del proyecto, utilizando herramientas adecuadas como Swagger, AsyncAPI, ERD u otras que faciliten la comprensión.
