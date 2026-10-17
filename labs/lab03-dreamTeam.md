@@ -1,0 +1,443 @@
+# Software Development 6: Laboratory 3
+
+**Estudiantes / Equipo:** Dream Team (Cristian Galeano, Catriel Pereira, Alex Mamani, Emanuel Gamarra)  
+**Institución:** Jala University  
+**Materia:** Software Development 6  
+**Documento:** Análisis del Sistema Legado y sus componentes
+**Fecha:** 16 de octubre, 2026  
+
+## Actividad #1 - Mapeo de Puntos de Integración y Fronteras del Módulo OCR 
+
+### 1. Inventario de Puntos de Interacción del Módulo OCR
+
+**Formato de ubicación:** `ruta:símbolo@línea`, con la ruta completa desde la raíz del repositorio
+
+**Cómo leer las tablas.** Cada tabla tiene dos columnas. **Punto de interacción** muestra el número, el **llamador -> receptor**, su ubicación y, al final, el tipo de **Interfaz** y la **Cobertura** en la documentación oficial. **Detalle** resume qué hace el punto y, con etiquetas, el resto de campos: **M** = Momento (cuándo o qué lo desencadena), **D** = Datos (estructura básica), **E** = Efecto (efecto colateral) y **Integración**. En las filas Implícita, *Por qué* resume la razón de esa clasificación.
+
+**Tipo de integración** (clasificación técnica, distinta del tipo de interfaz): HTTP entrante, HTTP saliente, Celery (encolado, chord o tarea programada), señal de Django, llamada interna, subproceso, sistema de archivos, ORM, mensajería (Redis o Channels) y configuración (entorno o base de datos).
+- **(A)** Todo encolado de `consume_file` o de Re-OCR crea una fila `PaperlessTask` en PENDING al publicarse.
+- **(B)** Entrada común de `consume_file`: `input_doc` (`ConsumableDocument`: fuente, ruta del original, `root_document_id`, `mailrule_id`, MIME calculado) y `overrides` (`DocumentMetadataOverrides`, incluye `remote_ocr`).
+
+**Tipo de interfaz** (relación del punto con el módulo OCR):
+
+| Valor | Significado |
+|---|---|
+| Directa | El OCR lo invoca, lo llama o recibe su resultado. Ejemplo: la subida web que encola `consume_file`. |
+| Implícita | La comunicación ocurre sin llamada explícita: señales Django, efectos en la base de datos, archivos en disco o configuración leída en tiempo de ejecución. |
+
+**Cobertura en la documentación oficial:**
+
+| Valor | Significado |
+|---|---|
+| Completa | La documentación describe el punto tal como lo implementa el código. |
+| Parcial | Explica qué hace de cara al usuario, pero no el mecanismo interno (tareas, señales, excepciones, reintentos). |
+| Sin cobertura | La documentación no lo menciona; solo se conoce leyendo el código. |
+| No evaluado | No se contrastó contra la documentación. |
+
+---
+#### Interfaces reales de comunicación entre el módulo    
+
+**1. Puntos de entrada al pipeline de consumo/OCR**     
+
+| Punto de interacción | Detalle |
+|---|---|
+| **1.** **Subida web -> `consume_file`**<br>`src/documents/views.py:PostDocumentView.post@3448` -> `@3500`<br>Interfaz: Directa. Cobertura: Parcial. | Vista Django recibe el archivo y encola `consume_file` (tarea Celery que ejecuta consumo y OCR). **M** el usuario sube un archivo. **D** archivo en `SCRATCH_DIR/<mkdtemp>/` + (B). **E** staging que no se elimina; ver (A). **Integración:** HTTP entrante + Celery. |
+| **2.** **Subida de nueva versión -> `consume_file`**<br>`src/documents/views.py:update_version@2148` -> `@2199`<br>Interfaz: Directa. Cobertura: Parcial. | Encola `consume_file` y asocia el archivo a la cadena de versiones. **M** el usuario sube una versión. **D** archivo en `mkdtemp` + (B) con `root_document_id`. **E** staging sin limpiar; el resultado se asocia a la versión. **Integración:** HTTP entrante + Celery. |
+| **3.** **Carpeta de consumo -> `consume_file`**<br>`src/documents/management/commands/document_consumer.py:_consume_file@321` -> `@360`<br>Interfaz: Directa. Cobertura: Parcial. | El comando `document_consumer` vigila la carpeta y encola `consume_file` por archivo nuevo. **M** aparece un archivo en la carpeta. **D** ruta detectada + (B). **E** según la documentación, el archivo se retira de la carpeta tras guardarse. **Integración:** Comando larga duración + Celery. |
+| **4.** **Adjunto de correo -> `consume_file`**<br>`src/paperless_mail/mail.py` bucle de adjuntos `@1077-1104` (dentro de `_process_attachments@995`, dato inferido) -> `consume_file.s@1095`<br>Interfaz: Directa. Cobertura: Parcial. | Cada adjunto se encola como `consume_file` en un chord (grupo de tareas + callback final); `.s` crea la firma de la tarea, preparada y sin enviar. **M** `process_mail_accounts` halla mensaje nuevo con adjuntos. **D** adjunto en `mkdtemp(prefix="paperless-mail-")` + (B) con `mailrule_id`. **E** el callback `apply_mail_action` corre al terminar todos; si uno falla, el errback registra `ProcessedMail` FAILED. **Integración:** Celery (chord). |
+| **5.** **Correo `.eml` -> `consume_file`**<br>`src/paperless_mail/mail.py:_process_eml@1128` -> `consume_file.s@1186`<br>Interfaz: Directa. Cobertura: Parcial. | Encola el `.eml` en un chord para consumir cuerpo y adjuntos juntos. **M** llega un `.eml` en bruto. **D** `.eml` en `mkstemp(suffix=".eml")` + (B). **E** un único callback corre al final. **Integración:** Celery (chord). |
+| **6.** **Re-OCR (reprocess) -> tarea Re-OCR**<br>`src/documents/views.py:ReprocessDocumentsView.post@3364` -> `src/documents/bulk_edit.py:reprocess@405` -> `update_document_content_maybe_archive_file.apply_async@413` (tarea en `src/documents/tasks.py@345`)<br>Interfaz: Directa. Cobertura: Parcial. | `reprocess` encola con `apply_async` la tarea que repite el OCR y actualiza solo texto y campos del archivo. **M** el usuario pide reprocesar. **D** `(document_id, remote_ocr=False)`. **E** `PaperlessTask` tipo `REPROCESS_DOCUMENT` (ver (A)); actualiza sin emitir señales de Django. **Integración:** HTTP entrante + llamada interna + Celery. |
+| **7.** **Rotación masiva -> `consume_file`**<br>`src/documents/bulk_edit.py:rotate@452` -> `@502`<br>Interfaz: Directa. Cobertura: Parcial. | Encola `consume_file` por documento; el PDF rotado pasa por el pipeline completo. **M** el usuario rota páginas en lote. **D** PDF rotado en `mkdtemp` nuevo. **E** regenera el contenido; staging sin limpiar. **Integración:** Llamada interna + Celery. |
+| **8.** **Fusión masiva -> `consume_file`**<br>`src/documents/bulk_edit.py:merge@522` -> `@605`<br>Interfaz: Directa. Cobertura: Parcial. | Encola `consume_file` para el PDF resultante. **M** el usuario fusiona en lote. **D** PDF fusionado en `mkdtemp`. **E** recibe OCR por el pipeline normal; staging sin limpiar. **Integración:** Llamada interna + Celery. |
+| **9.** **División masiva -> `consume_file`**<br>`src/documents/bulk_edit.py:split@741` -> `@787` -> chord `@802`<br>Interfaz: Directa. Cobertura: Parcial. | Encola `consume_file` por pieza dentro de un chord. **M** el usuario divide en lote. **D** una pieza por archivo en `mkdtemp`. **E** cada pieza recibe OCR; un callback corre al terminar todas. **Integración:** Llamada interna + Celery (chord). |
+| **10.** **Borrado de páginas -> `consume_file`**<br>`src/documents/bulk_edit.py:delete_pages@820` -> `@853`<br>Interfaz: Directa. Cobertura: Parcial. | Encola `consume_file` por documento afectado. **M** el usuario borra páginas en lote. **D** PDF editado en `mkdtemp`. **E** se regenera el texto OCR. **Integración:** Llamada interna + Celery. |
+| **11.** **`edit_pdf` -> `consume_file` (`apply_async`)**<br>`src/documents/bulk_edit.py:edit_pdf@873` -> `@946`<br>Interfaz: Directa. Cobertura: Parcial. | Encola `consume_file` con `apply_async` por documento. **M** el usuario edita un PDF en lote. **D** PDF editado en `mkdtemp`. **E** reprocesado inmediato con OCR. **Integración:** Llamada interna + Celery. |
+| **12.** **`edit_pdf` -> `consume_file` (`.s` chord/grupo)**<br>`src/documents/bulk_edit.py:edit_pdf@873` -> `consume_file.s@979-986`; envío `chord(...).apply_async@991-996` (si se borra el original) o `group(...).delay@1001`<br>Interfaz: Directa. Cobertura: Parcial. | Prepara firmas (`.s`) y las envía juntas, en chord o grupo simple. **M** misma edición, envío conjunto. **D** firmas por documento. **E** si se borra el original, el callback `delete` elimina el documento y el errback `restore_archive_serial_numbers_task` restaura los ASN si falla. **Integración:** Celery (chord o grupo). |
+| **13.** **`remove_password` -> `consume_file` (`apply_async`)**<br>`src/documents/bulk_edit.py:remove_password@1012` -> `@1073`<br>Interfaz: Directa. Cobertura: Parcial. | Encola `consume_file` con `apply_async` por documento. **M** el usuario quita la contraseña en lote. **D** PDF descifrado en `mkdtemp`. **E** reprocesado con OCR. **Integración:** Llamada interna + Celery. |
+| **14.** **`remove_password` -> `consume_file` (`.s` chord/grupo)**<br>`src/documents/bulk_edit.py:remove_password@1012` -> `consume_file.s@1095-1103`; envío `chord(...).delay@1106-1109` o `group(...).delay@1110-1111`<br>Interfaz: Directa. Cobertura: Parcial. | Prepara firmas (`.s`) y las envía juntas. **M** misma acción, envío conjunto. **D** firmas de tareas. **E** reprocesado conjunto. **Integración:** Celery (chord o grupo). |
+| **15.** **División por código de barras -> `consume_file`**<br>`src/documents/barcodes.py:BarcodePlugin@198-224` (las fuentes no nombran la función que contiene `@213`) -> `consume_file.apply_async@213`<br>Interfaz: Directa. Cobertura: Parcial. | El plugin de códigos de barras encola `consume_file` por pieza. **M** el plugin divide por códigos de barras. **D** piezas en `mkdtemp(prefix="paperless-barcode-split-")`. **E** cada pieza pasa por OCR; el `TemporaryDirectory` se limpia con `cleanup()`. **Integración:** Llamada interna (plugin) + Celery. |     
+
+**2. Tareas Celery y funciones de orquestación**      
+
+| Punto de interacción | Detalle |
+|---|---|
+| **1.** **Tarea `consume_file` (entrada principal)**<br>`src/documents/tasks.py:consume_file@181-191` (decorador `@181`, definición `@182`), retorno `@276`<br>Interfaz: Directa. Cobertura: Parcial. | Ejecuta el pipeline completo para un archivo; la invocan todos los puntos de entrada de la sección 1 salvo Re-OCR. **M** mensaje en Redis (worker <- puntos de entrada). **D** entrada (B); sale `ConsumeFileSuccessResult`, `ConsumeFileStoppedResult`, `ConsumeFileDuplicateResult` o `None`. **E** abre un `TemporaryDirectory`; `PaperlessTask` pasa de PENDING a STARTED y a su estado final. **Integración:** Celery. |
+| **2.** **Selección de la cadena de plugins**<br>`src/documents/tasks.py@198-213` (bloque interno de `consume_file`)<br>Interfaz: Directa. Cobertura: Sin cobertura. | Arma la lista ordenada de plugins; define qué corre antes y alrededor del OCR. **M** inicio de la tarea. **D** lista ordenada (composición no detallada en las fuentes). **E** define el orden del pipeline. **Integración:** Llamada interna. |
+| **3.** **Bucle setup/run/cleanup por plugin**<br>`src/documents/tasks.py@224-276` (`setup@241`, `run@243`)<br>Interfaz: Directa. Cobertura: Sin cobertura. | Ejecuta cada plugin en orden (preparar, ejecutar, limpiar). **M** por cada plugin. **D** `overrides = plugin.metadata`; excepciones de parada, duplicado o genéricas. **E** parada = detenida (`@252-254`); duplicado = duplicado (`@256-261`); otro error envía FAILED sin permisos y relanza (`@263-271`). **Integración:** Llamada interna. |
+| **4.** **`ConsumerPlugin.run`**<br>`src/documents/consumer.py:ConsumerPlugin.run@401-808`<br>Interfaz: Directa. Cobertura: Parcial. | Plugin principal: detecta MIME, elige parser (lee el archivo y extrae texto), ejecuta OCR, lee resultados, guarda documento y archivos y emite señales. **M** turno del plugin principal. **D** archivo -> `Document`, archivos y señales. **E** escribe en BD y disco, emite señales y borra originales. **Integración:** Llamada interna. |
+| **5.** **`should_produce_archive`**<br>`src/documents/consumer.py:should_produce_archive@124-182` (llamadas `consumer.py@524-529`, `tasks.py@379-383`)<br>Interfaz: Directa. Cobertura: Parcial. | Decide si se genera el PDF de archivo (copia PDF buscable), según configuración y si el PDF ya trae texto. **M** antes de `parse`, en consumo normal y Re-OCR. **D** `(parser, mime_type, document_path, log)` -> `bool`. **E** lee `OcrConfig` (BD) y usa `pdftotext` para detectar texto nativo. **Integración:** Llamada interna. |
+| **6.** **Registro: mejor parser para un archivo**<br>`src/paperless/parsers/registry.py:get_parser_for_file@332-407`; llamadores `consumer.py@464-470`, `tasks.py@361-366`, `src/documents/parsers.py@25-29`, `src/documents/views.py:get_metadata@1455`<br>Interfaz: Directa. Cobertura: Parcial. | Devuelve la mejor clase de parser por tipo de archivo; sin OCR remoto permitido excluye parsers remotos (`@384-389`), así decide OCR local o remoto. **M** al elegir parser (`run`, Re-OCR, fachada `documents/parsers.py`, vista `get_metadata`). **D** `(mime_type, filename, path, allow_remote)` -> clase de parser o `None`. **E** ninguno propio. **Integración:** Llamada interna. |
+| **7.** **Inicialización perezosa del registro y entrypoints**<br>`src/paperless/parsers/registry.py:get_parser_registry@71-99` (entry points `@91-97`), `init_builtin_parsers@102-122`<br>Interfaz: Implícita. Cobertura: Parcial. | Construye el registro la primera vez que se usa; registra los integrados y descubre los de terceros por entry points (mecanismo de Python para hallar plugins instalados). **M** primer uso del registro. **D** registro de clases de parser. **E** descubre parsers de terceros (`paperless_ngx.parsers`). *Por qué:* el descubrimiento ocurre sin llamada explícita del OCR y determina qué parsers existen. **Integración:** Llamada interna. |
+| **8.** **`worker_process_init` de Celery -> parsers integrados**<br>`src/paperless/celery.py:on_worker_process_init@41-54`<br>Interfaz: Implícita. Cobertura: Sin cobertura. | Registra los parsers integrados antes de cualquier tarea. **M** arranque de un proceso worker. **D** registro de parsers integrados. **E** parsers listos antes de la primera tarea. *Por qué:* se activa por un evento de Celery, no por llamada del OCR. **Integración:** Señal de Celery. |
+| **9.** **Contrato `ParserProtocol`**<br>`src/paperless/parsers/__init__.py:configure@243-256`, `parse@258-287`, `get_text@293-301`, `get_date@303-311`, `get_archive_path@313-323`, `get_thumbnail@329-348`, `get_page_count@350-369`<br>Interfaz: Directa. Cobertura: Parcial. | Define las operaciones de todo parser: `configure`, `parse` y accesores de texto, fecha, ruta del archivo, miniatura y número de páginas. **M** cada consumo o Re-OCR. **D** operaciones del contrato. **E** ninguno propio. **Integración:** Llamada interna. |
+| **10.** **OCR local Tesseract vía ocrmypdf**<br>`src/paperless/parsers/tesseract.py:RasterisedDocumentParser.parse@493-659` (`ocrmypdf.ocr@602`)<br>Interfaz: Directa. Cobertura: Parcial. | Extrae texto con OCR local; ocrmypdf lanza Tesseract (reconocimiento de texto) y, si corresponde, genera el PDF de archivo. **M** `parse` en modo local. **D** ruta y MIME -> texto y archivo (estado interno del parser). **E** temporales en el `mkdtemp` del parser; sin timeout por llamada; fallos como `ParseError`, salvo PDF cifrados o firmados (sección 9, fila 5). **Integración:** Llamada interna + subproceso (parser -> `ocrmypdf` -> Tesseract, Ghostscript, unpaper, qpdf). |
+| **11.** **OCR remoto Azure Document Intelligence (HTTPS)**<br>`src/paperless/parsers/remote.py:RemoteDocumentParser.parse@237-283`; cliente de Azure `@467-495` (función contenedora no nombrada)<br>Interfaz: Directa. Cobertura: Parcial. | Extrae texto enviando el archivo a Azure por HTTPS; inactivo sin motor y credenciales (`score@138-172` devuelve `None`). **M** `parse` con motor y credenciales configurados. **D** archivo completo -> texto y `archive.pdf`. **E** el documento sale a Azure; `archive.pdf` queda en un directorio temporal. **Integración:** HTTP saliente. |
+| **12.** **`configure(ParserContext)`**<br>`src/paperless/parsers/tesseract.py:configure@139-140`; `src/paperless/parsers/remote.py:configure@234-235`<br>Interfaz: Directa. Cobertura: Parcial. | Entrega al parser el contexto de ingesta; solo lleva el id de la regla de correo y ambos parsers lo ignoran. **M** antes de `parse`. **D** `ParserContext(mailrule_id)` (vacío en Re-OCR, `tasks.py@376`). **E** ninguno. **Integración:** Llamada interna. |
+| **13.** **Tarea Re-OCR `update_document_content_maybe_archive_file`**<br>`src/documents/tasks.py:update_document_content_maybe_archive_file@344-469` (decorador `@344`, definición `@345`)<br>Interfaz: Directa. Cobertura: Parcial. | Rehace el OCR de un documento existente y actualiza texto y archivo directo en BD. **M** mensaje de Re-OCR en Redis (worker <- vista de reprocesado). **D** `(document_id, remote_ocr)`. **E** `.update()`, `LogEntry`, mueve archivos, actualiza Tantivy e índice LLM y limpia cachés; sin señales; captura todas las excepciones (`@466-469`) y termina en SUCCESS aunque falle. **Integración:** Celery. |
+| **14.** **Tarea diferida `index_document`**<br>`src/documents/tasks.py:index_document@99-121`; encolada desde `src/documents/search/_backend.py:TantivyBackend.add_or_update@678` y `src/documents/tasks.py@752` (`apply_ai_suggestions`)<br>Interfaz: Implícita. Cobertura: Parcial. | Actualiza el índice de búsqueda (permite buscar por texto) de un documento. **M** se agota el bloqueo del índice (`SearchIndexLockError`) en `add_or_update`, o termina `apply_ai_suggestions`. **D** id de documento -> entrada de índice; `countdown=60`. **E** hasta 5 reintentos por `SearchIndexLockError`; el llamador original no se entera del fallo. *Por qué:* escribe en el índice el texto del OCR sin que el OCR la llame. **Integración:** Celery. |
+| **15.** **Tarea `train_classifier`**<br>`src/documents/tasks.py:train_classifier@146-178`<br>Interfaz: Implícita. Cobertura: Parcial. | Entrena el clasificador (sugiere etiquetas, corresponsales y datos similares) con el texto OCR (`content`). **M** programada (cada hora por defecto, según la documentación) o por comando. **D** `content` de los documentos -> modelo en disco. **E** actualiza el clasificador que usan los matchers. *Por qué:* consume el texto OCR guardado sin llamada del OCR. **Integración:** Celery. |
+| **16.** **Señales de ciclo de vida de Celery -> `PaperlessTask`**<br>`src/documents/signals/handlers.py:before_task_publish_handler@1158-1204`, `task_prerun_handler@1209-1227`, `task_postrun_handler@1230-1286`, `task_failure_handler@1291-1353`, `task_revoked_handler@1356-1388`<br>Interfaz: Implícita. Cobertura: Parcial. | Crean y actualizan los registros `PaperlessTask` que muestra la interfaz. **M** publicar, iniciar, terminar, fallar o revocar. **D** fila `PaperlessTask` (`task_id` único, estado, fecha, resultado). **E** resultado con `duplicate_of` = FAILURE; traza guardada hasta 5000 caracteres. *Por qué:* se activan por eventos de Celery y registran el estado de las tareas OCR. **Integración:** Señal de Celery + ORM. |    
+
+
+**3. Contrato de entrada/salida**    
+
+| Punto de interacción | Detalle |
+|---|---|
+| **1.** **Entrada de la tarea `consume_file(input_doc, overrides)`**<br>`src/documents/tasks.py:consume_file@181-191`; `src/documents/data_models.py:ConsumableDocument@164-191`, `DocumentMetadataOverrides@13-37`<br>Interfaz: Directa. Cobertura: Sin cobertura. | Recibe el paquete de entrada y overrides opcionales como `remote_ocr` (`@37`); quien encola decide si se permite OCR remoto. **M** al encolar. **D** ver (B). **E** define la política de OCR remoto de la ejecución. **Integración:** Celery. |
+| **2.** **`ParserContext(mailrule_id)` inyectado al parser**<br>`src/documents/consumer.py:ConsumerPlugin.run@499-501`; `src/paperless/parsers/__init__.py:ParserContext@78-113`<br>Interfaz: Directa. Cobertura: Parcial. | Contexto de ingesta con un único campo, el id de la regla de correo; ambos parsers lo ignoran. **M** antes de `parse` (`run` -> `parser.configure`). **D** `ParserContext(mailrule_id)`. **E** ninguno; la regla de correo no cambia el OCR. **Integración:** Llamada interna. |
+| **3.** **`parse(document_path, mime_type, *, produce_archive=True)` -> `None`**<br>`src/paperless/parsers/__init__.py:parse@258-287`; `src/documents/consumer.py@530-534`; `src/documents/tasks.py@384-388`<br>Interfaz: Directa. Cobertura: Parcial. | Ejecuta el OCR sobre la copia de trabajo y guarda resultados internamente; no devuelve nada, se leen con accesores. **M** ejecución del OCR (`run` y Re-OCR). **D** `(document_path, mime_type, produce_archive)` -> `None`. **E** resultados en el parser; temporales. **Integración:** Llamada interna. |
+| **4.** **`should_produce_archive(...)` -> `bool`**<br>`src/documents/consumer.py:should_produce_archive@124-182`; llamadas `consumer.py@524-529`, `src/documents/tasks.py@379-383`<br>Interfaz: Directa. Cobertura: Parcial. | Indica si debe crearse el PDF de archivo, según configuración y si el PDF ya contiene texto. **M** antes de `parse`. **D** `(parser, mime_type, document_path, log)` -> `bool`. **E** decide si se genera el PDF de archivo. **Integración:** Llamada interna. |
+| **5.** **`get_text()` -> `str`**<br>`src/paperless/parsers/__init__.py:get_text@293-301`; `src/documents/consumer.py@548`<br>Interfaz: Directa. Cobertura: Parcial. | El consumidor lee el texto extraído. **M** tras `parse`. **D** `str`. **E** pasa a ser el `content` del documento, usado en coincidencias e indexación. **Integración:** Llamada interna. |
+| **6.** **`get_date()` -> `datetime` o `None`**<br>`src/paperless/parsers/__init__.py:get_date@303-311`; `src/documents/consumer.py@549-558`<br>Interfaz: Directa. Cobertura: Parcial. | Devuelve la fecha del documento o `None`; Tesseract y el parser remoto devuelven siempre `None`. **M** tras `parse`. **D** `datetime` o `None`. **E** con `None` se ejecuta el plugin de fecha. **Integración:** Llamada interna. |
+| **7.** **`get_archive_path()` -> `Path` o `None`**<br>`src/paperless/parsers/__init__.py:get_archive_path@313-323`; `src/documents/consumer.py@559`<br>Interfaz: Directa. Cobertura: Parcial. | Devuelve la ruta del PDF de archivo o `None`; Tesseract la fija solo si `produce_archive` fue verdadero. **M** tras `parse`. **D** `Path` o `None`. **E** `None` si no se generó archivo. **Integración:** Llamada interna. |
+| **8.** **`get_thumbnail(document_path, mime_type)` -> `Path` (WebP)**<br>`src/paperless/parsers/__init__.py:get_thumbnail@329-348`; `src/documents/consumer.py@543-546`<br>Interfaz: Directa. Cobertura: Parcial. | Devuelve la miniatura (imagen pequeña de vista previa) en WebP, generada desde el PDF de archivo o el documento. **M** tras `parse`. **D** `(document_path, mime_type)` -> `Path` WebP. **E** se guarda junto al original y al archivo. **Integración:** Llamada interna. |
+| **9.** **`get_page_count(document_path, mime_type)` -> `int` o `None`**<br>`src/paperless/parsers/__init__.py:get_page_count@350-369`; `src/documents/consumer.py@560-563`<br>Interfaz: Directa. Cobertura: Parcial. | Devuelve el número de páginas (PDF con pikepdf; `None` para otros tipos). **M** tras `parse`. **D** `int` o `None`. **E** se guarda en `page_count`. **Integración:** Llamada interna. |
+| **10.** **Plugin de fecha `parse(filename, content)` -> `Iterator[datetime]`**<br>`src/documents/consumer.py@557-558`; `src/documents/plugins/date_parsing/base.py:parse@117-119`; `src/documents/plugins/date_parsing/regex_parser.py:parse@55-67`<br>Interfaz: Directa. Cobertura: Parcial. | Convierte nombre de archivo y texto OCR en fechas candidatas. **M** `get_date` devolvió `None`. **D** `(filename, content)` -> `Iterator[datetime]`. **E** fecha sugerida para el documento. **Integración:** Llamada interna (`run` -> `date_parser.parse`). |
+| **11.** **Entrada de Re-OCR `(document_id, *, remote_ocr=False)`**<br>`src/documents/tasks.py:update_document_content_maybe_archive_file@344-349`, `@376`<br>Interfaz: Directa. Cobertura: Parcial. | Recibe el id y un indicador opcional de OCR remoto, y ejecuta el OCR con un `ParserContext` vacío. **M** reprocesado (vista -> tarea). **D** `(document_id, remote_ocr)` + `ParserContext()` vacío. **E** escribe los resultados directo en BD. **Integración:** Celery. |    
+
+**4. Configuración**       
+
+| Punto de interacción | Detalle |
+|---|---|
+| **1.** **`ApplicationConfiguration` (singleton en BD) -> `OcrConfig` / `RemoteOCRConfig`; BD primero, luego settings/env**<br>`src/paperless/config.py:_get_config_instance@22-28`, `OcrConfig.__post_init__@39-110`, `RemoteOCRConfig.__post_init__@210-224`<br>Interfaz: Implícita. Cobertura: Parcial. | Al crear un `OcrConfig` o `RemoteOCRConfig` se lee la fila única de BD y, si falta un valor, settings de Django o entorno; `deskew` y `rotate_pages` se comparan con `is not None`, el resto usa `or`. **M** cada instanciación. **D** fila única con campos de OCR. **E** una consulta por carga; no hay snapshot al arrancar. *Por qué:* configuración leída en tiempo de ejecución que condiciona el OCR. **Integración:** Configuración + ORM (lectura). |
+| **2.** **`PAPERLESS_OCR_LANGUAGE` (defecto `eng`)**<br>`src/paperless/settings/__init__.py@926`; `src/paperless/config.py@75-76`; `src/paperless/parsers/tesseract.py:construct_ocrmypdf_parameters@265` (idioma `@282`); `src/documents/plugins/date_parsing/__init__.py:get_date_parser@64` (`@78-81`)<br>Interfaz: Implícita. Cobertura: Parcial. | Define el idioma de ocrmypdf y del parser de fechas. **M** al importar el proceso y en cada `OcrConfig`. **D** texto (`eng`). **E** fija idioma del OCR y de las fechas; el arranque lo valida con `tesseract --list-langs`. *Por qué:* ajuste de entorno que fija el idioma del reconocimiento. **Integración:** Configuración (entorno -> settings -> `OcrConfig.language`). |
+| **3.** **`PAPERLESS_OCR_MODE` (defecto `auto`; `skip` y `skip_noarchive` -> `auto`)**<br>`src/paperless/settings/__init__.py@935-941`; `src/paperless/parsers/tesseract.py@292-301`, rama OFF `@530`<br>Interfaz: Implícita. Cobertura: Parcial. | Define si ocrmypdf fuerza el OCR, lo rehace, omite el texto existente o, en modo OFF, solo convierte a PDF/A. **M** cada `parse`. **D** modo (`auto`). **E** `skip` y `skip_noarchive` se reasignan a `auto` al cargar los settings. *Por qué:* determina cuánto OCR se aplica. **Integración:** Configuración (-> `OcrConfig.mode` -> banderas ocrmypdf). |
+| **4.** **`PAPERLESS_OCR_OUTPUT_TYPE` (defecto `pdfa`) y `output_type` en BD**<br>`src/paperless/settings/__init__.py@929`; `src/paperless/config.py@42-44`; `src/paperless/parsers/tesseract.py@283`, `@288-290`, `_convert_pdf_to_pdfa@436-475`<br>Interfaz: Implícita. Cobertura: Parcial. | Define el formato de salida: tipo de ocrmypdf, estrategia de color de PDF/A y conversión con Ghostscript (convierte PDF). **M** cada `parse`. **D** tipo (`pdfa`). **E** define el formato del archivo de salida. *Por qué:* determina el archivo que produce el OCR. **Integración:** Configuración (entorno o BD -> `OcrConfig.output_type` -> ocrmypdf y Ghostscript). |
+| **5.** **`PAPERLESS_ARCHIVE_FILE_GENERATION` (defecto `auto`) y campo en BD**<br>`src/paperless/settings/__init__.py@943-947`; `src/paperless/config.py@77-80`; `src/documents/consumer.py@149`, `@524-529`; `src/documents/tasks.py@379-383`<br>Interfaz: Implícita. Cobertura: Parcial. | Define, por documento y vía `should_produce_archive`, si se genera el PDF de archivo; incluye la comprobación de PDF con texto. **M** por documento. **D** modo (`auto`). **E** decide si se genera el archivo. *Por qué:* decide si el OCR produce archivo. **Integración:** Configuración (entorno o BD -> `should_produce_archive`). |
+| **6.** **Ajustes de Tesseract: `OCR_IMAGE_DPI`, `OCR_CLEAN`, `OCR_DESKEW`, `OCR_ROTATE_PAGES`, `OCR_ROTATE_PAGES_THRESHOLD`, `OCR_PAGES`, `OCR_USER_ARGS`, `OCR_MAX_IMAGE_PIXELS`, `OCR_COLOR_CONVERSION_STRATEGY`**<br>`src/paperless/config.py@81-100` (dentro de `OcrConfig.__post_init__@39-110`); `src/paperless/parsers/tesseract.py:construct_ocrmypdf_parameters@265-383`<br>Interfaz: Implícita. Cobertura: Parcial. | Ajustes de entorno o BD, más `settings.THREADS_PER_WORKER`, que se traducen en argumentos de ocrmypdf: resolución, limpieza, enderezado, rotación, páginas, argumentos extra, límite de píxeles y color. **M** cada `parse`. **D** valores de resolución, limpieza, rotación, páginas, etc. **E** `OCR_USER_ARGS` con JSON inválido pasa a `{}` sin registro (`config.py@102-109`). *Por qué:* modifica el procesamiento de cada página. **Integración:** Configuración (-> `OcrConfig` -> argumentos ocrmypdf). |
+| **7.** **`PAPERLESS_REMOTE_OCR_ENGINE`, `_API_KEY`, `_ENDPOINT` (todos `None`)**<br>`src/paperless/settings/__init__.py@1197-1199`; `src/paperless/config.py@213-221`; `src/paperless/parsers/remote.py:RemoteEngineConfig@60-76`, `score@167-172`, `parse@262-269`<br>Interfaz: Implícita. Cobertura: Parcial. | Credenciales de Azure Document Intelligence; con ellas el parser remoto puntúa 20 y se usa, sin ellas se omite. **M** cada puntaje o `parse` remoto. **D** tres valores (`None`). **E** la clave está en texto plano en BD (`src/paperless/models.py@320`). *Por qué:* activa o desactiva el OCR remoto en tiempo de ejecución. **Integración:** Configuración (entorno o BD -> `RemoteEngineConfig.from_app_config` -> `score`). |
+| **8.** **`PAPERLESS_REMOTE_OCR_MODE` (defecto `always`)**<br>`src/paperless/settings/__init__.py@1200-1204`; `src/paperless/config.py:remote_ocr_by_default@226-235`; `src/documents/consumer.py@458-460`; `src/documents/tasks.py@365`; `src/documents/views.py@4252-4254`<br>Interfaz: Implícita. Cobertura: Parcial. | Define si el OCR remoto está activo por defecto; alimenta `allow_remote`. **M** consumo y Re-OCR. **D** modo (`always`). **E** con credenciales, todo documento soportado va a Azure; el valor se expone a la interfaz. *Por qué:* decide si los documentos pueden ir a Azure. **Integración:** Configuración (-> `remote_ocr_by_default` -> `allow_remote`). |
+| **9.** **`PAPERLESS_REMOTE_OCR_ALLOW_INTERNAL_ENDPOINTS` (defecto `true`, solo env)**<br>`src/paperless/settings/__init__.py@1205-1208`; `src/paperless/parsers/remote.py@441-446` (función contenedora no nombrada)<br>Interfaz: Implícita. Cobertura: Parcial. | Variable solo de entorno que controla la protección SSRF (engañar a un servidor para que llame a direcciones internas). **M** al parsear con OCR remoto y al guardar la configuración. **D** booleano (`true`). **E** controla si se aceptan direcciones internas. *Por qué:* limita a qué direcciones puede conectarse el OCR remoto. **Integración:** Configuración (entorno -> guarda SSRF). |
+| **10.** **Momento de lectura de la configuración**<br>`src/paperless/config.py:_get_config_instance@22-28`; `src/paperless/parsers/tesseract.py:__init__@112-117`; `src/documents/consumer.py@149`, `@458-460`; `src/documents/tasks.py@365`; `src/paperless/parsers/remote.py@167`, `@262`; `src/documents/views.py@4252-4254`<br>Interfaz: Implícita. Cobertura: Parcial. | Los settings se cargan una vez al importar el proceso; la BD se consulta en cada creación de `OcrConfig` o `RemoteOCRConfig` (por documento, ejecución de `consume_file`, tarea de Re-OCR, puntaje o parseo remoto y petición de la interfaz). **M** settings al importar; BD en cada instanciación. **D** regla de lectura. **E** la configuración puede cambiar a mitad de un documento; no se lee ningún ajuste de OCR al arrancar el worker. *Por qué:* regla que afecta a todas las filas anteriores. **Integración:** Configuración + ORM. |      
+
+**5. Modelo de datos**     
+
+| Punto de interacción | Detalle |
+|---|---|
+| **1.** **`_store` crea el `Document` con `title, content, mime_type, checksum, created, modified, page_count, original_filename`**<br>`src/documents/consumer.py:_store@839` (llamada `@659`), `Document.objects.create@884-893`<br>Interfaz: Implícita. Cobertura: Parcial. | Vía ORM (capa de Python que lee y escribe filas de BD), crea la fila con el texto OCR y los metadatos. **M** tras el OCR, antes de la señal `finished` (`run` -> `Document.objects.create`). **D** los ocho campos. **E** `content_length` se calcula solo. *Por qué:* efecto en BD que guarda el texto del OCR. **Integración:** ORM (escritura). |
+| **2.** **Bloque `FileLock` en `run()` fija `filename`, `archive_filename`, `archive_checksum` y llama a `save()`**<br>`src/documents/consumer.py:ConsumerPlugin.run@685-752` (`filename@698`, `archive_filename@734`, `archive_checksum@745-747`, `save@752`)<br>Interfaz: Implícita. Cobertura: Parcial. | Bajo un bloqueo de archivo (`FileLock`, un proceso escribe a la vez) guarda rutas y checksum del PDF de archivo. **M** tras escribir los archivos. **D** `filename`, `archive_filename`, `archive_checksum`. **E** persiste las rutas y dispara `post_save`. *Por qué:* registra en BD el archivo generado por el OCR. **Integración:** ORM + archivos. |
+| **3.** **Subida de versión: `_create_version_from_root` escribe `root_document, version_index, checksum, content, page_count, mime_type, original_filename, owner_id, created, title, added, modified`**<br>`src/documents/consumer.py:_create_version_from_root@249` (`create@272-285`, `owner_id@280`)<br>Interfaz: Implícita. Cobertura: Parcial. | Crea la fila de una nueva versión, enlazada al documento raíz y con su propietario; no escribe campos de archivo. **M** subida de nueva versión. **D** los doce campos (`owner_id` del documento raíz). **E** crea la fila de versión. *Por qué:* guarda en BD el texto OCR de la versión. **Integración:** ORM (escritura). |
+| **4.** **Re-OCR: `.update()` escribe `content` y, si hay archivo, `archive_checksum` y `archive_filename`; sin `save()`**<br>`src/documents/tasks.py:update_document_content_maybe_archive_file@404-408`, `@430-432`<br>Interfaz: Implícita. Cobertura: Sin cobertura. | Actualiza directo la fila solo con texto y, si hay archivo, su checksum y nombre. **M** fin del OCR de Re-OCR. **D** `content`, `archive_checksum`, `archive_filename` (`Document.objects.filter(...).update()`). **E** no toca `page_count`, `mime_type`, `checksum` ni `modified`; no emite señales. *Por qué:* efecto en BD sin llamada explícita a otros componentes. **Integración:** ORM (escritura). |
+| **5.** **Re-OCR escribe un `LogEntry` de auditoría con valores viejos y nuevos**<br>`src/documents/tasks.py@410-428`, `@434-444`; `src/documents/models.py:auditlog.register@1349-1354` (`exclude_fields@1353`)<br>Interfaz: Implícita. Cobertura: Parcial. | Registra en el historial de auditoría contenido, checksum y nombre del archivo antes y después. **M** tras `.update()`. **D** valores anterior y nuevo. **E** `content_length` y `modified` quedan fuera de la auditoría. *Por qué:* deja constancia en BD del cambio hecho por el OCR. **Integración:** ORM (escritura). |
+| **6.** **`content_length` es `GeneratedField(Length("content"), db_persist=True)`**<br>`src/documents/models.py:Document.content_length@199-206`<br>Interfaz: Implícita. Cobertura: Sin cobertura. | Columna que la BD calcula y guarda a partir de `content`. **M** cambio de `content`. **D** `Length("content")` persistido. **E** el flujo OCR no la escribe. *Por qué:* la BD reacciona al cambio del texto sin que nadie la invoque. **Integración:** ORM (campo generado). |
+| **7.** **`ApplicationConfiguration` leída por instanciación**<br>`src/paperless/config.py:_get_config_instance@22-28`; `src/paperless/models.py:ApplicationConfiguration@109-342`<br>Interfaz: Implícita. Cobertura: Parcial. | El OCR lee la fila única de configuración y nunca la escribe. **M** cada creación de `OcrConfig` o `RemoteOCRConfig`. **D** fila única. **E** una consulta por carga. *Por qué:* lectura en tiempo de ejecución que condiciona el OCR. **Integración:** ORM (lectura). |     
+
+**6. Sistema de archivos**   
+
+| Punto de interacción | Detalle |
+|---|---|
+| **1.** **Los directorios `mkdtemp` de entrada (vistas, bulk_edit, barcodes, mail) nunca se eliminan**<br>`src/documents/export/sinks.py@346`, `src/documents/search/_schema.py@298`, `src/documents/parsers.py@276`, `src/documents/file_handling.py:delete_empty_directories@36` (`rmdir@53`)<br>Interfaz: Implícita. Cobertura: Sin cobertura. | `mkdtemp` crea un directorio temporal único; los únicos `rmtree` o `rmdir` hallados en `documents/` no tocan los directorios de entrada y en `paperless_mail/` no hay ninguno. **M** cada entrada. **D** directorios `mkdtemp`. **E** solo se mueven o borran los archivos de dentro; los directorios quedan en disco. *Por qué:* deja residuos de la entrada al OCR. **Integración:** Sistema de archivos. |
+| **2.** **Subida web y de nueva versión dejan el archivo en `SCRATCH_DIR/<mkdtemp>/`**<br>`src/documents/views.py:PostDocumentView.post@3448` (`mkdtemp@3470-3476`); `update_version@2148` (`mkdtemp@2178-2184`)<br>Interfaz: Implícita. Cobertura: Parcial. | Guarda el archivo en una carpeta de trabajo temporal (`SCRATCH_DIR`) mientras espera el OCR. **M** archivo recibido. **D** archivo subido. **E** staging a la espera del OCR. *Por qué:* la vista y el OCR se comunican por un archivo en disco. **Integración:** Sistema de archivos (escritura). |
+| **3.** **Acciones masivas escriben PDFs resultado en nuevos `mkdtemp` bajo `SCRATCH_DIR`**<br>`src/documents/bulk_edit.py`: `rotate@452` (`mkdtemp@488`), `merge@522` (`@573`), `split@741` (`@767`), `delete_pages@820` (`@839`), `edit_pdf@873` (`@934`, `@973`), `remove_password@1012` (`@1057`)<br>Interfaz: Implícita. Cobertura: Parcial. | Guarda los PDF resultantes de rotar, fusionar, dividir, borrar páginas, editar y quitar contraseña antes del OCR. **M** fin de cada acción (7 sitios). **D** PDF resultante. **E** staging antes del OCR. *Por qué:* la acción masiva entrega el archivo al OCR por disco. **Integración:** Sistema de archivos (escritura). |
+| **4.** **División por código de barras: `mkdtemp` hijo y `TemporaryDirectory`, limpiado con `cleanup()`**<br>`src/documents/barcodes.py`: `TemporaryDirectory@128`, `mkdtemp@190` (prefijo `paperless-barcode-split-`), `cleanup@248` (función contenedora de `@190` no nombrada)<br>Interfaz: Implícita. Cobertura: Parcial. | Prepara las piezas de la división en directorios aparte. **M** división por códigos de barras. **D** piezas del documento. **E** el `TemporaryDirectory` (se borra solo) se limpia con `cleanup()`. *Por qué:* el plugin entrega las piezas al OCR por archivos en disco. **Integración:** Sistema de archivos. |
+| **5.** **Adjuntos de correo a `mkdtemp(prefix="paperless-mail-")`; `.eml` a `mkstemp(suffix=".eml")`**<br>`src/paperless_mail/mail.py:_process_attachments@995` (`mkdtemp@1060`); `_process_eml@1128` (`mkstemp@1136`)<br>Interfaz: Implícita. Cobertura: Parcial. | Guarda adjuntos en un directorio temporal y el `.eml` en un archivo temporal único (`mkstemp`) antes del pipeline. **M** mensaje con adjuntos o `.eml`. **D** adjuntos o `.eml`. **E** staging antes del OCR. *Por qué:* el correo entrega el archivo al OCR por disco. **Integración:** Sistema de archivos (escritura). |
+| **6.** **Cada parser crea su `mkdtemp` en `__init__` y lo borra con `shutil.rmtree` en `__exit__`**<br>`src/paperless/parsers/tesseract.py:RasterisedDocumentParser@66` (`mkdtemp@115`, `rmtree@133`); `text.py@141`, `@155`; `tika.py@171`, `@203`; `remote.py@212`, `@228`; `mail.py@176`, `@193` (todos en `src/paperless/parsers/`)<br>Interfaz: Implícita. Cobertura: Parcial. | Cada parser (tesseract, texto, tika, remoto y correo) crea su directorio temporal al construirse y lo borra con `rmtree` (borra un árbol de directorios). **M** ciclo de vida del parser. **D** directorio temporal por parser. **E** se borra al salir; no cubre un worker caído. *Por qué:* temporales que genera el parser durante el OCR. **Integración:** Sistema de archivos. |
+| **7.** **Consumo: copia de trabajo en `TemporaryDirectory` bajo `SCRATCH_DIR`; archivos finales bajo `FileLock(MEDIA_LOCK)`**<br>`src/documents/consumer.py:ConsumerPlugin.run@401` (`TemporaryDirectory@410`, `FileLock@685`, escritura `@705-743`, `generate_unique_filename@686`, borrados `@765-782`)<br>Interfaz: Implícita. Cobertura: Parcial. | Trabaja sobre una copia, escribe original, miniatura y archivo bajo bloqueo con nombres únicos y, tras el éxito, borra originales y copia de trabajo. **M** consumo normal. **D** copia de trabajo; original, miniatura y archivo. **E** borra originales y copia al terminar. *Por qué:* deja los resultados del OCR en su ubicación final. **Integración:** Sistema de archivos. |
+| **8.** **`consume_file` abre un `TemporaryDirectory(dir=SCRATCH_DIR)` y lo pasa a los plugins**<br>`src/documents/tasks.py:consume_file@181` (`TemporaryDirectory@220`)<br>Interfaz: Implícita. Cobertura: Sin cobertura. | Directorio de trabajo compartido por los plugins durante una ejecución. **M** inicio de la tarea. **D** directorio compartido. **E** limpieza automática. *Por qué:* los plugins comparten archivos de trabajo en disco. **Integración:** Sistema de archivos. |
+| **9.** **Re-OCR: commit en BD primero, después mueve archivo y miniatura bajo `FileLock`**<br>`src/documents/tasks.py:update_document_content_maybe_archive_file@344` (`transaction@394`, `FileLock@446`, mover archivo `@449`, miniatura `@450`)<br>Interfaz: Implícita. Cobertura: Parcial. | Confirma la actualización en BD y luego mueve archivo y miniatura bajo bloqueo. **M** fin del OCR de Re-OCR. **D** confirmación en BD, luego archivo y miniatura. **E** si falla entre ambos pasos, `archive_filename` apunta a un archivo no movido y la tarea figura SUCCESS. *Por qué:* publica el resultado del OCR en BD y disco. **Integración:** ORM + sistema de archivos. |     
+
+**7. Dependencias externas**     
+
+| Punto de interacción | Detalle |
+|---|---|
+| **1.** **Librería OCRmyPDF (lanza Tesseract, Ghostscript, unpaper y qpdf)**<br>`src/paperless/parsers/tesseract.py:RasterisedDocumentParser.parse@493-659` (`import ocrmypdf@503`, `ocrmypdf.ocr@602`, reintento `@639`)<br>Interfaz: Directa. Cobertura: Parcial. | Librería de Python que ejecuta el OCR local y lanza esos programas. **M** `parse` local. **D** argumentos de ocrmypdf -> texto y PDF. **E** sin timeout por llamada; solo rige el límite global de Celery. **Integración:** Llamada interna + subproceso. |
+| **2.** **Conversión PDF/A con Ghostscript sin OCR, vía API privada de ocrmypdf**<br>`src/paperless/parsers/tesseract.py:_convert_pdf_to_pdfa@436` (`@446`, `@447`, `generate_pdfa_ps@459`, `generate_pdfa@469`)<br>Interfaz: Directa. Cobertura: Parcial. | Convierte a PDF/A sin OCR con módulos internos de ocrmypdf (`_exec.ghostscript` y `pdfa`), sin subproceso propio. **M** modo OFF. **D** PDF -> PDF/A. **E** ata el servicio a una versión concreta de ocrmypdf. **Integración:** Llamada interna. |
+| **3.** **OCR remoto: Azure Document Intelligence por HTTPS**<br>`src/paperless/parsers/remote.py@441-495` (función contenedora no nombrada; `AzureKeyCredential@469`, `file.open` y `f.read@483-484`, `begin_analyze_document@485`)<br>Interfaz: Directa. Cobertura: Parcial. | Envía el archivo completo, leído en memoria, a Azure y se autentica solo con clave (`AzureKeyCredential`). **M** `parse` remoto. **D** archivo completo en memoria -> texto. **E** inactivo por defecto; la clave se guarda en texto plano en BD. **Integración:** HTTP saliente (HTTPS). |
+| **4.** **Índice de texto completo Tantivy (binding nativo), actualizado por Re-OCR**<br>`src/documents/search/_backend.py:import tantivy@21`; `src/documents/tasks.py:update_document_content_maybe_archive_file@344` (`add_or_update@458`)<br>Interfaz: Directa. Cobertura: Parcial. | Motor de búsqueda incrustado en el proceso; Re-OCR lo actualiza con `add_or_update`. **M** fin de Re-OCR. **D** documento -> índice. **E** el índice se actualiza en el mismo proceso. **Integración:** Llamada interna (binding nativo). |
+| **5.** **Actualización del índice LLM tras Re-OCR**<br>`src/documents/tasks.py@460-462` (`AIConfig@460`, `llm_index_add_or_update_document@462`); `src/paperless_ai/indexing.py:llm_index_add_or_update_document@512`, `update_llm_index@416`<br>Interfaz: Directa. Cobertura: Parcial. | Actualiza el índice LLM con el proveedor de IA configurado. **M** fin de Re-OCR con LLM habilitado. **D** documento -> índice. **E** los errores de timeout se capturan en la misma tarea. **Integración:** Llamada interna (+ red si el proveedor es externo). |
+| **6.** **`pdftotext` (poppler) para extraer texto de PDFs**<br>`src/paperless/parsers/utils.py:extract_pdf_text@68` (`run_subprocess@92`), `pdf_born_digital_text@169` (llama a `@192`); invocadores `src/paperless/parsers/tesseract.py@263` y `remote.py@277`<br>Interfaz: Directa. Cobertura: Parcial. | Extrae el texto de un PDF con `-layout` en un directorio temporal; lo usan el parser de Tesseract, el remoto y la comprobación de texto nativo. **M** después del OCR y en la comprobación de texto nativo. **D** PDF -> texto. **E** devuelve `None` si falla o no es PDF. **Integración:** Subproceso. |    
+
+**8. Consumidores downstream**    
+
+| Punto de interacción | Detalle |
+|---|---|
+| **1.** **Tres señales Django definen el fan-out posterior al OCR**<br>`src/documents/signals/__init__.py@3-5`<br>Interfaz: Implícita. Cobertura: Sin cobertura. | Declara las señales (avisos de Django que ejecutan las funciones conectadas) `document_consumption_started`, `document_consumption_finished` y `document_updated`. **M** arranque de la aplicación (`ready`). **D** tres señales. **E** la definición no ejecuta nada. *Por qué:* comunican el resultado del OCR sin llamada explícita. **Integración:** Señal de Django. |
+| **2.** **Emisores de señales**<br>`src/documents/consumer.py:ConsumerPlugin.run@489`, `@673-681`, `@755-759`; `src/documents/tasks.py:bulk_update_documents@325`; `src/documents/views.py:update@1325` (envío `@1327`), `@2307`, `@2382` (funciones contenedoras de estos dos últimos no leídas)<br>Interfaz: Implícita. Cobertura: Sin cobertura. | `run` emite `started` antes del OCR y `finished` dentro de `transaction.atomic()`, antes de copiar los archivos (si la copia falla, se revierte); `updated` solo para nuevas versiones (apunta al documento raíz, `skip_ai_index=True`); `bulk_update_documents` y las vistas también emiten. **M** consumo, cambios masivos y acciones en vistas. **D** `finished`: `document`, `logging_group`, `classifier`, `original_file`; `updated`: `document` y `skip_ai_index`. **E** Re-OCR no emite ninguna. *Por qué:* origen de las señales que activan a los consumidores del texto OCR. **Integración:** Señal de Django. |
+| **3.** **`document_consumption_finished` -> etiqueta de bandeja y cuatro matchers**<br>`src/documents/apps.py:ready@24-28`; `src/documents/signals/handlers.py:add_inbox_tags@82`, `set_correspondent@95`, `set_document_type@156`, `set_tags@217`, `set_storage_path@282`<br>Interfaz: Implícita. Cobertura: Parcial. | Agregan la etiqueta de bandeja y ejecutan cuatro matchers (reglas de coincidencia) que asignan corresponsal, tipo, etiquetas y ruta de almacenamiento a partir del texto OCR. **M** tras crear el documento. **D** `Document` con `content`. **E** no corren tras Re-OCR. *Por qué:* reaccionan por señal al texto OCR guardado. **Integración:** Señal de Django (síncrona). |
+| **4.** **El matching lee el texto OCR**<br>`src/documents/matching.py:match_correspondents@47`, `match_document_types@77`, `match_tags@106`, `match_storage_paths@135`, `matches@165` (`get_effective_content@168`)<br>Interfaz: Implícita. Cobertura: Parcial. | El clasificador predice corresponsal, tipo, etiquetas y ruta a partir de `document.suggestion_content`, el texto OCR efectivo. **M** dentro de `finished` (matchers -> clasificador). **D** `suggestion_content` -> predicciones. **E** ninguno propio. *Por qué:* lee el texto OCR de la BD. **Integración:** Llamada interna. |
+| **5.** **`document_consumption_finished` -> índice Tantivy**<br>`src/documents/apps.py:ready@29` (otra vez en `@31`); `src/documents/signals/handlers.py:add_to_index@795`; `src/documents/search/_backend.py:TantivyBackend.add_or_update@678`<br>Interfaz: Implícita. Cobertura: Parcial. | Agrega o actualiza el documento en el índice leyendo `Document.content`. **M** mismo momento de `finished`. **D** `Document.content` -> entrada de índice. **E** el documento queda buscable; `apps.py` conecta `add_to_index` dos veces y Django ignora el duplicado (comportamiento del framework, no leído en las fuentes); Re-OCR actualiza el índice a mano. *Por qué:* reacciona por señal al texto OCR y lo indexa. **Integración:** Señal + llamada interna (`add_to_index` -> `TantivyBackend.add_or_update`). |
+| **6.** **`document_consumption_finished` -> workflows (documento añadido)**<br>`src/documents/apps.py:ready@30`; `src/documents/signals/handlers.py:run_workflows_added@806` -> `run_workflows@857` (llamada `@813`)<br>Interfaz: Implícita. Cobertura: Parcial. | Inicia los workflows de documento añadido, que leen `Document.content`. **M** mismo momento de `finished`. **D** documento y su contenido. **E** ejecuta las acciones de los workflows; no corre tras Re-OCR. *Por qué:* reacciona por señal al resultado del consumo. **Integración:** Señal de Django. |
+| **7.** **`document_consumption_finished` -> índice LLM (por tarea)**<br>`src/documents/apps.py:ready@32`; `src/documents/signals/handlers.py:add_or_update_document_in_llm_index@1420`; tarea `update_document_in_llm_index` en `src/documents/tasks.py` (línea no indicada); `src/paperless_ai/indexing.py:llm_index_add_or_update_document@512` (`document.content@691`)<br>Interfaz: Implícita. Cobertura: Parcial. | Si `llm_index_enabled` está activo y no llega `skip_ai_index`, encola con `apply_async` la tarea `update_document_in_llm_index`; el worker actualiza el índice LLM (búsqueda por IA) leyendo `Document.content`. **M** mismo momento de `finished`; el receptor también está conectado a `document_updated`. **D** `document`. **E** en el consumo no se encola dos veces (`updated` va con `skip_ai_index=True`); Re-OCR actualiza el índice por su cuenta; la documentación habla de actualización por horario (`administration.md:556`) y el código además actualiza por documento. *Por qué:* reacciona por señal al texto OCR. **Integración:** Señal + Celery (+ red si el proveedor es externo). |
+| **8.** **Handler conectado en tiempo de ejecución para `document_consumption_finished` (quitar contraseña)**<br>`src/documents/workflows/actions.py@308` (`document_consumption_finished.connect(handler, weak=False)`), dentro de la función de la acción que quita contraseñas (función contenedora no nombrada)<br>Interfaz: Implícita. Cobertura: Parcial. | Handler de un solo uso, conectado cuando un workflow con acción "quitar contraseña" corre sobre un documento en consumo; al terminar llama a `execute_password_removal_action` y se desconecta. **M** consumo de un documento con ese workflow. **D** `document` y `original_file` de la señal. **E** quita la contraseña del documento ya consumido (`bulk_edit.remove_password` con `update_document=True`); no es receptor fijo de `apps.py`. *Por qué:* se conecta a la señal de fin sin aparecer en `apps.py`. Cobertura Parcial (`usage.md:643` dice que la eliminación se difiere hasta después del consumo inicial). **Integración:** Señal de Django. |
+| **9.** **Receptores de `document_updated`**<br>`src/documents/apps.py:ready@33-35`; `src/documents/signals/handlers.py:run_workflows_updated@822`, `send_websocket_document_updated@835`<br>Interfaz: Implícita. Cobertura: Parcial. | Ejecutan workflows de actualización, envían refresco por websocket (canal en tiempo real con el navegador) y encolan el índice LLM (salvo `skip_ai_index`). **M** consumo de nueva versión (documento raíz), vistas y `bulk_update_documents`. **D** documento. **E** no se dispara en Re-OCR. *Por qué:* reaccionan por señal a un cambio del documento. **Integración:** Señal de Django. |
+| **10.** **`post_save` sobre `Document`**<br>`src/documents/signals/handlers.py:update_filename_and_move_files@435` (decoradores `@432-434`), `update_llm_suggestions_cache@742` (decorador `@741`)<br>Interfaz: Implícita. Cobertura: Sin cobertura. | Se dispara al guardar con `save()`, no con `.update()`; mueve y renombra archivos y refresca la caché de sugerencias LLM. **M** cada `save()`. **D** documento. **E** Re-OCR la evita al usar `.update()`. *Por qué:* reacciona por señal al guardado. **Integración:** Señal de Django. |
+| **11.** **Carga y entrenamiento del clasificador**<br>`src/documents/classifier.py:load_classifier@156`, `DocumentClassifier@198`; `src/documents/consumer.py@586`; `src/documents/views.py@1563`; `src/documents/management/commands/document_retagger.py@258`; `src/documents/tasks.py:train_classifier@146`<br>Interfaz: Implícita. Cobertura: Parcial. | `load_classifier` carga el clasificador desde disco; `train_classifier` lo entrena con el texto OCR; también lo invocan una vista y `document_retagger`. **M** inicio del consumo; entrenamiento programado o por comando. **D** modelo en disco; entrena con `content`. **E** sugerencias y matchers dependen del modelo. *Por qué:* el clasificador depende del texto OCR guardado. **Integración:** Llamada interna + Celery. |
+| **12.** **Los workflows leen el texto OCR en un solo lugar**<br>`src/documents/workflows/ai.py@141` (`document.content.strip()`)<br>Interfaz: Implícita. Cobertura: Parcial. | Los workflows con IA leen `document.content`, así que dependen del contenido escrito por el OCR. **M** workflow con acción de IA. **D** texto OCR. **E** depende de que el OCR haya escrito `content`. *Por qué:* lectura en BD del texto OCR. **Integración:** Llamada interna + ORM (lectura). |
+| **13.** **Lectores LLM/IA de `content`**<br>`src/paperless_ai/embedding.py@136`; `src/paperless_ai/ai_classifier.py@116` (`content[:4000]`), `@238` (`similar.content[:1000]`); `src/paperless_ai/indexing.py@691`<br>Interfaz: Implícita. Cobertura: No evaluado. | Los componentes de IA leen el texto OCR para embeddings, sugerencias de clasificación e indexación LLM. **M** generar embeddings, sugerencias o índice. **D** `content[:4000]` y `similar.content[:1000]`. **E** el texto puede salir a un proveedor externo. *Por qué:* leen el texto OCR de la BD. **Integración:** Llamada interna (+ HTTP saliente posible). |
+| **14.** **Vistas API sobre los artefactos OCR**<br>`src/documents/views.py:suggestions@1545`, `preview@1789`, `thumb@1818`, `download@1836`, `file_response@1430`, `original_requested@1370`<br>Interfaz: Implícita. Cobertura: No evaluado. | Entregan por HTTP los artefactos del OCR; `preview` y `download` (por `file_response`) sirven el PDF de archivo si existe y no se pidió `?original=true`, si no el original (`download` como adjunto y con `follow_formatting` opcional, `preview` en línea); `thumb` sirve la miniatura WebP. **M** petición HTTP del cliente. **D** sugerencias, imagen o archivo. **E** lectura; resuelven antes el documento efectivo de la cadena de versiones y devuelven 403 sin permiso. *Por qué:* leen los archivos y textos que dejó el OCR. **Integración:** HTTP entrante. |
+| **15.** **Invalidación de caché**<br>`src/documents/caching.py:clear_document_caches@315`; `src/documents/tasks.py@324`, `@464`, `@751`; `src/documents/signals/handlers.py@612`<br>Interfaz: Implícita. Cobertura: No evaluado. | Invalida las cachés del documento; la llaman la actualización masiva, Re-OCR, una tarea de indexación y un handler de señal. **M** tras cambios de contenido. **D** claves de caché del documento. **E** si también limpia la caché de sugerencias LLM no se verificó. *Por qué:* sigue a un cambio del texto OCR. **Integración:** Llamada interna. |     
+
+**9. Notificaciones y estado**    
+
+| Punto de interacción | Detalle |
+|---|---|
+| **1.** **`ProgressManager.send_progress` y `BaseStatusManager.send` (`group_send("status_updates")`)**<br>`src/documents/plugins/helpers.py:ProgressManager@119`, `send_progress@125`, `BaseStatusManager@75`, `send@107` (`group_send@116`); `ProgressUpdateData@30`, `StatusUpdatePayload@43`<br>Interfaz: Implícita. Cobertura: Sin cobertura. | `send_progress` arma un mensaje `status_update` y `send` lo transmite con `group_send` (envío a todos los clientes del canal `status_updates`) para que los usuarios vean el avance. **M** cada hito o fallo del consumo. **D** archivo, `task_id`, progreso, estado, mensaje, `document_id`, `owner_id`, `users_can_view`, `groups_can_view`. **E** difusión a los clientes conectados. *Por qué:* comunica el estado del OCR por websocket sin que el OCR llame a la interfaz. **Integración:** Mensajería (Channels sobre Redis). |
+| **2.** **Hitos de progreso del consumo: 0, 20, 70, 90, 95, 100**<br>`src/documents/consumer.py:ConsumerPlugin.run` envíos `@516`, `@537`, `@551`, `@588`, `@797`; `ConsumerPreflightPlugin@978` (`run@1065`, envío `@1066-1070`); `ConsumerStatusShortMessage@103-121`; `src/documents/plugins/helpers.py:ProgressStatusOptions@15`<br>Interfaz: Implícita. Cobertura: Sin cobertura. | Informa el avance: 0 inicio, 20 análisis, 70 miniatura, 90 fecha, 95 guardado y 100 fin con el id del documento. **M** etapas del consumo (`run` -> `ProgressManager`). **D** porcentajes indicados. **E** no se envía nada entre 20 % y 70 %. *Por qué:* comunica el avance sin llamada del OCR. **Integración:** Mensajería. |
+| **3.** **`StatusConsumer` (websocket)**<br>`src/paperless/consumers.py:StatusConsumer@23` (`HEARTBEAT_INTERVAL@19`, `_can_view@30-41`, `connect@43`, `status_update@70`, `documents_deleted@76-80`, `document_updated@82-86`); `src/paperless/urls.py@427` (`ws/status/`)<br>Interfaz: Implícita. Cobertura: Sin cobertura. | Une al navegador al canal `status_updates`, cierra conexiones sin autenticar, reenvía `status_update` y `document_updated` solo si `_can_view` lo permite y mantiene la conexión con un latido cada 30 s. **M** conexión y cada mensaje del grupo. **D** `status_update` y `document_updated` filtrados; `documents_deleted` sin filtro (no pasa por `_can_view`). **E** cierra conexiones sin autenticar. *Por qué:* entrega el estado del OCR al navegador sin llamada del OCR. **Integración:** WebSocket. |
+| **4.** **Un consumo fallido envía dos mensajes FAILED**<br>`src/documents/consumer.py:_send_progress@206` (permisos `@220-224`), `_fail@227` (envío `@234`, `raise ConsumerError@236`); `src/documents/tasks.py:consume_file@263-271` (envío `@265`, `raise@271`); `src/paperless/consumers.py:_can_view@30-41`<br>Interfaz: Implícita. Cobertura: Parcial. | Un primer FAILED con permisos desde `_fail` y un segundo, sin permisos, desde el bucle de plugins de `consume_file`, que relanza la excepción. **M** fallo del consumo. **D** dos mensajes FAILED; el segundo sin permisos. **E** `_fail` lanza `ConsumerError`; sin propietario ni listas, `_can_view` deja pasar solo a superusuarios. *Por qué:* comunica el fallo del OCR por mensajes. **Integración:** Mensajería. |
+| **5.** **PDF cifrado o firmado no es error**<br>`src/paperless/parsers/tesseract.py:RasterisedDocumentParser.parse@611-617` (`except (DigitalSignatureError, EncryptedPdfError)@611`, aviso `@612-615`, texto conservado `@616-617`)<br>Interfaz: Implícita. Cobertura: Parcial. | Ante un PDF cifrado o firmado solo se registra un aviso y se conserva el texto original; no hay `ParseError` ni FAILED. **M** durante `parse`. **D** `DigitalSignatureError` o `EncryptedPdfError`. **E** queda solo en un log. *Por qué:* define qué resultado del OCR llega a los usuarios y cuál queda en un log. **Integración:** Llamada interna. |
+| **6.** **Textos de fallo para el usuario vía `_fail`**<br>`src/documents/consumer.py:ConsumerStatusShortMessage@103-121`, `pre_check_file_exists@989` (`FILE_NOT_FOUND@998-1001`), `pre_check_duplicate@1003` (envío `@1047`), `run_pre_consume_script@290` (`PRE_CONSUME_SCRIPT_NOT_FOUND@300`, `PRE_CONSUME_SCRIPT_ERROR@326`), `run_post_consume_script@332` (`POST_CONSUME_SCRIPT_ERROR@395`), `UNSUPPORTED_TYPE@473`<br>Interfaz: Implícita. Cobertura: Parcial. | `_fail` envía mensajes legibles (archivo no encontrado, tipo no soportado, errores de scripts, duplicados y de número de serie ASN). **M** fallo concreto (`_fail` y `pre_check_*` -> progreso). **D** enumeración de mensajes de fallo. **E** el usuario ve la causa; la guarda de duplicados envía FAILED por sí misma. *Por qué:* comunica la causa del fallo al usuario. **Integración:** Mensajería. |
+| **7.** **`send_websocket_document_updated`**<br>`src/documents/signals/handlers.py:send_websocket_document_updated@835` (`refresh_from_db@841`, `from_document@845`, envío `@848`, campos `@849-853`); `src/documents/plugins/helpers.py:DocumentsStatusManager@153`, `send_document_updated@163`; `src/documents/apps.py@34`; `src/documents/tasks.py@644`<br>Interfaz: Implícita. Cobertura: Sin cobertura. | Receptor de `document_updated` que refresca el documento y envía por websocket sus datos. **M** emisión de `document_updated` (en el consumo, solo nuevas versiones). **D** `document_id`, `modified`, `owner_id`, `users_can_view`, `groups_can_view`. **E** `refresh_from_db`; los workflows programados lo llaman directo porque no disparan la señal. *Por qué:* avisa a la interfaz por señal y websocket. **Integración:** Señal + mensajería (-> `DocumentsStatusManager`). |
+| **8.** **Re-OCR no notifica nada**<br>`src/documents/tasks.py:update_document_content_maybe_archive_file@344-469`<br>Interfaz: Implícita. Cobertura: Sin cobertura. | La tarea no usa `ProgressManager`, ni envía `document_updated`, ni llama a websocket. **M** fin de Re-OCR. **D** sin mensaje. **E** la interfaz solo se entera por `PaperlessTask`. *Por qué:* describe la ausencia de aviso tras Re-OCR. **Integración:** Ninguna. |
+| **9.** **`PaperlessTask` expuesta en solo lectura por la API (serializadores V9 o V10)**<br>`src/documents/views.py:TasksViewSet@4436` (`get_serializer_class@4486-4490`); `src/documents/serialisers.py:TaskSerializerV10@2617`, `TaskSerializerV9@2662`, `TaskSummarySerializer@2782`<br>Interfaz: Implícita. Cobertura: Parcial. | Expone las tareas para que los operadores vean su resultado; el serializador depende de la versión de la API (V9 si es menor que 10, V10 en otro caso). **M** petición HTTP (cliente -> `TasksViewSet`). **D** `PaperlessTask` serializada. **E** solo lectura. *Por qué:* comunica el estado de las tareas OCR por la API. **Integración:** HTTP entrante. |
+| **10.** **La API expone el texto OCR**<br>`src/documents/serialisers.py:DocumentSerializer@1040`, `to_representation@1143-1154` (llamada `@1152`, truncado `@1154`)<br>Interfaz: Implícita. Cobertura: Parcial. | Pone en `content` el resultado de `get_effective_content()` y lo trunca a 550 caracteres cuando `truncate_content` está activo. **M** petición de documento (cliente -> `DocumentSerializer`). **D** `content` (texto OCR efectivo). **E** lectura. *Por qué:* entrega el texto OCR guardado sin llamada del OCR. **Integración:** HTTP entrante. |
+| **11.** **Servicio websocket del frontend**<br>`src-ui/src/app/services/websocket-status.service.ts:WebsocketStatusType@10-15`, `canViewMessage@219` (`@224`, `@241`, `@286`)<br>Interfaz: Implícita. Cobertura: Sin cobertura. | Recibe en el navegador `status_update`, `documents_deleted`, `document_updated` y `heartbeat`. **M** llegada de mensajes. **D** los cuatro tipos de mensaje. **E** `canViewMessage` replica `_can_view` pero devuelve verdadero si `owner_id` está vacío (más laxo que el servidor). *Por qué:* recibe en el navegador los mensajes de estado del OCR. **Integración:** WebSocket. |     
+
+**10. Manejo de errores**      
+
+| Punto de interacción | Detalle |
+|---|---|
+| **1.** **`ParseError`: fallo irrecuperable de OCR**<br>`src/documents/parsers.py:ParseError@201`; `src/paperless/parsers/tesseract.py@647`, `@650`; `src/documents/consumer.py:ConsumerPlugin.run@565`<br>Interfaz: Directa. Cobertura: Parcial. | Los parsers lo lanzan ante un fallo irrecuperable; `run` lo captura (igual que cualquier otra `Exception`) y llama a `_fail(...)`. **M** fallo en `parse`. **D** `ParseError`. **E** `_fail` envía FAILED por websocket y lanza `ConsumerError`; sin reintento. **Integración:** Excepción. |
+| **2.** **`ConsumerError` y `ConsumeFileDuplicateError`**<br>`src/documents/consumer.py:ConsumerError@90`, `ConsumeFileDuplicateError@94`, `_fail@227` (`raise@236`); `src/documents/tasks.py:consume_file@256`, `@263`, `@271`<br>Interfaz: Directa. Cobertura: Sin cobertura. | `_fail` lanza `ConsumerError`; el bucle de `consume_file` captura primero `ConsumeFileDuplicateError` y luego cualquier `Exception`, que relanza. **M** fallo del consumo (`_fail` -> bucle de `consume_file`). **D** `ConsumerError` y `ConsumeFileDuplicateError` (subclase). **E** un duplicado devuelve `ConsumeFileDuplicateResult`; otro error se relanza y la tarea falla una sola vez. **Integración:** Excepción. |
+
+
+#### Flujos técnicos considerados
+
+**Llamadas HTTP**  
+
+*Entrantes (cliente → monolito)*
+
+- Subida web y de nueva versión, y reprocesado: vistas de Django que reciben la petición y encolan `consume_file` o la tarea de Re-OCR.
+- Lectura de resultados: `suggestions`, `preview`, `thumb`, `download`, las vistas de búsqueda, `TasksViewSet` (solo lectura) y `DocumentSerializer`, que expone el texto OCR en `content`, truncado a 550 caracteres cuando `truncate_content` está activo.
+
+*Salientes (monolito → servicios externos)*
+
+- Azure Document Intelligence por HTTPS: recibe el archivo completo, con autenticación solo por clave. Está inactivo por defecto y lo protege la guarda SSRF.
+- Tika y Gotenberg por HTTP: usan `CELERY_TASK_TIME_LIMIT` como timeout; el `TikaClient` del parser de correo no tiene timeout.
+- Proveedor de IA y webhooks de workflows: los webhooks no envían el texto OCR, pero pueden enviar el archivo original si la acción tiene `include_document`.
+
+**Tareas asíncronas (Celery)**
+
+- **Encolado:** `apply_async`, firmas `.s` dentro de chord o grupo, tarea programada de correo y comando `document_consumer`.
+- **Tareas del flujo OCR:** `consume_file`, Re-OCR, `index_document`, `remove_document_from_index`, `train_classifier`, `bulk_update_documents` y `update_document_in_llm_index`. `apply_ai_suggestions` y `send_webhook` quedan fuera del OCR, pero tienen reintentos propios.
+- **Seguimiento:** los eventos del ciclo de vida de Celery crean y actualizan `PaperlessTask`, y `worker_process_init` registra los parsers integrados.
+- **Reintentos y plazos:** `consume_file` y Re-OCR no se reintentan; el único plazo es un límite duro de 1800 s; la concurrencia por defecto es 1; el chord de correo registra fallos con un errback.
+
+*Señales de Django*
+
+- **Definidas:** `document_consumption_started` (sin receptor), `document_consumption_finished` y `document_updated`.
+- **Emisores:** `ConsumerPlugin.run` emite `started` y `finished`; `updated` solo para nuevas versiones (apunta al documento raíz, con `skip_ai_index=True`). `bulk_update_documents` y las vistas también emiten. `finished` se emite dentro de `transaction.atomic()`, antes de copiar los archivos.
+- **`document_consumption_finished`:** receptores fijos (etiqueta de bandeja, cuatro matchers, índice Tantivy, workflows de documento añadido e índice LLM) y uno condicional (handler de un solo uso de la acción de quitar contraseña). `add_to_index` se conecta dos veces, pero Django ignora el duplicado.
+- **`document_updated`:** workflows de actualización, refresco por websocket e índice LLM.
+- **`post_save` sobre `Document`:** mueve archivos y refresca la caché de sugerencias LLM; solo se dispara con `save()`.
+- **Re-OCR no emite ninguna señal**, porque usa `.update()`.
+
+*Llamadas internas a funciones o métodos*
+
+- **Orquestación:** `consume_file` recorre la cadena de plugins y llama a `ConsumerPlugin.run`. El orden dentro de `run` es: detección MIME, recuperación con qpdf, `get_parser_for_file`, `configure`, `should_produce_archive`, `parse`, accesores, `_store`, señal `finished`, bloqueo y escritura de archivos, `document.save()` y script post-consumo.
+- **Contrato del parser:** `parse` no devuelve nada; el resultado se lee con `get_text`, `get_date`, `get_archive_path`, `get_thumbnail` y `get_page_count`.
+- **Plugin de fecha:** se usa cuando `get_date` devuelve `None`, lo que ocurre siempre con Tesseract y con el parser remoto.
+- **Configuración:** `OcrConfig` y `RemoteOCRConfig` consultan la base de datos en cada instanciación.
+- **Otras llamadas:** matchers hacia el clasificador e invalidación de caché con `clear_document_caches`.
+- **Subprocesos (fuera de la lista pedida, pero presentes):** `ocrmypdf` lanza Tesseract, Ghostscript, unpaper y qpdf; además qpdf directo, scripts pre y post consumo, `pdftotext`, `tesseract --list-langs` e ImageMagick.
+
+*Acceso al sistema de archivos*
+
+- **Entrada y staging bajo `SCRATCH_DIR` con `mkdtemp`:** subidas web y de versión, acciones masivas, códigos de barras y correo. Estos directorios nunca se eliminan y el verificador de integridad no escanea `SCRATCH_DIR`.
+- **Carpeta de consumo:** vigilada por `document_consumer`.
+- **Temporales de ejecución:** `TemporaryDirectory` en `consume_file` y en el consumo; cada parser crea su `mkdtemp` y lo borra con `rmtree` en `__exit__`.
+- **Colocación final:** original, miniatura y archivo bajo `FileLock(MEDIA_LOCK)` con nombres únicos. Re-OCR confirma primero en la base de datos y después mueve archivo y miniatura.
+- **Salidas del OCR:** PDF de archivo (`get_archive_path`) y miniatura WebP (`get_thumbnail`).
+
+
+*Consultas ORM*
+
+- **Escrituras del consumo:** `Document.objects.create` en `_store`; `apply_overrides` con `save()`; bloque con `FileLock` y `save()`; `_create_version_from_root` para versiones.
+- **Re-OCR:** `.update()` solo sobre `content`, `archive_checksum` y `archive_filename`, más un `LogEntry` de auditoría.
+- **Restricciones:** `content_length` generado por la base de datos; `checksum` sin restricción única; `filename`, `archive_filename` y `archive_serial_number` únicos.
+- **Estado y errores:** filas `PaperlessTask` y `ProcessedMail` (en el errback de correo).
+- **Lecturas:** `ApplicationConfiguration` en cada instanciación y `Document.content` leído por matchers, índices, workflows e IA.
+
+*Mensajería y colas*
+
+- **Redis:** broker y backend de resultados de Celery, y también servidor de Channels. Los resultados expiran a la hora.
+- **Channels y websocket:** `ProgressManager.send_progress` transmite con `group_send("status_updates")`; `StatusConsumer` atiende `ws/status/` con latido cada 30 s; los mensajes son `status_update`, `documents_deleted`, `document_updated` y `heartbeat`. Un consumo fallido envía dos mensajes FAILED y Re-OCR no notifica nada.
+- Las fuentes solo registran Redis como mecanismo de mensajería.
+
+*Observaciones transversales*
+
+- Todos los puntos de entrada convergen en `consume_file`, salvo Re-OCR, que es el único flujo que combina `.update()`, movimiento de archivos e índices manuales sin emitir señales.
+- El texto OCR puede salir del monolito por OCR remoto (Azure) y por la IA. Los webhooks no lo envían, pero sí pueden enviar el archivo original si la acción tiene `include_document`.
+- Redis es la dependencia común de Celery y de Channels.
+
+
+#### Flujos de datos extremo a extremo
+
+**Recorrido general:** carga → `consume_file` (Celery, con Redis como broker) → `ConsumerPlugin.run` → parser (OCR) → `_store` (ORM) → señales → índices → API y websocket.
+
+**Datos que viajan:** archivo original, texto OCR (`content`), PDF de archivo, miniatura WebP, número de páginas, metadatos y mensajes de estado.
+
+**Visión general por etapa**
+
+| Etapa | Dato que viaja | Estructura | Dónde queda o quién lo consume |
+|---|---|---|---|
+| Carga | Archivo y metadatos | `ConsumableDocument` (fuente, ruta del original, `root_document_id`, `mailrule_id`, MIME) y `DocumentMetadataOverrides` (incluye `remote_ocr`) | `SCRATCH_DIR` (`mkdtemp`) o carpeta de consumo; tarea en Redis; fila `PaperlessTask` en PENDING |
+| Preparación | Copia de trabajo | Archivo en `TemporaryDirectory`, MIME detectado, PDF reparado con qpdf si hace falta | Solo durante la tarea |
+| OCR | Texto, fecha candidata, PDF de archivo, miniatura, número de páginas | Estado interno del parser, leído con accesores | Temporales del parser hasta que el consumidor los lee |
+| Almacenamiento | Documento y archivos | Fila `Document` (ORM) y archivos bajo `FileLock(MEDIA_LOCK)` | Base de datos y carpeta de medios (original, archivo, miniatura) |
+| Indexación | `content` | Índice Tantivy, índice LLM (por tarea), clasificador | Índices y modelo de clasificación |
+| Visualización y búsqueda | Texto truncado, archivos, estados | Respuestas de la API y mensajes websocket | Cliente web |
+
+**1. Carga**
+
+- **Entradas:** subida web y de versión, carpeta de consumo, adjuntos y `.eml` de correo, acciones masivas y división por código de barras. Todas encolan `consume_file`; Re-OCR usa su propia tarea.
+- **Staging en disco:** cada entrada deja el archivo en un `mkdtemp` bajo `SCRATCH_DIR`. Esos directorios no se eliminan.
+- **Encolado:** `consume_file(input_doc, overrides)` viaja por Redis y al publicarse se crea `PaperlessTask` en PENDING.
+- **OCR remoto:** lo decide quien encola, mediante `overrides.remote_ocr`.
+- **Comprobaciones previas** (`ConsumerPreflightPlugin`): existencia del archivo y duplicados por checksum. Con `CONSUMER_DELETE_DUPLICATES` se borra el original, se envía FAILED y `consume_file` devuelve `ConsumeFileDuplicateResult`; sin esa opción solo se avisa y el consumo continúa. El primer progreso es 0 %.
+
+**2. Preparación (`ConsumerPlugin.run`)**
+
+1. `consume_file` abre un `TemporaryDirectory` bajo `SCRATCH_DIR` y `run` crea la copia de trabajo.
+2. Detecta el MIME con `magic.from_file`.
+3. Si es un PDF con MIME incorrecto, qpdf lo reescribe sobre la copia; si falla, se registra y se ignora.
+4. Calcula `allow_remote` con `overrides.remote_ocr` o `RemoteOCRConfig().remote_ocr_by_default`.
+5. `get_parser_for_file` elige el parser; si el tipo no se soporta, falla con `UNSUPPORTED_TYPE`.
+6. Emite `document_consumption_started` (sin receptores) y ejecuta el script de pre-consumo, cuyo fallo aborta el consumo.
+7. Llama a `configure(ParserContext(mailrule_id))`; ambos parsers lo ignoran.
+
+**3. OCR**
+
+- **Configuración:** `OcrConfig` y `RemoteOCRConfig` leen la fila única de `ApplicationConfiguration` y luego los settings, en cada instanciación. Idioma, modo y tipo de salida no son argumentos de `parse()`.
+- **PDF de archivo:** `should_produce_archive` decide si se genera, con comprobación de texto nativo mediante `pdftotext`.
+- **Ejecución:** `parse(working_copy, mime_type, produce_archive)` devuelve `None` y guarda el resultado en el parser.
+  - **Local (Tesseract):** `ocrmypdf.ocr` lanza Tesseract, Ghostscript, unpaper y qpdf.
+  - **Remoto (Azure):** envía el archivo completo por HTTPS y escribe `archive.pdf` en un directorio temporal.
+- **Lectura del resultado, en orden:** miniatura WebP, texto (`get_text`), fecha (si es `None`, siempre en Tesseract y remoto, corre el plugin de fecha sobre nombre y texto), ruta del PDF de archivo, número de páginas y carga del clasificador.
+- **Progreso por websocket:** 20 % (análisis), 70 % (miniatura), 90 % (fecha) y 95 % (guardado). Entre 20 % y 70 % no se envía nada mientras corre `parse`.
+- **Errores:**
+  - PDF cifrado o firmado: solo un aviso, conserva el texto original, sin FAILED.
+  - Sin texto encontrado: reintenta forzando OCR.
+  - Otro fallo: `ParseError`, que `run` captura y pasa a `_fail(...)`, que envía FAILED y lanza `ConsumerError`.
+
+**4. Almacenamiento**
+
+1. `_store` crea el `Document` con `title`, `content`, `mime_type`, `checksum`, `created`, `modified`, `page_count` y `original_filename`. Luego `apply_overrides` y `save()` escriben propietario, corresponsal, tipo, etiquetas, ruta de almacenamiento, ASN y etiqueta de versión, todo dentro de `transaction.atomic()`.
+2. Emite `document_consumption_finished`, aún dentro de la transacción y antes de copiar los archivos. Si la copia falla, se revierte la transacción.
+3. Bajo `FileLock(MEDIA_LOCK)` escribe original, miniatura y archivo con nombres únicos y fija `filename`, `archive_filename` y `archive_checksum`.
+4. `document.save()` dispara `post_save`, que mueve archivos y refresca la caché de sugerencias LLM.
+5. Solo si el documento es una nueva versión (`root_document_id`) emite `document_updated` sobre el documento raíz, con `skip_ai_index=True`. En un documento nuevo no se emite.
+6. Borra el original y la copia de trabajo, ejecuta el script de post-consumo y envía el progreso 100 % con el id del documento.
+7. La base de datos calcula `content_length` (`GeneratedField`) y `PaperlessTask` recibe estado, fecha y resultado.
+
+**5. Indexación y reacciones**
+
+- **Con `document_consumption_finished`:** etiqueta de bandeja, cuatro matchers (corresponsal, tipo, etiquetas, ruta de almacenamiento, vía `classifier.predict_*`), índice Tantivy, workflows de documento añadido, encolado del índice LLM y, si hay un workflow de quitar contraseña, un handler de un solo uso.
+- **Con `document_updated`** (en el consumo, solo nuevas versiones): workflows de actualización y refresco por websocket; el índice LLM se omite por `skip_ai_index`.
+- **Tareas diferidas:** `index_document` y `remove_document_from_index` se encolan con `countdown=60` cuando el bloqueo del índice se agota (`index_document` también desde `apply_ai_suggestions`); ambas reintentan hasta 5 veces por `SearchIndexLockError`. `train_classifier` entrena con el texto OCR.
+
+**6. Visualización y búsqueda**
+
+- **API:** `preview`, `thumb`, `download` y `suggestions`. `preview` y `download` sirven el PDF de archivo si existe, salvo `?original=true`. `DocumentSerializer` pone en `content` el texto efectivo de la última versión, truncado a 550 caracteres si `truncate_content` está activo.
+- **Estado de tareas:** `TasksViewSet` en solo lectura (serializadores V9 o V10).
+- **Tiempo real:** el frontend recibe `status_update`, `documents_deleted`, `document_updated` y `heartbeat` por websocket. Su `canViewMessage` es más laxo que `_can_view` del servidor. La configuración de OCR remoto se expone a la interfaz.
+- **Búsqueda (lectura):** `search_ids`, `autocomplete` y `more_like_this_ids` sobre Tantivy. En `GlobalSearchView` los ids se cargan con `in_bulk` sobre los documentos permitidos.
+- **Búsqueda (escritura fuera del consumo):** las vistas llaman a `add_or_update` (notas) y `batch_update` (papelera); `update`, `destroy` y `delete_version` usan `get_backend()`; `apply_ai_suggestions` usa `index_document.delay`.
+
+**7. Variante: Re-OCR**
+
+1. La vista encola `update_document_content_maybe_archive_file(document_id, remote_ocr)`.
+2. Elige el parser con `allow_remote` y llama a `configure(ParserContext())` vacío.
+3. Ejecuta `parse` sobre el archivo existente.
+4. En una transacción, `.update()` escribe solo `content`, `archive_checksum` y `archive_filename`, más un `LogEntry` de auditoría.
+5. Bajo `FileLock`, mueve archivo y miniatura.
+6. Actualiza a mano Tantivy y el índice LLM (si está habilitado) y limpia cachés.
+7. No emite señales ni notificaciones, y captura toda excepción, así que termina en SUCCESS aunque falle.
+
+**8. Otras variantes de la carga**  
+
+- **Nueva versión:** `_create_version_from_root` crea una fila enlazada al documento raíz, con su propietario y sin campos de archivo. Es el único caso en que el consumo emite `document_updated`.
+- **Acciones masivas:** generan un PDF nuevo en un `mkdtemp` y lo consumen como documento nuevo, regenerando el texto.
+- **Correo:** cada adjunto es un `consume_file` dentro de un chord; `apply_mail_action` corre al terminar y, si falla una tarea del header, el errback registra un `ProcessedMail` en FAILED.
+- **Código de barras:** cada pieza se consume por separado.
+
+**Recorrido del texto OCR (`content`)**
+
+| Escribe | Lee |
+|---|---|
+| `_store` (consumo normal), `_create_version_from_root` (versiones), `.update()` en Re-OCR | Matchers (`suggestion_content`), Tantivy, workflows con IA, índice LLM, embeddings, clasificador de IA, `train_classifier` y el serializador de la API |
+
+El texto sale del monolito por Azure (OCR remoto) y por los proveedores de IA. Los webhooks no llevan el texto OCR, pero pueden llevar el archivo original.
+
+**10. Puntos de atención** 
+
+- `document_consumption_finished` se emite dentro de la transacción, antes de copiar los archivos y de guardar `filename`, `archive_filename` y `archive_checksum`. Si la copia falla, se revierte la transacción.
+- `document_updated` no se emite al consumir un documento nuevo, solo una nueva versión.
+- El índice LLM se encola desde `finished` y `updated`, pero `skip_ai_index` evita duplicarlo en el consumo.
+- Re-OCR deja desactualizados etiquetas, corresponsal, workflows y clasificador, y no avisa a la interfaz.
+- Un consumo fallido envía dos mensajes FAILED y el segundo no lleva permisos.
+- `consume_file` y Re-OCR no se reintentan; el único plazo es el límite duro de 1800 s.
+- La configuración se lee en cada instanciación, por lo que puede cambiar a mitad de un documento.
+
+
+
+#### Diagrama de secuencia del flujo OCR (solo lo observado en ejecución)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Cola as Cola (Redis)
+    participant W as Worker
+    participant C as Consumidor
+    participant O as Lector OCR
+    participant BD as BD
+    participant D as Disco
+    participant S as Reacciones
+    participant I as Índices
+    participant WS as Avisos (WebSocket)
+
+    rect rgba(48, 109, 223, 0.12)
+        Note over Cola,W: 1. Recepción
+        Cola->>W: Entrega el archivo (consume_file)
+        W->>WS: Progreso 0%
+        W->>C: Inicia el procesamiento (run)
+    end
+
+    rect rgba(73, 165, 103, 0.12)
+        Note over C,O: 2. Preparación
+        C->>BD: Lee la configuración OCR
+        C->>O: Elige el parser Tesseract
+        C->>S: Evento empezó (sin receptores)
+        C->>O: Configura el lector
+        C->>WS: Progreso 20%
+        C->>O: Decide si crea PDF de archivo
+    end
+
+    rect rgba(224, 159, 61, 0.14)
+        Note over C,O: 3. OCR
+        C->>O: Lee el documento (parse)
+        alt PDF con texto
+            O->>D: pdftotext (~200 ms)
+        else Imagen o escaneo
+            O->>D: ocrmypdf + Tesseract (~6 s)
+        end
+        O-->>C: Resultado guardado en el lector
+    end
+
+    rect rgba(150, 57, 179, 0.12)
+        Note over C,O: 4. Resultados
+        C->>WS: Progreso 70%
+        C->>O: Miniatura (1 a 3 s)
+        C->>O: Texto y fecha (fecha = None)
+        C->>WS: Progreso 90%
+        C->>C: Plugin de fechas (inferido del log)
+        C->>O: Ruta del PDF y páginas
+        C->>D: Carga el clasificador (log)
+        C->>WS: Progreso 95%
+    end
+
+    rect rgba(76, 129, 228, 0.12)
+        Note over C,S: 5. Guardado y reacciones
+        C->>BD: Guarda el documento (_store)
+        C->>S: Evento terminó (finished)
+        S->>BD: Etiquetas, corresponsal, tipo, ruta
+        S->>I: Índice Tantivy (~95 ms)
+        S->>BD: Workflows
+        S->>I: Índice LLM (~3 ms)
+        C->>C: Extensión del archivo x3 (file_type)
+        C->>WS: Progreso 100%
+    end
+```
+
+---
+
