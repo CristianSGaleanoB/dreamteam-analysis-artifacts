@@ -368,7 +368,7 @@ Entrada -> consume_file (Celery + Redis) -> ConsumerPlugin.run -> Parser (OCR)
 - **Configuración sin copia fija:** se lee en cada instanciación, por lo que puede cambiar a mitad de un documento.
 - **Credenciales:** la clave de Azure se guarda en texto plano en la base de datos.
 
-#### Diagrama de secuencia del flujo OCR (solo lo observado en ejecución)
+#### Diagrama de secuencia del flujo OCR
 
 ```mermaid
 sequenceDiagram
