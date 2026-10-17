@@ -1,3 +1,5 @@
+<link rel="stylesheet" type="text/css" href="styles.css">
+
 # Software Development 6: Laboratory 3
 
 **Estudiantes / Equipo:** Dream Team (Cristian Galeano, Catriel Pereira, Alex Mamani, Emanuel Gamarra)  
@@ -44,7 +46,7 @@
 | **1.** **Subida web -> `consume_file`**<br>`src/documents/views.py:PostDocumentView.post@3448` -> `@3500`<br>Interfaz: Directa. Cobertura: Parcial. | Vista Django recibe el archivo y encola `consume_file` (tarea Celery que ejecuta consumo y OCR). **M** el usuario sube un archivo. **D** archivo en `SCRATCH_DIR/<mkdtemp>/` + (B). **E** staging que no se elimina; ver (A). **Integración:** HTTP entrante + Celery. |
 | **2.** **Subida de nueva versión -> `consume_file`**<br>`src/documents/views.py:update_version@2148` -> `@2199`<br>Interfaz: Directa. Cobertura: Parcial. | Encola `consume_file` y asocia el archivo a la cadena de versiones. **M** el usuario sube una versión. **D** archivo en `mkdtemp` + (B) con `root_document_id`. **E** staging sin limpiar; el resultado se asocia a la versión. **Integración:** HTTP entrante + Celery. |
 | **3.** **Carpeta de consumo -> `consume_file`**<br>`src/documents/management/commands/document_consumer.py:_consume_file@321` -> `@360`<br>Interfaz: Directa. Cobertura: Parcial. | El comando `document_consumer` vigila la carpeta y encola `consume_file` por archivo nuevo. **M** aparece un archivo en la carpeta. **D** ruta detectada + (B). **E** según la documentación, el archivo se retira de la carpeta tras guardarse. **Integración:** Comando larga duración + Celery. |
-| **4.** **Adjunto de correo -> `consume_file`**<br>`src/paperless_mail/mail.py` bucle de adjuntos `@1077-1104` (dentro de `_process_attachments@995`, dato inferido) -> `consume_file.s@1095`<br>Interfaz: Directa. Cobertura: Parcial. | Cada adjunto se encola como `consume_file` en un chord (grupo de tareas + callback final); `.s` crea la firma de la tarea, preparada y sin enviar. **M** `process_mail_accounts` halla mensaje nuevo con adjuntos. **D** adjunto en `mkdtemp(prefix="paperless-mail-")` + (B) con `mailrule_id`. **E** el callback `apply_mail_action` corre al terminar todos; si uno falla, el errback registra `ProcessedMail` FAILED. **Integración:** Celery (chord). |
+| **4.** **Adjunto de correo -> `consume_file`**<br>`src/paperless_mail/mail.py` bucle de adjuntos `@1077-1104` (dentro de `_process_attachments@995`, dato inferido) -> `consume_file.s@1095`<br>Interfaz: Directa. Cobertura: Parcial. | Cada adjunto se encola como `consume_file` en un chord (grupo de tareas + callback final), crea la firma de la tarea, preparada y sin enviar. **M** `process_mail_accounts` halla mensaje nuevo con adjuntos. **D** adjunto en `mkdtemp(prefix="paperless-mail-")` + (B) con `mailrule_id`. **E** el callback `apply_mail_action` corre al terminar todos; si uno falla, el errback registra `ProcessedMail` FAILED. **Integración:** Celery (chord). |
 | **5.** **Correo `.eml` -> `consume_file`**<br>`src/paperless_mail/mail.py:_process_eml@1128` -> `consume_file.s@1186`<br>Interfaz: Directa. Cobertura: Parcial. | Encola el `.eml` en un chord para consumir cuerpo y adjuntos juntos. **M** llega un `.eml` en bruto. **D** `.eml` en `mkstemp(suffix=".eml")` + (B). **E** un único callback corre al final. **Integración:** Celery (chord). |
 | **6.** **Re-OCR (reprocess) -> tarea Re-OCR**<br>`src/documents/views.py:ReprocessDocumentsView.post@3364` -> `src/documents/bulk_edit.py:reprocess@405` -> `update_document_content_maybe_archive_file.apply_async@413` (tarea en `src/documents/tasks.py@345`)<br>Interfaz: Directa. Cobertura: Parcial. | `reprocess` encola con `apply_async` la tarea que repite el OCR y actualiza solo texto y campos del archivo. **M** el usuario pide reprocesar. **D** `(document_id, remote_ocr=False)`. **E** `PaperlessTask` tipo `REPROCESS_DOCUMENT` (ver (A)); actualiza sin emitir señales de Django. **Integración:** HTTP entrante + llamada interna + Celery. |
 | **7.** **Rotación masiva -> `consume_file`**<br>`src/documents/bulk_edit.py:rotate@452` -> `@502`<br>Interfaz: Directa. Cobertura: Parcial. | Encola `consume_file` por documento; el PDF rotado pasa por el pipeline completo. **M** el usuario rota páginas en lote. **D** PDF rotado en `mkdtemp` nuevo. **E** regenera el contenido; staging sin limpiar. **Integración:** Llamada interna + Celery. |
@@ -195,12 +197,12 @@
 
 **Llamadas HTTP**  
 
-*Entrantes (cliente → monolito)*
+*Entrantes (cliente a monolito)*
 
-- Subida web y de nueva versión, y reprocesado: vistas de Django que reciben la petición y encolan `consume_file` o la tarea de Re-OCR.
+- Subida web y de nueva versión, y reprocesado: vistas de Django que reciben la petición y encolan `consume_file`.
 - Lectura de resultados: `suggestions`, `preview`, `thumb`, `download`, las vistas de búsqueda, `TasksViewSet` (solo lectura) y `DocumentSerializer`, que expone el texto OCR en `content`, truncado a 550 caracteres cuando `truncate_content` está activo.
 
-*Salientes (monolito → servicios externos)*
+*Salientes (monolito a servicios externos)*
 
 - Azure Document Intelligence por HTTPS: recibe el archivo completo, con autenticación solo por clave. Está inactivo por defecto y lo protege la guarda SSRF.
 - Tika y Gotenberg por HTTP: usan `CELERY_TASK_TIME_LIMIT` como timeout; el `TikaClient` del parser de correo no tiene timeout.
@@ -263,7 +265,7 @@
 
 #### Flujos de datos extremo a extremo
 
-**Recorrido general:** carga → `consume_file` (Celery, con Redis como broker) → `ConsumerPlugin.run` → parser (OCR) → `_store` (ORM) → señales → índices → API y websocket.
+**Recorrido general:** carga el `consume_file` (Celery, con Redis como broker), y luego `ConsumerPlugin.run` el parser (OCR) de `_store`, envia señales e índices hacia API y websocket.
 
 **Datos que viajan:** archivo original, texto OCR (`content`), PDF de archivo, miniatura WebP, número de páginas, metadatos y mensajes de estado.
 
@@ -438,18 +440,19 @@ sequenceDiagram
         C->>WS: Progreso 100%
     end
 ```
+#### Actualización de la documentación oficial en Gitlab Wiki
+**Enlace de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/system-analysis/OCR-interaction-point-inventory
 
 ---
 
 ## Actividad #2 - Prueba de Concepto (PoC) – Anti-Corruption Layer (ACL)
 
-
 ### Formalizar el Diseño de la ACL 
-#### Diagrma C4 nivel 2
+#### Diagrama C4 nivel 2
 **Phase 1 (To-Be - OCR Extraction)**  
-![alt text](images/lab03/containers_phase1.png)
+![phase1](images/lab03/containers_phase1.png)
 **Phase 2 (To-Be - Search Extraction)**  
-![alt text](images/lab03/containers_phase2.png)
+![phase 2](images/lab03/containers_phase2.png)
 
 #### Ajustes realizados:
 
@@ -466,7 +469,7 @@ Antes el diagrama mostraba dos capas separadas (una ACL de OCR y otra de Search)
 
 **El microservicio OCR (mock)**
 
-Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core). Su responsabilidad es la extracción de texto de documentos escaneados; el monolito conserva los documentos y los metadatos. Recibe trabajos mediante eventos, publica `OcrCompleted` con el texto y la referencia al PDF de archivo, y nunca inicia llamadas hacia el monolito. Expone REST únicamente para consultar estado y diagnóstico, no como segundo canal de resultados. Lee los originales y escribe el PDF de archivo en almacenamiento compartido (provisional, por definir). Envía métricas, logs y trazas a la pila de observabilidad.
+Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core). Su responsabilidad es la extracción de texto de documentos escaneados; el monolito conserva los documentos y los metadatos. Recibe trabajos mediante eventos, publica `OcrCompleted` con el texto y la referencia al PDF de archivo, y nunca inicia llamadas hacia el monolito. Expone REST únicamente para consultar estado y diagnóstico, no como segundo canal de resultados. Lee el original ya reparado que el ACL deja en una ubicación propia del job y escribe el PDF de archivo en una ubicación de salida propia del job, ambas en almacenamiento compartido. Envía métricas, logs y trazas a la pila de observabilidad.
 
 **Los flujos de datos y autenticación**
 
@@ -483,14 +486,15 @@ Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core).
 
 *Autenticación:*
 
+- El frontend autentica al usuario con Keycloak (OIDC) y recibe un JWT de usuario. El sistema central valida ese token con las claves públicas (JWKS) de Keycloak en cada petición.
 - La ACL obtiene de Keycloak un token de corta duración con `aud=ocr-service` y `scope=ocr.process` (OAuth2 client credentials).
 - El microservicio OCR valida ese JWT (emisor, audiencia y firma) mediante JWKS; las solicitudes sin token válido se rechazan.
 - En Fase 2, la ACL intercambia el token del usuario por uno con `aud=search-service` (OAuth2 token exchange).
 - Los tokens solo llevan identidad básica; los permisos por documento no viajan en ellos y siguen decidiéndose en el monolito (Django Guardian).
-- Toda solicitud y evento lleva un identificador de correlación, y los servicios emiten métricas, logs y trazas por OpenTelemetry.
+- Toda solicitud y evento lleva `correlationId` y `traceparent` (W3C), y los servicios emiten métricas, logs y trazas por OpenTelemetry.
 
-#### Actualizacion de la documentación oficial
-**Encale de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/architecture/c4-containers 
+#### Actualización de la documentación oficial en Gitlab Wiki
+**Enlace de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/architecture/c4-containers 
 
 
 ---
@@ -498,6 +502,164 @@ Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core).
 ## Actividad #3 - Planificación de Migración Segura e Incremental
 
 ### Definición de Interfaces 
-#### Identificacion y documentacion de las interfaces necesarias para la implementación del microservicio OCR, incluyendo los endpoints de consumo, eventos, triggers y flujos de autenticación.
-#### Descripcion de los contratos de integración requeridos.
-#### Documentacion de estas interfaces en la documentación oficial del proyecto, utilizando herramientas adecuadas como Swagger, AsyncAPI, ERD u otras que faciliten la comprensión.
+#### Identificación y documentación de las interfaces necesarias para la implementación del microservicio OCR, incluyendo los endpoints de consumo, eventos, triggers y flujos de autenticación.
+**1. Interfaces y endpoints de gestión del entorno**   
+
+| # | Interfaz | Dirección | Estilo | Relación en el C4 |
+|---|----------|-----------|--------|-------------------|
+| I-1 | `DocumentReceived` | ACL -> Event Broker -> OCR | Evento asíncrono | "Publishes DocumentReceived" / "Delivers OCR job" |
+| I-2 | `OcrCompleted` | OCR -> Event Broker -> ACL | Evento asíncrono | "Publishes OcrCompletes" / "Delivers OCR result" |
+| I-3 | `GET /ocr/jobs/{jobId}` | ACL -> OCR | REST síncrono, solo lectura | "Queries job status (sync)" |
+| I-4 | `GET /health/live`, `GET /health/ready` | Plataforma -> OCR | REST síncrono | Operativa |
+| I-5 | Token de servicio | ACL -> Keycloak | OAuth2 client credentials | "Obtains a short-lived OCR service token" |
+| I-6 | Validación de JWT | OCR -> Keycloak | OAuth2 / JWKS | "Validates audience-constrained service JWTs" |
+| I-7 | Intercambio de archivos | ACL / OCR <-> File Storage | Claim check (volumen compartido) | "Reads originals, writes archive PDF" |
+| I-8 | Telemetría | OCR -> Observability | OpenTelemetry | "Emits metrics, logs and traces" |
+| I-9 | Delegación del paso de OCR | Worker -> ACL | Llamada al ACL | "Delegates the OCR step" |
+ 
+Notas:
+1. **El servicio nunca llama al monolito.** Las comunicaciones principales con el sistema central pasan por el ACL. Otras interfaces (Keycloak, File Storage y Observability) se comunican directamente, según el método de comunicación establecido para cada una.
+2. **El monolito es dueño por el momento** de documentos, metadatos, permisos y propiedad. El servicio solo se enfoca en abstraer funcionalidades del legacy a un entorno moderno.
+
+**2. Triggers**   
+* *2.1 Triggers que viajan a través del ACL*
+
+| Trigger | Origen legacy | `trigger` en el evento | Comportamiento |
+|---------|---------------|------------------------|----------------|
+| Subida web y nueva versión | `PostDocumentView.post`, `update_version` | `CONSUME` | Sin cambios hasta el OCR, el ACL comunica `DocumentReceived` (con `versionId` si es nueva versión) |
+| Carpeta consume | `document_consumer._consume_file` | `CONSUME` | Sin cambios hasta el OCR, el ACL comunica |
+| Adjunto de correo y `.eml` | `paperless_mail/mail.py` (chord) | `CONSUME` | En el nuevo enfoque, el ACL gestiona el chord y su errback en la comunicación con el microservicio (planteamiento actual, aún por decidir) |
+| Bulk rotate, merge, split, delete_pages, edit_pdf, remove_password | `bulk_edit.py` | `CONSUME` | Sin cambios hasta el OCR, el ACL comunica |
+| División por código de barras | `BarcodePlugin` | `CONSUME` | Sin cambios hasta el OCR, el ACL comunica |
+| Re-OCR (reprocess) | `ReprocessDocumentsView` hacia `update_document_content_maybe_archive_file` | `REPROCESS` | El ACL publica `DocumentReceived` con `documentId` obligatorio |
+
+* *2.2 Triggers dentro del microservicio*  
+
+| Trigger | Quién lo dispara | Condición | Efecto |
+|---------|------------------|-----------|--------|
+| Llega `DocumentReceived` | Event Broker | Esquema válido, versión mayor soportada | El servicio crea el job (se activa a `RUNNING`) |
+| Verificación de entrada | Servicio | Dependiendo del tipo de documento | `CORRUPT` o `UNSUPPORTED` si no pasa |
+| Decisión de motor y de OCR | Servicio | `mode = <type>` que decide qué OCR usar. `mode = auto` define el OCR default. | Se ejecuta el motor correspondiente al tipo configurado |
+| Selección del motor remoto | Servicio | `remoteOcr = true` en Azure configurado | `engine = azure` o `tesseract` |
+| Reintento forzado | Servicio | El motor local no encontró texto | Un reintento si sigue vacío, `EMPTY_TEXT` |
+| Deadline vencido | Servicio | Se excede `deadlineSeconds` | `TIMEOUT` |
+| Llega `OcrCompleted` | Event Broker | Esquema válido, `jobId` aún no aplicado | El ACL aplica el resultado y gestiona mensajes de estado |
+| Sin respuesta | ACL | No llega `OcrCompleted` antes del timeout del ACL | FAILURE con motivo `NO_RESPONSE` |
+| Reintento | ACL | `retryable = true` (`TIMEOUT`, `UNAVAILABLE`) | Reintenta con backoff y luego falla |  
+
+**3. Eventos (contratos AsyncAPI)**  
+* *3.1 Canales provistos*   
+
+| Canal | Productor | Consumidor | Mensaje |
+|-------|-----------|------------|---------|
+| `ocr.document-received.v1` | ACL | Servicio OCR | `DocumentReceived` |
+| `ocr.completed.v1` | Servicio OCR | ACL | `OcrCompleted` |
+
+* *Estructura del evento planteada (propuesta, no definitiva)*
+
+| Campo | Tipo | Requerido | Descripción |
+|-------|------|-----------|-------------|
+| `eventId` | UUID | sí | Único por mensaje |
+| `eventType` | string | sí | `ocr.document-received` u `ocr.completed` |
+| `schemaVersion` | string | sí | Versión semántica del payload (`1.0`) |
+| `jobId` | UUID | sí | Clave de idempotencia |
+| `correlationId` | UUID | sí | Identificador de correlación que acompaña a toda solicitud y evento del job |
+| `traceparent` | string | sí | Contexto de traza W3C para OpenTelemetry |
+| `occurredAt` | UTC | sí | Momento de producción |
+
+**4. Autenticación y autorización con Keycloak**
+Keycloak es la autoridad de tokens (ADR de IAM, US-007). Ese ADR define a Keycloak como emisor de JWT firmados que cada servicio valida de forma independiente con JWKS, audiencia, expiración y scopes. 
+* *Flujo de autenticación provisto*  
+```mermaid
+sequenceDiagram
+    autonumber
+    participant FE as Frontend
+    participant KC as IAM (Keycloak)
+    participant SC as Sistema central
+    participant ACL as ACL
+    participant OCR as Servicio OCR
+
+    FE->>KC: Inicia sesion (OIDC)
+    KC-->>FE: Token del usuario (JWT)
+    FE->>SC: Consulta estado del OCR (Bearer)
+    SC->>KC: Valida el token del usuario (JWKS)
+    KC-->>SC: Claves publicas
+    SC->>ACL: Delega la consulta
+    ACL->>KC: Pide token de servicio (client_credentials, scope=ocr.process, audience=ocr-service)
+    KC-->>ACL: Token de servicio (JWT, vida corta)
+    ACL->>OCR: GET /ocr/jobs/{jobId} (Bearer)
+    OCR->>KC: Obtiene claves publicas (JWKS, con cache)
+    KC-->>OCR: Claves publicas
+    OCR->>OCR: Valida firma, iss, aud, exp, scope, azp
+    OCR-->>ACL: 200 OcrJob
+    ACL-->>SC: Estado del job
+    SC-->>FE: Respuesta
+```
+
+* *Canales que se resguardan*
+
+| Canal | Mecanismo |
+|-------|-----------|
+| Frontend y sistema central | Inicio de sesión del usuario con Keycloak (OIDC); el sistema central valida el JWT del usuario con JWKS |
+| REST del servicio (I-3) | JWT de servicio de Keycloak validado con JWKS |
+| Eventos (I-1, I-2) | Credenciales propias contra el broker (usuario/clave por servicio o mTLS) con mínimo privilegio: el ACL solo publica en `ocr.document-received.v1` y consume `ocr.completed.v1`; el servicio tiene los permisos requeridos. El mecanismo concreto depende de la tecnología de broker que se elija |
+| Archivos (I-7) | Permisos del almacenamiento y verificación en ambos lados |
+
+
+#### Descripción de los contratos de integración requeridos.
+**1. Contratos**  
+
+| Artefacto | Qué define | Lo usan |
+|-----------|------------|---------|
+| **Contrato de eventos** | Canales `ocr.document-received.v1` y `ocr.completed.v1`, envelope y payloads | ACL y servicio OCR |
+| **Esquemas de datos** | Esquemas de `options`, referencia de archivo, `metadata`, `acl` y envelope | ACL (valida antes de publicar) y servicio OCR (valida al consumir) |
+| **Contrato REST de OCR** | `GET /ocr/jobs/{jobId}` y health, con autenticación Bearer | ACL y plataforma |
+| **Flujo de autenticación** | Flujo `client_credentials` y requisitos de los tokens | ACL, servicio OCR y Keycloak |
+| **Modelo de errores** | Outcomes y errores (RFC 9457 en REST) | ACL y servicio OCR |
+
+
+**2. Qué valida**   
+
+| Dónde | Validación |
+|-------|------------|
+| ACL, antes de publicar | Esquema de `DocumentReceived`; `userArgs` válidos, archivo existente y `sizeBytes`, regla única de `remoteOcr`, `produceArchive` resuelto |
+| Servicio, al consumir | Esquema y versión mayor, `sizeBytes`, `mimeType` soportado, `file.uri` dentro de la raíz permitida, paquetes de config, `deadlineSeconds` con tope de tiempos |
+| ACL, al recibir | Esquema de `OcrCompleted`, deduplicar por `jobId`; verificar el archivo, mapear `outcome` a estado |
+
+**3. Configuración de integración**
+
+* *Sistema central*
+  - Su worker delega el paso de OCR al ACL.
+  - Su configuración (`ApplicationConfiguration`) es la fuente de la que el ACL toma los datos de cada job. El servicio no lee su BD.
+  - Conserva qpdf, detección de MIME, duplicados, scripts pre/post-consume, miniaturas, permisos y la colocación final de archivos bajo `FileLock`.
+* *ACL*
+  - Recibe el paso de OCR que le delega el worker del sistema central.
+  - Arma el snapshot `options` de cada job a partir de la configuración del sistema central.
+  - Centraliza la regla `allow_remote` (`remoteOcr`), resuelve `produceArchive`, remapea `skip` y `skip_noarchive` a `auto` y valida `userArgs` antes de publicar.
+  - Guarda las credenciales de su cliente en Keycloak, obtiene el token, lo cachea hasta poco antes de que expire y lo renueva. Es el único cliente del servicio.
+  - Define su propio timeout para registrar `NO_RESPONSE` y la política de reintentos según `retryable`.
+* *Keycloak (IAM)*
+  - Corre self-hosted en Docker. Su configuración de realm, clientes y rotación de claves de firma se documenta en un runbook antes de producción (ADR de IAM).
+  - Autentica a los usuarios del frontend (OIDC), cuyo token valida el sistema central.
+  - Se registra un cliente de servicio para el ACL con `client_credentials`, audiencia `ocr-service` y scope `ocr.process`.
+* *Microservicio OCR (C#, ASP.NET Core)*
+  - Se empaqueta en una imagen de contenedor con OCRmyPDF y Tesseract, con versiones fijas y reconstrucción controlada. Los procesos externos arrancan con timeouts explícitos.
+  - Valida el JWT con `AddJwtBearer` (`Authority` = Keycloak, `Audience = "ocr-service"`) y una policy que exige el scope `ocr.process`. También valida emisor.
+  - Recibe toda su configuración de cada job en el evento.
+  - Si algún día usa Azure, la clave vive en su propio almacén de secretos. Nunca viaja en eventos ni se registra en logs.
+* *Event Broker*
+  - Tecnología por decidir (TBD en el C4). Define los canales `ocr.document-received.v1` y `ocr.completed.v1`.
+  - Cada servicio se autentica con credenciales propias (usuario y clave, o mTLS) con mínimo privilegio. El mecanismo depende del broker elegido.
+  - Los mensajes que fallan la validación de esquema van a un destino dead-letter, también dependiente del broker.
+* *File Storage*
+  - El ACL deja el original ya reparado en una ubicación propia del job. El servicio escribe el PDF de archivo en una ubicación de salida propia del job.
+  - El servicio limpia sus directorios temporales; el ACL borra entrada y salida del job después de aplicar el resultado.
+* *Observabilidad*
+  - `correlationId` y `traceparent` (W3C) viajan en cada evento y llamada REST. Los logs son estructurados con `jobId` y `correlationId`, y nunca incluyen el texto del documento.
+  - Exportación con OpenTelemetry.
+* *Contratos y CI*
+  - Los artefactos viven en `docs/interfaces/ocr/`. La versión mayor va en el nombre del canal y `schemaVersion` en el payload.
+  - En CI se validan los ejemplos contra los JSON Schemas y los archivos OpenAPI y AsyncAPI (Spectral y AsyncAPI CLI). 
+
+#### Actualización de la documentación oficial en Gitlab Wiki
+**Enlace de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/architecture/OCR-Interfaces-and-Contracts
