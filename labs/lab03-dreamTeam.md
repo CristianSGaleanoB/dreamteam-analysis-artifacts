@@ -192,57 +192,54 @@
 | **1.** **`ParseError`: fallo irrecuperable de OCR**<br>`src/documents/parsers.py:ParseError@201`; `src/paperless/parsers/tesseract.py@647`, `@650`; `src/documents/consumer.py:ConsumerPlugin.run@565`<br>Interfaz: Directa. Cobertura: Parcial. | Los parsers lo lanzan ante un fallo irrecuperable; `run` lo captura (igual que cualquier otra `Exception`) y llama a `_fail(...)`. **M** fallo en `parse`. **D** `ParseError`. **E** `_fail` envía FAILED por websocket y lanza `ConsumerError`; sin reintento. **Integración:** Excepción. |
 | **2.** **`ConsumerError` y `ConsumeFileDuplicateError`**<br>`src/documents/consumer.py:ConsumerError@90`, `ConsumeFileDuplicateError@94`, `_fail@227` (`raise@236`); `src/documents/tasks.py:consume_file@256`, `@263`, `@271`<br>Interfaz: Directa. Cobertura: Sin cobertura. | `_fail` lanza `ConsumerError`; el bucle de `consume_file` captura primero `ConsumeFileDuplicateError` y luego cualquier `Exception`, que relanza. **M** fallo del consumo (`_fail` -> bucle de `consume_file`). **D** `ConsumerError` y `ConsumeFileDuplicateError` (subclase). **E** un duplicado devuelve `ConsumeFileDuplicateResult`; otro error se relanza y la tarea falla una sola vez. **Integración:** Excepción. |
 
-
 #### Flujos técnicos considerados
 
-**Llamadas HTTP**  
+**Entrantes (cliente a monolito)**
 
-*Entrantes (cliente a monolito)*
+- **Subida y reprocesado:** la subida web, la subida de nueva versión y el reprocesado son vistas de Django que reciben la petición y encolan la tarea correspondiente.
+- **Lectura de resultados:** `suggestions`, `preview`, `thumb`, `download`, las vistas de búsqueda, `TasksViewSet` (solo lectura) y `DocumentSerializer`, que expone el texto OCR en `content`, truncado a 550 caracteres cuando `truncate_content` está activo.
 
-- Subida web y de nueva versión, y reprocesado: vistas de Django que reciben la petición y encolan `consume_file`.
-- Lectura de resultados: `suggestions`, `preview`, `thumb`, `download`, las vistas de búsqueda, `TasksViewSet` (solo lectura) y `DocumentSerializer`, que expone el texto OCR en `content`, truncado a 550 caracteres cuando `truncate_content` está activo.
+**Salientes (monolito a servicios externos)**
 
-*Salientes (monolito a servicios externos)*
-
-- Azure Document Intelligence por HTTPS: recibe el archivo completo, con autenticación solo por clave. Está inactivo por defecto y lo protege la guarda SSRF.
-- Tika y Gotenberg por HTTP: usan `CELERY_TASK_TIME_LIMIT` como timeout; el `TikaClient` del parser de correo no tiene timeout.
-- Proveedor de IA y webhooks de workflows: los webhooks no envían el texto OCR, pero pueden enviar el archivo original si la acción tiene `include_document`.
+- **Azure Document Intelligence (HTTPS):** recibe el archivo completo, con autenticación solo por clave. Está inactivo por defecto y lo protege la guarda SSRF.
+- **Tika y Gotenberg (HTTP):** usan `CELERY_TASK_TIME_LIMIT` como timeout; el `TikaClient` del parser de correo no tiene timeout.
+- **Proveedor de IA y webhooks de workflows:** los webhooks no envían el texto OCR, pero pueden enviar el archivo original si la acción tiene `include_document`.
 
 **Tareas asíncronas (Celery)**
 
-- **Encolado:** `apply_async`, firmas `.s` dentro de chord o grupo, tarea programada de correo y comando `document_consumer`.
-- **Tareas del flujo OCR:** `consume_file`, Re-OCR, `index_document`, `remove_document_from_index`, `train_classifier`, `bulk_update_documents` y `update_document_in_llm_index`. `apply_ai_suggestions` y `send_webhook` quedan fuera del OCR, pero tienen reintentos propios.
+- **Encolado:** `apply_async`, firmas `.s` dentro de un chord o grupo, tarea programada de correo y comando `document_consumer`.
+- **Tareas del flujo OCR:** `consume_file`, Re-OCR, `index_document`, `remove_document_from_index`, `train_classifier`, `bulk_update_documents` y `update_document_in_llm_index`.
+- **Tareas con reintentos propios:** `apply_ai_suggestions` y `send_webhook` quedan fuera del flujo OCR, pero se mencionan porque, junto con la indexación, son las únicas tareas con reintentos automáticos.
 - **Seguimiento:** los eventos del ciclo de vida de Celery crean y actualizan `PaperlessTask`, y `worker_process_init` registra los parsers integrados.
-- **Reintentos y plazos:** `consume_file` y Re-OCR no se reintentan; el único plazo es un límite duro de 1800 s; la concurrencia por defecto es 1; el chord de correo registra fallos con un errback.
+- **Reintentos y plazos:** `consume_file` y Re-OCR no se reintentan; el único plazo es un límite duro de 1800 s; la concurrencia por defecto es 1; el chord de correo registra los fallos con un errback.
 
-*Señales de Django*
+**Señales de Django**
 
 - **Definidas:** `document_consumption_started` (sin receptor), `document_consumption_finished` y `document_updated`.
 - **Emisores:** `ConsumerPlugin.run` emite `started` y `finished`; `updated` solo para nuevas versiones (apunta al documento raíz, con `skip_ai_index=True`). `bulk_update_documents` y las vistas también emiten. `finished` se emite dentro de `transaction.atomic()`, antes de copiar los archivos.
-- **`document_consumption_finished`:** receptores fijos (etiqueta de bandeja, cuatro matchers, índice Tantivy, workflows de documento añadido e índice LLM) y uno condicional (handler de un solo uso de la acción de quitar contraseña). `add_to_index` se conecta dos veces, pero Django ignora el duplicado.
+- **`document_consumption_finished`:** receptores fijos (etiqueta de bandeja, cuatro matchers, índice Tantivy, workflows de documento añadido e índice LLM) y uno condicional (handler de un solo uso de la acción de quitar contraseña).
 - **`document_updated`:** workflows de actualización, refresco por websocket e índice LLM.
 - **`post_save` sobre `Document`:** mueve archivos y refresca la caché de sugerencias LLM; solo se dispara con `save()`.
-- **Re-OCR no emite ninguna señal**, porque usa `.update()`.
+- **Re-OCR:** no emite ninguna señal, porque usa `.update()`.
 
-*Llamadas internas a funciones o métodos*
+**Llamadas internas a funciones o métodos**
 
 - **Orquestación:** `consume_file` recorre la cadena de plugins y llama a `ConsumerPlugin.run`. El orden dentro de `run` es: detección MIME, recuperación con qpdf, `get_parser_for_file`, `configure`, `should_produce_archive`, `parse`, accesores, `_store`, señal `finished`, bloqueo y escritura de archivos, `document.save()` y script post-consumo.
 - **Contrato del parser:** `parse` no devuelve nada; el resultado se lee con `get_text`, `get_date`, `get_archive_path`, `get_thumbnail` y `get_page_count`.
 - **Plugin de fecha:** se usa cuando `get_date` devuelve `None`, lo que ocurre siempre con Tesseract y con el parser remoto.
 - **Configuración:** `OcrConfig` y `RemoteOCRConfig` consultan la base de datos en cada instanciación.
 - **Otras llamadas:** matchers hacia el clasificador e invalidación de caché con `clear_document_caches`.
-- **Subprocesos (fuera de la lista pedida, pero presentes):** `ocrmypdf` lanza Tesseract, Ghostscript, unpaper y qpdf; además qpdf directo, scripts pre y post consumo, `pdftotext`, `tesseract --list-langs` e ImageMagick.
+- **Subprocesos:** `ocrmypdf` lanza Tesseract, Ghostscript, unpaper y qpdf; además qpdf directo, scripts pre y post consumo, `pdftotext`, `tesseract --list-langs` e ImageMagick.
 
-*Acceso al sistema de archivos*
+**Acceso al sistema de archivos**
 
-- **Entrada y staging bajo `SCRATCH_DIR` con `mkdtemp`:** subidas web y de versión, acciones masivas, códigos de barras y correo. Estos directorios nunca se eliminan y el verificador de integridad no escanea `SCRATCH_DIR`.
+- **Entrada y staging:** subidas web y de versión, acciones masivas, códigos de barras y correo dejan el archivo en carpetas `mkdtemp` bajo `SCRATCH_DIR`. Estas carpetas nunca se eliminan y el verificador de integridad no escanea `SCRATCH_DIR`.
 - **Carpeta de consumo:** vigilada por `document_consumer`.
-- **Temporales de ejecución:** `TemporaryDirectory` en `consume_file` y en el consumo; cada parser crea su `mkdtemp` y lo borra con `rmtree` en `__exit__`.
-- **Colocación final:** original, miniatura y archivo bajo `FileLock(MEDIA_LOCK)` con nombres únicos. Re-OCR confirma primero en la base de datos y después mueve archivo y miniatura.
+- **Temporales de ejecución:** `TemporaryDirectory` en `consume_file` y en el consumo; cada parser crea su `mkdtemp` y lo borra con `rmtree` al salir.
+- **Colocación final:** original, miniatura y archivo bajo `FileLock(MEDIA_LOCK)` con nombres únicos.
 - **Salidas del OCR:** PDF de archivo (`get_archive_path`) y miniatura WebP (`get_thumbnail`).
 
-
-*Consultas ORM*
+**Consultas ORM**
 
 - **Escrituras del consumo:** `Document.objects.create` en `_store`; `apply_overrides` con `save()`; bloque con `FileLock` y `save()`; `_create_version_from_root` para versiones.
 - **Re-OCR:** `.update()` solo sobre `content`, `archive_checksum` y `archive_filename`, más un `LogEntry` de auditoría.
@@ -250,30 +247,34 @@
 - **Estado y errores:** filas `PaperlessTask` y `ProcessedMail` (en el errback de correo).
 - **Lecturas:** `ApplicationConfiguration` en cada instanciación y `Document.content` leído por matchers, índices, workflows e IA.
 
-*Mensajería y colas*
+**Mensajería y colas**
 
-- **Redis:** broker y backend de resultados de Celery, y también servidor de Channels. Los resultados expiran a la hora.
-- **Channels y websocket:** `ProgressManager.send_progress` transmite con `group_send("status_updates")`; `StatusConsumer` atiende `ws/status/` con latido cada 30 s; los mensajes son `status_update`, `documents_deleted`, `document_updated` y `heartbeat`. Un consumo fallido envía dos mensajes FAILED y Re-OCR no notifica nada.
-- Las fuentes solo registran Redis como mecanismo de mensajería.
+- **Redis:** es el único mecanismo de mensajería del sistema. Sirve de broker y backend de resultados de Celery, y también de servidor de Channels. Los resultados expiran a la hora.
+- **Channels y websocket:** `ProgressManager.send_progress` transmite con `group_send("status_updates")`; `StatusConsumer` atiende `ws/status/` con latido cada 30 s; los mensajes son `status_update`, `documents_deleted`, `document_updated` y `heartbeat`.
+- **Fallos:** un consumo fallido envía dos mensajes FAILED y Re-OCR no notifica nada.
 
-*Observaciones transversales*
+**Observaciones transversales**
 
-- Todos los puntos de entrada convergen en `consume_file`, salvo Re-OCR, que es el único flujo que combina `.update()`, movimiento de archivos e índices manuales sin emitir señales.
-- El texto OCR puede salir del monolito por OCR remoto (Azure) y por la IA. Los webhooks no lo envían, pero sí pueden enviar el archivo original si la acción tiene `include_document`.
-- Redis es la dependencia común de Celery y de Channels.
-
+- **Punto de convergencia:** todos los puntos de entrada convergen en `consume_file`, salvo Re-OCR, que es el único flujo que combina `.update()`, movimiento de archivos e índices manuales sin emitir señales.
+- **Salida del texto OCR:** puede salir del monolito por OCR remoto (Azure) y por la IA. Los webhooks no lo envían, pero sí pueden enviar el archivo original si la acción tiene `include_document`.
+- **Dependencia común:** Redis lo comparten Celery y Channels.  
 
 #### Flujos de datos extremo a extremo
 
-**Recorrido general:** carga el `consume_file` (Celery, con Redis como broker), y luego `ConsumerPlugin.run` el parser (OCR) de `_store`, envia señales e índices hacia API y websocket.
+**Recorrido general:** cualquier entrada encola la tarea `consume_file` (Celery, con Redis como broker). Esta ejecuta `ConsumerPlugin.run`, que invoca al parser (OCR), guarda el resultado con `_store` y emite señales que activan los índices, la API y el websocket.
 
-**Datos que viajan:** archivo original, texto OCR (`content`), PDF de archivo, miniatura WebP, número de páginas, metadatos y mensajes de estado.
+```text
+Entrada -> consume_file (Celery + Redis) -> ConsumerPlugin.run -> Parser (OCR)
+        -> _store (BD + disco) -> Señales -> Índices -> API y websocket
+```
+
+**Datos que viajan:** archivo original, texto OCR (`content`), PDF de archivo (copia PDF con texto buscable), miniatura WebP, número de páginas, metadatos y mensajes de estado.
 
 **Visión general por etapa**
 
 | Etapa | Dato que viaja | Estructura | Dónde queda o quién lo consume |
 |---|---|---|---|
-| Carga | Archivo y metadatos | `ConsumableDocument` (fuente, ruta del original, `root_document_id`, `mailrule_id`, MIME) y `DocumentMetadataOverrides` (incluye `remote_ocr`) | `SCRATCH_DIR` (`mkdtemp`) o carpeta de consumo; tarea en Redis; fila `PaperlessTask` en PENDING |
+| Carga | Archivo y metadatos | `ConsumableDocument` (fuente, ruta del original, `root_document_id`, `mailrule_id`, MIME) y `DocumentMetadataOverrides` (incluye `remote_ocr`) | Carpeta temporal en `SCRATCH_DIR` o carpeta de consumo; tarea en Redis; fila `PaperlessTask` en PENDING |
 | Preparación | Copia de trabajo | Archivo en `TemporaryDirectory`, MIME detectado, PDF reparado con qpdf si hace falta | Solo durante la tarea |
 | OCR | Texto, fecha candidata, PDF de archivo, miniatura, número de páginas | Estado interno del parser, leído con accesores | Temporales del parser hasta que el consumidor los lee |
 | Almacenamiento | Documento y archivos | Fila `Document` (ORM) y archivos bajo `FileLock(MEDIA_LOCK)` | Base de datos y carpeta de medios (original, archivo, miniatura) |
@@ -282,21 +283,19 @@
 
 **1. Carga**
 
-- **Entradas:** subida web y de versión, carpeta de consumo, adjuntos y `.eml` de correo, acciones masivas y división por código de barras. Todas encolan `consume_file`; Re-OCR usa su propia tarea.
-- **Staging en disco:** cada entrada deja el archivo en un `mkdtemp` bajo `SCRATCH_DIR`. Esos directorios no se eliminan.
-- **Encolado:** `consume_file(input_doc, overrides)` viaja por Redis y al publicarse se crea `PaperlessTask` en PENDING.
+- **Entradas:** subida web y de nueva versión, carpeta de consumo, correo (adjuntos y `.eml`), acciones masivas (rotar, fusionar, dividir, borrar páginas, editar PDF, quitar contraseña) y división por código de barras. Todas encolan `consume_file`; Re-OCR usa su propia tarea.
+- **Dónde queda el archivo:** la subida web, las acciones masivas, los códigos de barras y el correo lo dejan en una carpeta temporal propia (`mkdtemp`) bajo `SCRATCH_DIR`. Esas carpetas de entrada no se eliminan nunca; solo se borran los archivos de dentro. La carpeta de consumo es distinta: es la carpeta vigilada y el archivo se retira de ella al guardarse.
+- **Encolado:** `consume_file(input_doc, overrides)` viaja por Redis y, al publicarse, se crea la fila `PaperlessTask` en PENDING.
 - **OCR remoto:** lo decide quien encola, mediante `overrides.remote_ocr`.
 - **Comprobaciones previas** (`ConsumerPreflightPlugin`): existencia del archivo y duplicados por checksum. Con `CONSUMER_DELETE_DUPLICATES` se borra el original, se envía FAILED y `consume_file` devuelve `ConsumeFileDuplicateResult`; sin esa opción solo se avisa y el consumo continúa. El primer progreso es 0 %.
 
 **2. Preparación (`ConsumerPlugin.run`)**
 
-1. `consume_file` abre un `TemporaryDirectory` bajo `SCRATCH_DIR` y `run` crea la copia de trabajo.
-2. Detecta el MIME con `magic.from_file`.
-3. Si es un PDF con MIME incorrecto, qpdf lo reescribe sobre la copia; si falla, se registra y se ignora.
-4. Calcula `allow_remote` con `overrides.remote_ocr` o `RemoteOCRConfig().remote_ocr_by_default`.
-5. `get_parser_for_file` elige el parser; si el tipo no se soporta, falla con `UNSUPPORTED_TYPE`.
-6. Emite `document_consumption_started` (sin receptores) y ejecuta el script de pre-consumo, cuyo fallo aborta el consumo.
-7. Llama a `configure(ParserContext(mailrule_id))`; ambos parsers lo ignoran.
+- **Copia de trabajo:** `consume_file` abre un `TemporaryDirectory` bajo `SCRATCH_DIR` (este sí se limpia solo) y `run` crea la copia de trabajo.
+- **Tipo de archivo:** detecta el MIME con `magic.from_file`. Si es un PDF con MIME incorrecto, qpdf lo reescribe sobre la copia; si falla, se registra y se ignora.
+- **Selección del parser:** calcula `allow_remote` con `overrides.remote_ocr` o `RemoteOCRConfig().remote_ocr_by_default` y `get_parser_for_file` elige el parser. Si el tipo no se soporta, falla con `UNSUPPORTED_TYPE`.
+- **Señal y script previo:** emite `document_consumption_started` (sin receptores) y ejecuta el script de pre-consumo, cuyo fallo aborta el consumo.
+- **Contexto:** llama a `configure(ParserContext(mailrule_id))`; ambos parsers lo ignoran.
 
 **3. OCR**
 
@@ -304,27 +303,25 @@
 - **PDF de archivo:** `should_produce_archive` decide si se genera, con comprobación de texto nativo mediante `pdftotext`.
 - **Ejecución:** `parse(working_copy, mime_type, produce_archive)` devuelve `None` y guarda el resultado en el parser.
   - **Local (Tesseract):** `ocrmypdf.ocr` lanza Tesseract, Ghostscript, unpaper y qpdf.
-  - **Remoto (Azure):** envía el archivo completo por HTTPS y escribe `archive.pdf` en un directorio temporal.
-- **Lectura del resultado, en orden:** miniatura WebP, texto (`get_text`), fecha (si es `None`, siempre en Tesseract y remoto, corre el plugin de fecha sobre nombre y texto), ruta del PDF de archivo, número de páginas y carga del clasificador.
+  - **Remoto (Azure):** envía el archivo completo por HTTPS y escribe `archive.pdf` en un directorio temporal. Está inactivo salvo que haya credenciales configuradas.
+- **Lectura del resultado:** miniatura WebP, texto (`get_text`), fecha, ruta del PDF de archivo, número de páginas y carga del clasificador. Ni Tesseract ni el parser remoto devuelven fecha, así que siempre corre el plugin de fecha sobre nombre y texto.
 - **Progreso por websocket:** 20 % (análisis), 70 % (miniatura), 90 % (fecha) y 95 % (guardado). Entre 20 % y 70 % no se envía nada mientras corre `parse`.
 - **Errores:**
   - PDF cifrado o firmado: solo un aviso, conserva el texto original, sin FAILED.
   - Sin texto encontrado: reintenta forzando OCR.
-  - Otro fallo: `ParseError`, que `run` captura y pasa a `_fail(...)`, que envía FAILED y lanza `ConsumerError`.
+  - Otro fallo: `ParseError`, que `run` captura y pasa a `_fail(...)`, que envía FAILED y lanza `ConsumerError`. Ese fallo genera dos mensajes FAILED (ver sección 10).
 
 **4. Almacenamiento**
 
-1. `_store` crea el `Document` con `title`, `content`, `mime_type`, `checksum`, `created`, `modified`, `page_count` y `original_filename`. Luego `apply_overrides` y `save()` escriben propietario, corresponsal, tipo, etiquetas, ruta de almacenamiento, ASN y etiqueta de versión, todo dentro de `transaction.atomic()`.
-2. Emite `document_consumption_finished`, aún dentro de la transacción y antes de copiar los archivos. Si la copia falla, se revierte la transacción.
-3. Bajo `FileLock(MEDIA_LOCK)` escribe original, miniatura y archivo con nombres únicos y fija `filename`, `archive_filename` y `archive_checksum`.
-4. `document.save()` dispara `post_save`, que mueve archivos y refresca la caché de sugerencias LLM.
-5. Solo si el documento es una nueva versión (`root_document_id`) emite `document_updated` sobre el documento raíz, con `skip_ai_index=True`. En un documento nuevo no se emite.
-6. Borra el original y la copia de trabajo, ejecuta el script de post-consumo y envía el progreso 100 % con el id del documento.
-7. La base de datos calcula `content_length` (`GeneratedField`) y `PaperlessTask` recibe estado, fecha y resultado.
+- **Registro del documento:** `_store` crea el `Document` con `title`, `content`, `mime_type`, `checksum`, `created`, `modified`, `page_count` y `original_filename`. Luego `apply_overrides` y `save()` escriben propietario, corresponsal, tipo, etiquetas, ruta de almacenamiento, ASN y etiqueta de versión, todo dentro de `transaction.atomic()`.
+- **Señal de fin:** emite `document_consumption_finished`, aún dentro de la transacción y antes de copiar los archivos. Si la copia falla, se revierte la transacción.
+- **Archivos:** bajo `FileLock(MEDIA_LOCK)` escribe original, miniatura y archivo con nombres únicos y fija `filename`, `archive_filename` y `archive_checksum`. Luego `document.save()` dispara `post_save`, que mueve archivos y refresca la caché de sugerencias LLM.
+- **Nueva versión:** solo si el documento es una nueva versión (`root_document_id`) emite `document_updated` sobre el documento raíz, con `skip_ai_index=True`. En un documento nuevo no se emite.
+- **Cierre:** borra el original y la copia de trabajo, ejecuta el script de post-consumo y envía el progreso 100 % con el id del documento. La base de datos calcula `content_length` (`GeneratedField`) y `PaperlessTask` recibe estado, fecha y resultado.
 
 **5. Indexación y reacciones**
 
-- **Con `document_consumption_finished`:** etiqueta de bandeja, cuatro matchers (corresponsal, tipo, etiquetas, ruta de almacenamiento, vía `classifier.predict_*`), índice Tantivy, workflows de documento añadido, encolado del índice LLM y, si hay un workflow de quitar contraseña, un handler de un solo uso.
+- **Con `document_consumption_finished`:** etiqueta de bandeja, cuatro matchers (corresponsal, tipo, etiquetas, ruta de almacenamiento, vía `classifier.predict_*`), índice Tantivy, workflows de documento añadido, encolado del índice LLM y, si hay un workflow de quitar contraseña, un handler de un solo uso que se desconecta solo.
 - **Con `document_updated`** (en el consumo, solo nuevas versiones): workflows de actualización y refresco por websocket; el índice LLM se omite por `skip_ai_index`.
 - **Tareas diferidas:** `index_document` y `remove_document_from_index` se encolan con `countdown=60` cuando el bloqueo del índice se agota (`index_document` también desde `apply_ai_suggestions`); ambas reintentan hasta 5 veces por `SearchIndexLockError`. `train_classifier` entrena con el texto OCR.
 
@@ -332,46 +329,44 @@
 
 - **API:** `preview`, `thumb`, `download` y `suggestions`. `preview` y `download` sirven el PDF de archivo si existe, salvo `?original=true`. `DocumentSerializer` pone en `content` el texto efectivo de la última versión, truncado a 550 caracteres si `truncate_content` está activo.
 - **Estado de tareas:** `TasksViewSet` en solo lectura (serializadores V9 o V10).
-- **Tiempo real:** el frontend recibe `status_update`, `documents_deleted`, `document_updated` y `heartbeat` por websocket. Su `canViewMessage` es más laxo que `_can_view` del servidor. La configuración de OCR remoto se expone a la interfaz.
-- **Búsqueda (lectura):** `search_ids`, `autocomplete` y `more_like_this_ids` sobre Tantivy. En `GlobalSearchView` los ids se cargan con `in_bulk` sobre los documentos permitidos.
-- **Búsqueda (escritura fuera del consumo):** las vistas llaman a `add_or_update` (notas) y `batch_update` (papelera); `update`, `destroy` y `delete_version` usan `get_backend()`; `apply_ai_suggestions` usa `index_document.delay`.
+- **Tiempo real:** el frontend recibe `status_update`, `documents_deleted`, `document_updated` y `heartbeat` (cada 30 s) por websocket. La configuración de OCR remoto se expone a la interfaz.
+- **Búsqueda (lectura):** `search_ids`, `autocomplete` y `more_like_this_ids` sobre Tantivy, que devuelven ids de documentos permitidos al usuario.
+- **Búsqueda (escritura fuera del consumo):** las vistas actualizan el índice al anotar, editar, borrar o versionar documentos, y `apply_ai_suggestions` usa `index_document.delay`.
 
 **7. Variante: Re-OCR**
 
-1. La vista encola `update_document_content_maybe_archive_file(document_id, remote_ocr)`.
-2. Elige el parser con `allow_remote` y llama a `configure(ParserContext())` vacío.
-3. Ejecuta `parse` sobre el archivo existente.
-4. En una transacción, `.update()` escribe solo `content`, `archive_checksum` y `archive_filename`, más un `LogEntry` de auditoría.
-5. Bajo `FileLock`, mueve archivo y miniatura.
-6. Actualiza a mano Tantivy y el índice LLM (si está habilitado) y limpia cachés.
-7. No emite señales ni notificaciones, y captura toda excepción, así que termina en SUCCESS aunque falle.
+- **Encolado:** la vista encola `update_document_content_maybe_archive_file(document_id, remote_ocr)`.
+- **OCR:** elige el parser con `allow_remote`, llama a `configure(ParserContext())` vacío y ejecuta `parse` sobre el archivo existente.
+- **Guardado:** en una transacción, `.update()` escribe solo `content`, `archive_checksum` y `archive_filename`, más un `LogEntry` de auditoría. Después, bajo `FileLock`, mueve archivo y miniatura.
+- **Índices:** actualiza a mano Tantivy y el índice LLM (si está habilitado) y limpia cachés.
+- **Resultado:** no emite señales ni notificaciones, y captura toda excepción, así que termina en SUCCESS aunque falle.
 
-**8. Otras variantes de la carga**  
+**8. Otras variantes de la carga**
 
 - **Nueva versión:** `_create_version_from_root` crea una fila enlazada al documento raíz, con su propietario y sin campos de archivo. Es el único caso en que el consumo emite `document_updated`.
 - **Acciones masivas:** generan un PDF nuevo en un `mkdtemp` y lo consumen como documento nuevo, regenerando el texto.
-- **Correo:** cada adjunto es un `consume_file` dentro de un chord; `apply_mail_action` corre al terminar y, si falla una tarea del header, el errback registra un `ProcessedMail` en FAILED.
+- **Correo:** cada adjunto es un `consume_file` dentro de un chord (grupo de tareas con un callback final); `apply_mail_action` corre al terminar y, si falla una tarea del grupo, el errback registra un `ProcessedMail` en FAILED.
 - **Código de barras:** cada pieza se consume por separado.
 
-**Recorrido del texto OCR (`content`)**
+**9. Recorrido del texto OCR (`content`)**
 
 | Escribe | Lee |
 |---|---|
 | `_store` (consumo normal), `_create_version_from_root` (versiones), `.update()` en Re-OCR | Matchers (`suggestion_content`), Tantivy, workflows con IA, índice LLM, embeddings, clasificador de IA, `train_classifier` y el serializador de la API |
 
-El texto sale del monolito por Azure (OCR remoto) y por los proveedores de IA. Los webhooks no llevan el texto OCR, pero pueden llevar el archivo original.
 
-**10. Puntos de atención** 
+**10. Puntos de atención**
 
-- `document_consumption_finished` se emite dentro de la transacción, antes de copiar los archivos y de guardar `filename`, `archive_filename` y `archive_checksum`. Si la copia falla, se revierte la transacción.
-- `document_updated` no se emite al consumir un documento nuevo, solo una nueva versión.
-- El índice LLM se encola desde `finished` y `updated`, pero `skip_ai_index` evita duplicarlo en el consumo.
-- Re-OCR deja desactualizados etiquetas, corresponsal, workflows y clasificador, y no avisa a la interfaz.
-- Un consumo fallido envía dos mensajes FAILED y el segundo no lleva permisos.
-- `consume_file` y Re-OCR no se reintentan; el único plazo es el límite duro de 1800 s.
-- La configuración se lee en cada instanciación, por lo que puede cambiar a mitad de un documento.
-
-
+- **Re-OCR falla en silencio:** termina en SUCCESS aunque falle y no avisa a la interfaz.
+- **Re-OCR deja datos desalineados:** no vuelve a ejecutar etiquetas, corresponsal, workflows ni clasificador, y confirma en la base de datos antes de mover archivos; si falla en medio, `archive_filename` apunta a un archivo que no se movió.
+- **Señal anticipada:** `document_consumption_finished` se emite dentro de la transacción, antes de copiar los archivos y de guardar `filename`, `archive_filename` y `archive_checksum`. Si la copia falla, se revierte la transacción.
+- **`document_updated` es condicional:** no se emite al consumir un documento nuevo, solo una nueva versión; el índice LLM no se duplica gracias a `skip_ai_index`.
+- **Doble mensaje de fallo:** un consumo fallido envía dos mensajes FAILED y el segundo no lleva permisos, así que solo los superusuarios lo ven.
+- **Visibilidad en el navegador:** el filtro del frontend (`canViewMessage`) es más laxo que el del servidor (`_can_view`); manda el servidor.
+- **Residuos en disco:** las carpetas de entrada en `SCRATCH_DIR` no se eliminan y el verificador de integridad no las revisa.
+- **Sin reintentos ni timeouts:** `consume_file` y Re-OCR no se reintentan; el único plazo es el límite duro de 1800 s y ninguna llamada de OCR tiene timeout propio. Con concurrencia 1 por defecto, una llamada colgada ocupa el único espacio del worker.
+- **Configuración sin copia fija:** se lee en cada instanciación, por lo que puede cambiar a mitad de un documento.
+- **Credenciales:** la clave de Azure se guarda en texto plano en la base de datos.
 
 #### Diagrama de secuencia del flujo OCR (solo lo observado en ejecución)
 
