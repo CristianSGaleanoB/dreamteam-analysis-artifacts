@@ -473,14 +473,14 @@ Se mantuvo el monolito Paperless-ngx para la gestión de documentos, metadatos, 
 
 **La capa ACL**
 
-Antes el diagrama mostraba dos capas separadas (una ACL de OCR y otra de Search). Se unificó en **una sola ACL**, representada como un módulo dentro del monolito. Es el único componente que conoce a la vez el modelo legado y los contratos de los nuevos servicios, por lo que los microservicios nunca dependen de los modelos internos del monolito. Sus responsabilidades son:
+El diagrama representa un **módulo ACL dentro del monolito**, pero separado internamente en los adaptadores `OcrAcl` y `SearchAcl`. Cada adaptador conoce únicamente el modelo legado y el contrato de su servicio; así los microservicios nunca dependen de modelos internos del monolito y la ACL no se convierte en un componente genérico difícil de mantener. Sus responsabilidades son:
 
 - **Fase 1 (OCR):** reemplazar el paso de OCR en proceso del worker; traducir un documento legado en una solicitud OCR, publicar `DocumentReceived`, recibir `OcrCompleted`, mapear el resultado al modelo legado y guardar el texto en la base de datos.
 - **Fase 2 (Search):** reemplazar las llamadas al índice en disco, enviar la consulta con el contexto de usuario al servicio de búsqueda, recibir los identificadores candidatos y aplicar el filtro final de permisos antes de responder a la API.
 
 **El microservicio OCR (mock)**
 
-Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core). Su responsabilidad es la extracción de texto de documentos escaneados; el monolito conserva los documentos y los metadatos. Recibe trabajos mediante eventos, publica `OcrCompleted` con el texto y la referencia al PDF de archivo, y nunca inicia llamadas hacia el monolito. Expone REST únicamente para consultar estado y diagnóstico, no como segundo canal de resultados. Lee el original ya reparado que el ACL deja en una ubicación propia del job y escribe el PDF de archivo en una ubicación de salida propia del job, ambas en almacenamiento compartido. Envía métricas, logs y trazas a la pila de observabilidad.
+Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core). Su única responsabilidad es el OCR rasterizado de PDFs e imágenes escaneadas con OCRmyPDF/Tesseract; Tika, Gotenberg y el procesamiento de documentos Office permanecen en el monolito. El monolito también conserva documentos, metadatos y permisos. El servicio recibe trabajos mediante eventos, publica `OcrCompleted` con el texto y la referencia al PDF de archivo, y nunca inicia llamadas hacia el monolito. Expone REST únicamente para consultar estado y diagnóstico, no como segundo canal de resultados. Lee el original desde MinIO mediante la clave de entrada del job y escribe el PDF de archivo con una clave de salida del job. Envía métricas, logs y trazas a la pila de observabilidad.
 
 **Los flujos de datos y autenticación**
 
@@ -507,6 +507,18 @@ Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core).
 #### Actualización de la documentación oficial en Gitlab Wiki
 **Enlace de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/architecture/c4-containers 
 
+
+---
+
+### Espacio de trabajo P3: evidencia, pruebas y hallazgos de la PoC
+
+**Estado:** En espera de que P2 publique una PoC ejecutable en [`pocs/lab03/`](../pocs/lab03/README.md). P3 puede preparar la tabla de evidencia ahora, pero no debe registrar resultados antes de ejecutar el comando documentado.
+
+| Caso de prueba | Comando / entrada | Resultado esperado | Resultado real | Enlace de evidencia | Hallazgo / seguimiento |
+| --- | --- | --- | --- | --- | --- |
+| Camino feliz: el documento llega a OCR y retorna un resultado traducido | _PoC pendiente de P2_ | La ACL aplica una respuesta válida según el contrato | _No ejecutado_ |  |  |
+| Servicio OCR no disponible o timeout | _PoC pendiente de P2_ | La ACL aplica el comportamiento documentado de reintento/fallo | _No ejecutado_ |  |  |
+| Evento de finalización inválido o duplicado | _PoC pendiente de P2_ | La ACL rechaza o deduplica sin corromper el estado legado | _No ejecutado_ |  |  |
 
 ---
 
