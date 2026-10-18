@@ -7,7 +7,6 @@
 **Materia:** Software Development 6  
 **Documento:** Análisis del Sistema Legado y sus componentes
 **Fecha:** 16 de octubre, 2026  
-
 ## Actividad #1 - Mapeo de Puntos de Integración y Fronteras del Módulo OCR 
 
 ### 1. Inventario de Puntos de Interacción del Módulo OCR
@@ -437,6 +436,23 @@ sequenceDiagram
 ```
 #### Actualización de la documentación oficial en Gitlab Wiki
 **Enlace de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/system-analysis/OCR-interaction-point-inventory
+
+---
+
+### Tabla de fronteras y dependencias
+
+**Alcance de las notas de extracción:** las referencias a ACL, jobs versionados e idempotencia describen la estrategia objetivo de migración; no son comportamiento actual del monolito.
+
+| Artefacto | Módulo legado | Dependencia | Tipo de frontera | Impacto de extracción | Esfuerzo de desacoplamiento | Evidencia / nota de extracción |
+| --- | --- | --- | --- | --- | --- | --- |
+| Orquestación `consume_file`<br>`src/documents/tasks.py:consume_file@181-278` | Tareas de documentos | Tarea Celery, `ConsumableDocument`, `DocumentMetadataOverrides`, secuencia de plugins y estado de tarea | Mensajería / ejecución asíncrona | Alto | Alto | La tarea conserva preflight, orden, errores y limpieza. El servicio OCR no recibe objetos Django serializados: la ACL traduce a un job versionado e idempotente; la orquestación restante permanece en el monolito. |
+| Pipeline extensible de consumo<br>`src/documents/tasks.py@198-212`<br>`src/documents/consumer.py:ConsumerPlugin.run@401` | Plugins de consumo | Preflight, ASN, collate, barcode, workflow, scripts pre/post-consume y selección de parser | Funcional / extensión | Alto | Medio | No se extrae el pipeline completo. La ACL reemplaza únicamente el paso OCR y devuelve texto/archivo/resultados; los demás plugins y reglas permanecen en el monolito. |
+| Archivos de entrada, trabajo y salida<br>`src/documents/consumer.py:run@409-415,683-752` | Consumo y almacenamiento | `SCRATCH_DIR`, original, miniatura, PDF de archivo, `ORIGINALS_DIR`, `ARCHIVE_DIR`, `FileLock` | Sistema de archivos | Alto | Alto | Decisión objetivo: MinIO como almacenamiento de objetos S3 compatible. La ACL crea claves por job (`jobs/{jobId}/input` y `jobs/{jobId}/output`); el evento lleva `objectKey`, checksum, MIME y tamaño, nunca una ruta local ni una URL firmada. El monolito conserva la ubicación final, bloqueo y limpieza. |
+| Selección de parser y motor OCR local<br>`src/paperless/parsers/registry.py:get_parser_for_file@332-407`<br>`src/paperless/parsers/tesseract.py:RasterisedDocumentParser@66` | Registro de parsers | `ParserProtocol`, MIME, archivo, `allow_remote`, OCRmyPDF/Tesseract y opciones OCR | Funcional / configuración | Alto | Alto | El servicio OCR asume únicamente el procesamiento rasterizado con OCRmyPDF/Tesseract para PDFs e imágenes escaneadas. La ACL autoriza el job y traduce opciones permitidas; Tika, Gotenberg y formatos Office permanecen en el monolito. |
+| Persistencia transaccional del documento<br>`src/documents/consumer.py:run@594-680` | Modelos Django | `Document`, versiones, `transaction.atomic()`, señales `document_consumption_finished` y auditoría | Datos / persistencia | Alto | Alto | El servicio OCR no escribe la base de datos Django. El monolito/ACL aplica un resultado versionado e idempotente dentro de su transacción y conserva permisos, metadatos y señales. |
+| Servicios externos de parsing/renderizado (Tika y Gotenberg)<br>`src/paperless/parsers/tika.py:TikaDocumentParser@168-276,398-455` | Parser Tika | Clientes HTTP, `TIKA_ENDPOINT`, `TIKA_GOTENBERG_ENDPOINT`, timeout y PDF de salida | Infraestructura / HTTP | Medio | Medio | Permanecen en el monolito porque convierten y extraen contenido de Office, una responsabilidad distinta de OCR rasterizado. La ACL no los invoca ni los expone al servicio OCR. |
+| Estado de tarea y progreso visible<br>`src/documents/tasks.py:consume_file@215-274`<br>`src/documents/consumer.py:run@515-592` | Estado del consumo | `ProgressManager`, estados de tarea, mensajes de progreso y fallos | Estado de tarea / observabilidad | Medio | Medio | El servicio puede emitir estados de job; la ACL los traduce al modelo de progreso legado. La interfaz y la autorización de visualización permanecen en el monolito. |
+
 
 ---
 
