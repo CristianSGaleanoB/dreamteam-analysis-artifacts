@@ -524,13 +524,13 @@ Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core).
 | I-4 | `GET /health/live`, `GET /health/ready` | Plataforma -> OCR | REST síncrono | Operativa |
 | I-5 | Token de servicio | ACL -> Keycloak | OAuth2 client credentials | "Obtains a short-lived OCR service token" |
 | I-6 | Validación de JWT | OCR -> Keycloak | OAuth2 / JWKS | "Validates audience-constrained service JWTs" |
-| I-7 | Intercambio de archivos | ACL / OCR <-> File Storage | Claim check (volumen compartido) | "Reads originals, writes archive PDF" |
+| I-7 | Intercambio de archivos | ACL / OCR <-> MinIO | Claim check con `objectKey` S3 | "Reads OCR input, writes archive PDF" |
 | I-8 | Telemetría | OCR -> Observability | OpenTelemetry | "Emits metrics, logs and traces" |
 | I-9 | Delegación del paso de OCR | Worker -> ACL | Llamada al ACL | "Delegates the OCR step" |
  
 Notas:
 1. **El servicio nunca llama al monolito.** Las comunicaciones principales con el sistema central pasan por el ACL. Otras interfaces (Keycloak, File Storage y Observability) se comunican directamente, según el método de comunicación establecido para cada una.
-2. **El monolito es dueño por el momento** de documentos, metadatos, permisos y propiedad. El servicio solo se enfoca en abstraer funcionalidades del legacy a un entorno moderno.
+2. **El monolito es dueño por el momento** de documentos, metadatos, permisos, propiedad, Tika y Gotenberg. El servicio se enfoca exclusivamente en OCR rasterizado.
 
 **2. Triggers**   
 * *2.1 Triggers que viajan a través del ACL*
@@ -662,15 +662,34 @@ sequenceDiagram
   - Tecnología por decidir (TBD en el C4). Define los canales `ocr.document-received.v1` y `ocr.completed.v1`.
   - Cada servicio se autentica con credenciales propias (usuario y clave, o mTLS) con mínimo privilegio. El mecanismo depende del broker elegido.
   - Los mensajes que fallan la validación de esquema van a un destino dead-letter, también dependiente del broker.
-* *File Storage*
-  - El ACL deja el original ya reparado en una ubicación propia del job. El servicio escribe el PDF de archivo en una ubicación de salida propia del job.
-  - El servicio limpia sus directorios temporales; el ACL borra entrada y salida del job después de aplicar el resultado.
+* *File Storage (MinIO)*
+  - MinIO es el almacenamiento S3 compatible del laboratorio y del Capstone. La ACL escribe la entrada en `jobs/{jobId}/input` y el servicio OCR escribe el PDF de archivo en `jobs/{jobId}/output`.
+  - El evento referencia el archivo con `objectKey`, `checksum`, MIME y tamaño; no expone rutas locales ni URLs firmadas. Cada identidad solo puede acceder al prefijo que le corresponde.
+  - El servicio limpia sus directorios temporales; la ACL borra entrada y salida del job después de aplicar el resultado.
 * *Observabilidad*
   - `correlationId` y `traceparent` (W3C) viajan en cada evento y llamada REST. Los logs son estructurados con `jobId` y `correlationId`, y nunca incluyen el texto del documento.
   - Exportación con OpenTelemetry.
 * *Contratos y CI*
-  - Los artefactos viven en `docs/interfaces/ocr/`. La versión mayor va en el nombre del canal y `schemaVersion` en el payload.
+  - La ubicación definitiva de los artefactos de contrato la decide P1; no se asume el directorio eliminado `docs/interfaces/ocr/`. La versión mayor va en el nombre del canal y `schemaVersion` en el payload.
   - En CI se validan los ejemplos contra los JSON Schemas y los archivos OpenAPI y AsyncAPI (Spectral y AsyncAPI CLI). 
+
+### Roadmap incremental de migración
+
+
+**Decisiones que gobiernan el roadmap**
+
+- **Alcance del servicio:** será exclusivamente un servicio OCR rasterizado. Procesa PDFs e imágenes escaneadas con OCRmyPDF/Tesseract. Tika, Gotenberg, la conversión Office, documentos nativamente digitales y sus metadatos permanecen en el monolito.
+- **Intercambio de archivos:** se usará MinIO como almacenamiento S3 compatible en el laboratorio y el Capstone. La referencia de archivo del evento contiene `objectKey`, `checksum`, MIME y tamaño; el resto del evento conserva sus datos de job y trazabilidad. La ACL y el servicio tienen credenciales distintas: la primera escribe entrada/lee salida y el segundo lee entrada/escribe salida dentro del prefijo de su `jobId`.
+- **ACL:** habrá un módulo ACL dentro del monolito, pero con adaptadores independientes `OcrAcl` y `SearchAcl`. Cada uno conoce únicamente su contrato, políticas de reintento y traducción de errores.
+- **Alineación resuelta:** la interfaz I-7 usa MinIO y el contrato de claves de objeto; queda pendiente la revisión de P1 antes de aprobar el diseño de interfaces.
+
+| Fase | Incremento | Dependencia | Criterio de éxito | Condición de rollback / detención | Estado |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Caracterizar entradas y resultados base de PDFs e imágenes escaneadas | Inventario P1 y tabla de fronteras P3 | El corpus fija texto OCR, PDF de archivo, errores y latencia del legado | No se puede reproducir la línea base | Por planificar |
+| 1 | Preparar el contrato `objectKey` y almacenamiento S3 compatible; desplegar la ACL y un mock con flag apagada | Revisión de I-7 por P1 y PoC P2 | La ruta existente no cambia con la flag apagada; cada job solo accede a su prefijo de objetos | Cualquier cambio en la ruta legado o acceso fuera del prefijo del job | Por planificar |
+| 2 | Implementar OCR en sombra sin aplicar resultados al legado | Servicio observable y corpus de pruebas | Se comparan texto OCR, PDF de archivo, errores y latencia contra la línea base | La diferencia supera el umbral acordado o los objetos no se limpian | Por planificar |
+| 3 | Enrutamiento gradual al servicio OCR | Evidencia verde de PoC, monitoreo y switch de rollback | Un grupo limitado de PDFs e imágenes escaneadas completa sin elevar errores ni timeouts | Se excede umbral de error/timeout; apagar la flag y conservar la ruta legado | Por planificar |
+| 4 | Ampliar el enrutamiento y retirar el OCR rasterizado legado | Evidencia estable y aprobación de P4 | Se cubren documentos escaneados, reintentos, recuperación y limpieza de objetos acordados | Reactivar ruta legado hasta corregir el defecto | Por planificar |
 
 #### Actualización de la documentación oficial en Gitlab Wiki
 **Enlace de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/architecture/OCR-Interfaces-and-Contracts
