@@ -439,7 +439,7 @@ sequenceDiagram
 
 ---
 
-### Tabla de fronteras y dependencias
+### 2. Tabla de fronteras y dependencias
 
 **Alcance de las notas de extracción:** las referencias a ACL, jobs versionados e idempotencia describen la estrategia objetivo de migración; no son comportamiento actual del monolito.
 
@@ -453,6 +453,137 @@ sequenceDiagram
 | Servicios externos de parsing/renderizado (Tika y Gotenberg)<br>`src/paperless/parsers/tika.py:TikaDocumentParser@168-276,398-455` | Parser Tika | Clientes HTTP, `TIKA_ENDPOINT`, `TIKA_GOTENBERG_ENDPOINT`, timeout y PDF de salida | Infraestructura / HTTP | Medio | Medio | Permanecen en el monolito porque convierten y extraen contenido de Office, una responsabilidad distinta de OCR rasterizado. La ACL no los invoca ni los expone al servicio OCR. |
 | Estado de tarea y progreso visible<br>`src/documents/tasks.py:consume_file@215-274`<br>`src/documents/consumer.py:run@515-592` | Estado del consumo | `ProgressManager`, estados de tarea, mensajes de progreso y fallos | Estado de tarea / observabilidad | Medio | Medio | El servicio puede emitir estados de job; la ACL los traduce al modelo de progreso legado. La interfaz y la autorización de visualización permanecen en el monolito. |
 
+### 3. Plan inicial de migración - Strangler Fig
+
+#### 1. Alcance y estrategia de migración
+
+La extracción del módulo OCR de Paperless-ngx seguirá el patrón **Strangler Fig**, reemplazando progresivamente la ejecución interna del OCR por un microservicio independiente, sin interrumpir el pipeline actual de consumo de documentos.
+
+La estrategia contempla introducir una **Anti-Corruption Layer (ACL)** dentro del monolito, mediante el adaptador `OcrAcl`, que permitirá mantener los contratos y comportamientos esperados por Paperless-ngx mientras se incorpora el nuevo servicio.
+
+La separación de responsabilidades será la siguiente:
+
+- **Microservicio OCR:** procesamiento de documentos escaneados mediante OCRmyPDF/Tesseract, extracción y normalización de texto, generación opcional del PDF de archivo y gestión de errores y tiempos de ejecución.
+- **ACL:** traducción de solicitudes y resultados, validación de contratos, configuración por trabajo, coordinación con el broker y aplicación de políticas de enrutamiento, reintentos y fallback.
+- **Monolito Paperless-ngx:** conservación del pipeline de consumo, metadatos, permisos, persistencia, detección de duplicados, miniaturas, clasificación, workflows, indexación y almacenamiento final.
+- **Infraestructura compartida:** transporte de eventos, intercambio de archivos, autenticación mediante Keycloak y observabilidad mediante OpenTelemetry.
+
+Inicialmente, la migración solo incluirá la conversión por OCR de imágenes escaneadas y PDFs no editables. Los componentes Tika, Gotenberg y el procesamiento de documentos Office permanecerán dentro de la arquitectura existente. Esta delimitación reduce el riesgo de modificar simultáneamente la ingestión, el procesamiento, la persistencia y la búsqueda de documentos.
+
+#### 2. Priorización y orden de extracción
+
+La migración seguirá las cinco etapas definidas en el roadmap incremental del equipo, priorizando la validación de contratos y la compatibilidad con el sistema legado antes de trasladar tráfico real.
+
+| Etapa | Objetivo principal | Justificación |
+|---|---|---|
+| **0. Caracterización** | Establecer una línea base de resultados, errores y rendimiento del OCR legado. | Permite comparar objetivamente el comportamiento del microservicio. |
+| **1. Preparación** | Incorporar `OcrAcl`, contratos versionados y un microservicio mock, manteniendo desactivado el nuevo flujo. | Valida la integración sin modificar el procesamiento existente. |
+| **2. Ejecución en sombra** | Ejecutar el OCR externo sobre documentos de prueba sin aplicar sus resultados al monolito. | Permite detectar diferencias sin comprometer los datos almacenados. |
+| **3. Migración gradual** | Redirigir progresivamente documentos elegibles al microservicio real. | Limita el impacto de fallos y permite revertir el cambio. |
+| **4. Consolidación** | Ampliar la cobertura y retirar el OCR rasterizado legado cuando se cumplan los criterios de estabilidad. | Completa la extracción sin eliminar anticipadamente la ruta de respaldo. |
+
+**Prioridad funcional:**
+
+1. Validar la comunicación entre ACL y mock mediante `DocumentReceived` y `OcrCompleted`.
+2. Integrar OCRmyPDF/Tesseract como primer motor real, conservando su comportamiento principal.
+3. Habilitar progresivamente PDFs e imágenes escaneadas compatibles.
+4. Incorporar escenarios de mayor complejidad, como Re-OCR, operaciones masivas y procesamiento de correos con Celery chords.
+5. Evaluar posteriormente la integración de Azure Document Intelligence como motor remoto opcional.
+
+Tesseract se prioriza porque ya es el motor principal de Paperless-ngx, funciona localmente y permite producir PDF/A buscables sin depender de servicios externos. Azure se mantiene como capacidad posterior debido a sus dependencias de red, credenciales y costos operativos.
+
+#### 3. ACL y mecanismo de redirección gradual
+
+La ACL actuará como punto de transición entre el procesamiento legado y el nuevo microservicio, evitando que Paperless-ngx dependa directamente de los protocolos y estructuras internas del servicio OCR.
+
+**Flujo objetivo:**
+
+1. El worker de Paperless-ngx alcanza el paso de procesamiento OCR.
+2. Una feature flag determina si corresponde utilizar el motor legado o delegar el trabajo.
+3. Cuando se selecciona el nuevo flujo, `OcrAcl` prepara la configuración del trabajo y publica `DocumentReceived`.
+4. El microservicio consume el evento, procesa el documento y publica `OcrCompleted`.
+5. La ACL valida el resultado y lo adapta al contrato esperado por el pipeline legado.
+6. Paperless-ngx continúa administrando la persistencia, las señales, los metadatos y las operaciones posteriores al OCR.
+
+Los mensajes utilizarán contratos versionados e identificadores como `jobId`, `eventId` y `correlationId`, permitiendo correlacionar operaciones y detectar resultados duplicados.
+
+**Intercambio de archivos.** Se propone utilizar el patrón 'Claim Check', evitando transportar documentos completos dentro de los eventos. La alternativa preferida para la implementación es **MinIO**, mediante almacenamiento de objetos y referencias `objectKey` asociadas a cada trabajo.
+
+También se considera **Shared Volume** como una alternativa relevante, especialmente por su menor complejidad inicial y compatibilidad con el procesamiento basado en rutas de archivos. Sin embargo, compartir volúmenes introduce mayor dependencia de la infraestructura y de las rutas accesibles por ambos componentes. MinIO ofrece una frontera de almacenamiento más independiente y facilita definir permisos específicos por trabajo.
+
+La elección de MinIO se considera **provisional**. El transporte definitivo y su contrato deberán reconciliarse con la documentación de interfaces antes de implementar la integración.
+
+**Estrategia de enrutamiento híbrido.** La redirección combinará elegibilidad funcional y habilitación porcentual:
+
+- Inicialmente, únicamente documentos de prueba y formatos OCR rasterizados soportados podrán utilizar el nuevo servicio.
+- Durante la ejecución en sombra, los resultados externos se compararán con los del legado sin reemplazarlos.
+- Una vez validada la compatibilidad, se habilitará un porcentaje reducido de trabajos elegibles.
+- El porcentaje aumentará progresivamente según las métricas observadas.
+- Los casos no habilitados o incompatibles continuarán utilizando el procesamiento legado.
+
+La feature flag deberá evaluarse por trabajo, de manera que cada ejecución quede asociada a una ruta determinada y pueda identificarse posteriormente.
+
+**Decisión pendiente: integración Celery–Eventos.**
+
+El mecanismo exacto para conectar las tareas Celery existentes con el resultado asíncrono `OcrCompleted` todavía no está definido. Se consideran dos alternativas:
+
+- **Espera acotada:** el worker conserva la ejecución de la tarea y espera el resultado del microservicio hasta un timeout configurado. Simplifica la continuidad del pipeline, pero puede bloquear workers durante operaciones prolongadas.
+- **Reanudación asíncrona:** el worker publica el trabajo y libera recursos; posteriormente se reanuda el pipeline al recibir el resultado. Favorece la escalabilidad, pero requiere administrar estados persistentes y adaptar el comportamiento de las tareas existentes.
+
+La selección deberá realizarse después de validar ambas alternativas frente a `consume_file`, Re-OCR y los Celery chords utilizados en el procesamiento de correos. **No se considera una decisión arquitectónica cerrada en esta etapa.**
+
+#### 4. Riesgos, mitigaciones y estrategia de rollback
+
+La migración conservará temporalmente la ruta de OCR legado para permitir una reversión controlada ante problemas de integración, rendimiento o consistencia.
+
+| Riesgo | Impacto | Mitigación propuesta |
+|---|---|---|
+| Pérdida, duplicación o entrega tardía de eventos | Alto | Contratos versionados, correlación mediante `jobId`, procesamiento idempotente y control de resultados tardíos. |
+| Indisponibilidad del broker o microservicio | Alto | Timeouts, reintentos acotados y suspensión automática o manual del nuevo enrutamiento. |
+| Diferencias entre los resultados del OCR legado y externo | Alto | Corpus de caracterización y comparación de texto, errores, PDF/A y metadatos relevantes antes del despliegue gradual. |
+| Bloqueo de workers Celery | Alto | Validar la estrategia de espera o reanudación, su consumo de recursos y la compatibilidad con los chords. |
+| Inconsistencia entre archivos y base de datos | Alto | Mantener la persistencia final en Paperless-ngx, verificar checksums y evitar aplicar resultados incompletos o duplicados. |
+| Acceso no autorizado o exposición de documentos | Alto | Credenciales separadas, permisos mínimos de almacenamiento, validación de contratos y autenticación mediante Keycloak cuando corresponda. |
+
+**Procedimiento de rollback controlado:**
+
+1. **Detener nuevas redirecciones:** desactivar la feature flag para que los nuevos trabajos elegibles regresen al OCR legado.
+2. **Identificar trabajos en curso:** consultar los trabajos pendientes, sus identificadores y el estado de procesamiento.
+3. **Controlar resultados tardíos:** impedir que respuestas de trabajos cancelados, reemplazados o ya aplicados sobrescriban resultados válidos.
+4. **Recuperar trabajos afectados:** reintentar o reprocesar mediante el legado únicamente aquellos trabajos cuyo resultado no se haya aplicado correctamente.
+5. **Verificar consistencia:** comprobar texto, archivos, registros de base de datos e índices afectados.
+6. **Restablecer la migración:** reactivar progresivamente el nuevo flujo después de corregir el problema y completar las pruebas correspondientes.
+
+El rollback no debe limitarse a apagar la feature flag: los trabajos ya publicados pueden continuar ejecutándose y emitir resultados posteriormente. Por ello, será necesario conservar su trazabilidad y definir checkpoints de reversión. Cabe aclarar que los mecanismos concretos de cancelación, compensación y recuperación permanecen sujetos al diseño definitivo de integración con Celery.
+
+#### 5. Métricas iniciales y criterios de validación
+
+La validación utilizará una línea base obtenida del OCR legado y mediciones progresivas durante la PoC, la ejecución en sombra y el enrutamiento gradual.
+
+| Métrica | Qué se evaluará | Criterio preliminar |
+|---|---|---|
+| **OCR success rate** | Proporción de trabajos completados correctamente. | No inferior a la línea base del legado para el mismo conjunto de documentos. |
+| **Latencia OCR** | Tiempo de procesamiento por documento, considerando tamaño y número de páginas. | P95 no superior al 120 % de la línea base comparable, como objetivo inicial sujeto a calibración. |
+| **Contract error rate** | Mensajes rechazados por incumplir el contrato. | 0 errores en las pruebas de contrato y en el tráfico habilitado. |
+| **Result consistency** | Compatibilidad del texto, PDF de archivo y resultados relevantes. | Sin diferencias críticas; tolerancias de texto definidas mediante el corpus de caracterización. |
+| **Fallback / rollback rate** | Trabajos que requieren volver al procesamiento legado. | Tendencia decreciente; cualquier incremento sostenido activa revisión. |
+| **Pending job age** | Tiempo que permanece un trabajo sin resultado terminal. | Ningún trabajo debe superar su deadline sin registrar un fallo o activar recuperación. |
+| **Duplicate application rate** | Resultados aplicados más de una vez al estado legado. | 0 aplicaciones duplicadas. |
+
+Los umbrales anteriores constituyen objetivos de diseño preliminares, no resultados medidos. Deberán ajustarse utilizando el corpus de referencia y los resultados de las pruebas de integración.
+
+**Validación progresiva:**
+
+- **Preparación:** verificar contratos, autenticación, traducción de resultados y comportamiento del mock.
+- **Ejecución en sombra:** comparar resultados del legado y del microservicio sin modificar los documentos existentes.
+- **Migración gradual:** monitorear errores, latencia, resultados inconsistentes y trabajos pendientes durante cada incremento de tráfico.
+- **Consolidación:** confirmar que los escenarios soportados mantienen el comportamiento esperado y que el mecanismo de rollback ha sido probado.
+
+El monitoreo utilizará métricas, logs estructurados y trazas correlacionadas mediante `jobId`, `correlationId` y `traceparent`, siguiendo la arquitectura de observabilidad propuesta. La ampliación del tráfico requerirá evidencia satisfactoria de la etapa anterior y aprobación del equipo. Se detendrá el incremento ante errores críticos de contrato, pérdida de trabajos, aplicación duplicada de resultados, inconsistencias de persistencia o degradaciones sostenidas que superen los umbrales acordados.
+
+Este enfoque permite evaluar la migración de forma incremental y reversible, conservando la continuidad funcional de Paperless-ngx mientras se extrae progresivamente el procesamiento OCR.
+
+**Referencias internas:** Spike US-008 (OCR Microservice Extraction Analysis), ADR US-009 (revisión 2), inventario de integraciones OCR, tabla de fronteras y dependencias, diagramas C4 Nivel 2 y roadmap incremental de la Actividad 3.
 
 ---
 
