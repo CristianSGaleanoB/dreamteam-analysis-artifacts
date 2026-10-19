@@ -687,8 +687,6 @@ Las siguientes decisiones proceden del ADR-OCR, los contratos de integración y 
 
 #### 3. Hallazgos y limitaciones de la PoC
 
-**Estado actual:** No se dispone todavía de una ejecución validada de la PoC. Los hallazgos deberán completarse utilizando las pruebas y evidencias publicadas por P3.
-
 | Caso evaluado | Hallazgo observado | Limitación o impacto | Evidencia |
 |---|---|---|---|
 | Flujo exitoso ACL -> OCR mock -> ACL | Pendiente | Pendiente | Pendiente |
@@ -725,7 +723,7 @@ Los ajustes deberán contrastarse con el ADR-OCR, el diseño C4 y los contratos 
 
 ## Actividad #3 - Planificación de Migración Segura e Incremental
 
-### Definición de Interfaces 
+### 1. Definición de Interfaces 
 #### Identificación y documentación de las interfaces necesarias para la implementación del microservicio OCR, incluyendo los endpoints de consumo, eventos, triggers y flujos de autenticación.
 **1. Interfaces y endpoints de gestión del entorno**   
 
@@ -886,8 +884,7 @@ sequenceDiagram
   - La ubicación definitiva de los artefactos de contrato la decide P1; no se asume el directorio eliminado `docs/interfaces/ocr/`. La versión mayor va en el nombre del canal y `schemaVersion` en el payload.
   - En CI se validan los ejemplos contra los JSON Schemas y los archivos OpenAPI y AsyncAPI (Spectral y AsyncAPI CLI). 
 
-### Roadmap incremental de migración
-
+### 2. Roadmap incremental de migración
 
 **Decisiones que gobiernan el roadmap**
 
@@ -903,6 +900,136 @@ sequenceDiagram
 | 2 | Implementar OCR en sombra sin aplicar resultados al legado | Servicio observable y corpus de pruebas | Se comparan texto OCR, PDF de archivo, errores y latencia contra la línea base | La diferencia supera el umbral acordado o los objetos no se limpian | Por planificar |
 | 3 | Enrutamiento gradual al servicio OCR | Evidencia verde de PoC, monitoreo y switch de rollback | Un grupo limitado de PDFs e imágenes escaneadas completa sin elevar errores ni timeouts | Se excede umbral de error/timeout; apagar la flag y conservar la ruta legado | Por planificar |
 | 4 | Ampliar el enrutamiento y retirar el OCR rasterizado legado | Evidencia estable y aprobación de P4 | Se cubren documentos escaneados, reintentos, recuperación y limpieza de objetos acordados | Reactivar ruta legado hasta corregir el defecto | Por planificar |
+
+#### Plan de éxito, monitoreo y validación de la migración
+
+##### Objetivo y criterios generales de éxito
+
+El propósito de este plan es establecer cómo se evaluará y supervisará la extracción incremental del OCR de Paperless-ngx, siguiendo las fases 0–4 definidas en el roadmap del equipo.
+
+La migración se considerará exitosa cuando el microservicio OCR pueda sustituir progresivamente el procesamiento rasterizado del monolito sin comprometer la continuidad del servicio, la integridad de los documentos ni las funcionalidades que dependen del texto extraído.
+
+Para ello, se establecen los siguientes criterios generales:
+
+- **Continuidad funcional:** los documentos no habilitados para la migración deben seguir procesándose mediante el OCR legado.
+- **Compatibilidad:** los resultados del microservicio deben mantener el comportamiento esperado por Paperless-ngx, incluyendo texto, archivos de salida y estados de procesamiento.
+- **Integridad:** ningún resultado debe aplicarse dos veces, sobrescribir una versión incorrecta o dejar inconsistencias entre archivos y base de datos.
+- **Confiabilidad:** los errores, timeouts y trabajos sin respuesta deben detectarse y gestionarse sin perder su trazabilidad.
+- **Reversibilidad:** durante la migración gradual debe ser posible detener nuevas redirecciones y recuperar los trabajos afectados mediante el flujo legado.
+- **Observabilidad:** cada trabajo debe poder rastrearse desde su delegación a la ACL hasta su finalización o fallo.
+
+Estos criterios complementan las condiciones de éxito del roadmap y servirán como referencia para autorizar el avance entre fases.
+
+##### Métricas, umbrales y alertas
+
+El monitoreo se basará en una línea base obtenida del OCR legado durante la fase 0. Las métricas se compararán utilizando documentos de características equivalentes, considerando formato, tamaño y número de páginas.
+
+| Métrica | Método de seguimiento | Criterio preliminar | Condición de alerta |
+|---|---|---|---|
+| **Tasa de éxito OCR** | Relación entre trabajos completados correctamente y trabajos procesados, distinguiendo resultados válidos de errores técnicos. | No inferior a la línea base del legado para documentos comparables. | Incremento sostenido de fallos respecto a la línea base. |
+| **Latencia P95** | Medición del tiempo transcurrido desde la delegación del trabajo hasta la recepción del resultado terminal. | P95 ≤ 120 % de la línea base comparable. | Superación sostenida del objetivo de latencia. |
+| **Errores de contrato** | Conteo de mensajes rechazados por esquemas inválidos o versiones incompatibles. | 0 errores durante las pruebas de contrato y el tráfico habilitado. | Cualquier incompatibilidad detectada. |
+| **Aplicación duplicada de resultados** | Registro de intentos de aplicación y estado final por `jobId`. | 0 resultados aplicados más de una vez. | Cualquier aplicación duplicada confirmada. |
+| **Trabajos sin respuesta** | Seguimiento de trabajos pendientes y tiempo transcurrido respecto a su deadline. | Todo trabajo vencido debe registrar un resultado de fallo o activar recuperación. | Trabajos que superen su deadline sin gestión. |
+| **Consistencia de archivos y resultados** | Validación de referencias, checksums, texto y PDF de archivo cuando corresponda. | 0 inconsistencias críticas de persistencia. | Archivo faltante, checksum inválido o resultado aplicado al documento equivocado. |
+| **Uso de fallback / rollback** | Conteo de trabajos redirigidos nuevamente al procesamiento legado por fallos del nuevo flujo. | Mantener una tendencia estable o decreciente durante cada incremento. | Incremento sostenido de recuperaciones por error. |
+| **Limpieza de objetos temporales** | Verificación de objetos de entrada y salida asociados a trabajos finalizados. | Sin objetos huérfanos fuera del período de retención definido. | Acumulación de objetos que debieron eliminarse. |
+
+Los umbrales son objetivos preliminares, no mediciones realizadas. El valor propuesto para P95 y las tolerancias de comparación deben calibrarse con el corpus y la línea base de la fase 0, antes de utilizarse como condiciones definitivas de aceptación.
+
+Se distinguirán dos niveles de alerta:
+
+- **Crítica:** pérdida de trabajos, aplicación duplicada, incumplimiento de contratos, corrupción de archivos o inconsistencias de persistencia. Requiere detener la ampliación del tráfico y evaluar rollback.
+- **De degradación:** aumento sostenido de latencia, errores técnicos, trabajos pendientes o acumulación de objetos temporales. Requiere investigación y puede detener el avance si supera los umbrales acordados.
+
+##### Mecanismos de monitoreo y observabilidad
+
+La observabilidad utilizará la interfaz I-8 del diseño propuesto, basada en OpenTelemetry, junto con los eventos y endpoints ya definidos en los contratos de integración.
+
+**Logs estructurados**
+
+La ACL y el microservicio registrarán los principales cambios de estado de cada trabajo: delegación, recepción del evento, inicio de procesamiento, finalización, error, reintento y aplicación del resultado.
+
+Cada registro deberá incluir `jobId`, `correlationId`, tipo de evento, estado y marca temporal. No se almacenará el contenido OCR ni información sensible del documento en los logs.
+
+**Métricas operativas**
+
+Se recopilarán contadores de trabajos procesados, completados, fallidos, reintentados y pendientes, además de distribuciones de latencia.
+
+También se supervisarán la disponibilidad del servicio mediante `/health/live` y `/health/ready`, los errores de validación y el crecimiento de objetos temporales en MinIO.
+
+**Trazabilidad distribuida**
+
+Los identificadores `correlationId` y `traceparent` permitirán seguir una operación a través del worker, la ACL, el Event Broker y el microservicio OCR.
+
+La correlación deberá permitir identificar dónde ocurrió una demora o fallo, incluso cuando el procesamiento se realice mediante eventos asíncronos.
+
+**Seguimiento de trabajos**
+
+El endpoint `GET /ocr/jobs/{jobId}` permitirá consultar el estado del procesamiento cuando sea necesario realizar un diagnóstico. Esta consulta es complementaria al flujo de eventos y no sustituye `OcrCompleted` como canal de entrega de resultados.
+
+La configuración específica de dashboards, herramientas de alertamiento y almacenamiento de métricas se definirá durante la implementación. Este plan establece qué información debe estar disponible, sin asumir que la infraestructura de monitoreo ya se encuentra desplegada.
+
+##### Checkpoints de avance y rollback
+
+Los checkpoints complementan el roadmap existente y se aplicarán antes de avanzar a la siguiente fase. No modifican sus incrementos ni sus dependencias.
+
+| Fase del roadmap | Checkpoint de control | Acción ante incumplimiento |
+|---|---|---|
+| **0. Caracterización** | Corpus reproducible y línea base documentada para texto, archivos, errores y latencia. | No iniciar comparaciones ni habilitar tráfico hasta completar la referencia. |
+| **1. Preparación** | Contratos válidos, aislamiento de objetos por `jobId`, mock verificable y ruta legado sin cambios con la flag apagada. | Mantener la flag desactivada y corregir la integración. |
+| **2. Ejecución en sombra** | Resultados comparables con el legado, diferencias revisadas, trazabilidad completa y limpieza de objetos verificada. | Suspender la ejecución en sombra y conservar exclusivamente los resultados del legado. |
+| **3. Enrutamiento gradual** | Métricas dentro de los límites acordados, sin inconsistencias críticas y con recuperación verificada. | Detener nuevas redirecciones y ejecutar rollback controlado de los trabajos afectados. |
+| **4. Consolidación** | Cobertura funcional validada, estabilidad sostenida y aprobación del equipo antes de retirar el OCR legado. | Mantener la implementación legado disponible; posponer su retirada o restaurarla si aún es recuperable. |
+
+**Procedimiento general de rollback controlado**
+
+Durante las fases en las que exista tráfico real hacia el microservicio:
+
+1. **Suspender nuevas redirecciones:** desactivar la feature flag para que los nuevos trabajos vuelvan a utilizar el OCR legado.
+2. **Identificar trabajos afectados:** localizar los `jobId` pendientes, fallidos o todavía en ejecución.
+3. **Controlar resultados tardíos:** impedir que eventos recibidos después del rollback sobrescriban resultados ya aplicados o correspondientes a otra versión del documento.
+4. **Recuperar trabajos incompletos:** determinar cuáles requieren reintento o reprocesamiento mediante el motor legado, evitando duplicaciones.
+5. **Verificar la consistencia:** revisar texto, referencias de archivos, checksums y estado final de los trabajos recuperados.
+6. **Registrar el incidente:** documentar la causa, los trabajos afectados, la acción aplicada y las condiciones necesarias para reanudar la migración.
+
+La desactivación de la feature flag no cancela automáticamente los trabajos previamente publicados. Por ello, el control de resultados tardíos y la idempotencia son requisitos para una recuperación segura.
+
+El mecanismo concreto de espera o reanudación entre Celery y `OcrCompleted`, así como la cancelación de trabajos en curso, permanece como **decisión técnica pendiente**. Su resolución deberá validarse antes de habilitar tráfico real en la fase 3. Asimismo, la retirada definitiva del OCR legado en la fase 4 solo deberá aprobarse cuando exista suficiente evidencia de estabilidad y se haya definido la estrategia de recuperación posterior a su eliminación.
+
+##### Estrategia de validación y aceptación
+
+La validación se realizará progresivamente y estará vinculada a los checkpoints del roadmap, reutilizando las evidencias documentadas por P3 sin duplicar su matriz de pruebas.
+
+**Validación de integración**
+
+Durante la preparación se verificarán la publicación y recepción de `DocumentReceived` y `OcrCompleted`, la traducción de resultados mediante `OcrAcl`, la compatibilidad de esquemas, la correlación por `jobId` y el control de acceso a los objetos de cada trabajo.
+
+También deberán probarse los escenarios mínimos de la PoC: flujo exitoso, servicio no disponible o timeout, y recepción de un resultado inválido o duplicado.
+
+**Validación funcional**
+
+En la ejecución en sombra se utilizará un corpus representativo de PDFs e imágenes escaneadas para comparar el texto extraído, la generación de archivos de salida, los errores y el comportamiento frente a documentos problemáticos.
+
+Las diferencias se clasificarán según su impacto. No se exigirá necesariamente igualdad exacta entre textos OCR cuando existan variaciones aceptables, pero las diferencias que afecten la integridad del documento o su procesamiento posterior deberán resolverse antes de avanzar.
+
+**Validación operativa**
+
+Durante el enrutamiento gradual se revisarán las métricas de éxito, latencia, contratos, trazabilidad, trabajos pendientes y consistencia de archivos.
+
+Antes de incrementar el tráfico se comprobará que las alertas funcionan y que la recuperación de trabajos afectados puede ejecutarse sin aplicar resultados duplicados.
+
+**Aceptación y cierre**
+
+Cada fase se considerará aceptada cuando:
+
+- Sus criterios de éxito y checkpoints estén satisfechos.
+- No existan incidentes críticos de integridad o compatibilidad sin resolver.
+- Las métricas cumplan los umbrales acordados o las desviaciones estén justificadas.
+- Las evidencias correspondientes estén documentadas y sean reproducibles.
+- El equipo autorice expresamente el avance a la siguiente fase.
+
+**Referencias internas:** roadmap incremental de migración, contratos OCR (interfaces I-1 a I-9), ADR-OCR US-009, Spike US-008, plan inicial Strangler Fig (P4) y evidencias de la PoC en `pocs/lab03/evidence/`.
 
 #### Actualización de la documentación oficial en Gitlab Wiki
 **Enlace de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/architecture/OCR-Interfaces-and-Contracts
