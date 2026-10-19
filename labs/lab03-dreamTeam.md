@@ -589,7 +589,7 @@ Este enfoque permite evaluar la migración de forma incremental y reversible, co
 
 ## Actividad #2 - Prueba de Concepto (PoC) – Anti-Corruption Layer (ACL)
 
-### Formalizar el Diseño de la ACL 
+### 1. Formalizar el Diseño de la ACL 
 #### Diagrama C4 nivel 2
 **Phase 1 (To-Be - OCR Extraction)**  
 ![phase1](images/lab03/containers_phase1.png)
@@ -638,10 +638,9 @@ Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core).
 #### Actualización de la documentación oficial en Gitlab Wiki
 **Enlace de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/architecture/c4-containers 
 
-
 ---
 
-### Espacio de trabajo P3: evidencia, pruebas y hallazgos de la PoC
+### 2. Espacio de trabajo P3: evidencia, pruebas y hallazgos de la PoC
 
 **Estado:** En espera de que P2 publique una PoC ejecutable en [`pocs/lab03/`](../pocs/lab03/README.md). P3 puede preparar la tabla de evidencia ahora, pero no debe registrar resultados antes de ejecutar el comando documentado.
 
@@ -652,6 +651,77 @@ Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core).
 | Evento de finalización inválido o duplicado | _PoC pendiente de P2_ | La ACL rechaza o deduplica sin corromper el estado legado | _No ejecutado_ |  |  |
 
 ---
+
+### 3. Registro de decisiones técnicas, riesgos y limitaciones de la PoC (P4)
+
+#### 1. Decisiones técnicas
+
+Las siguientes decisiones proceden del ADR-OCR, los contratos de integración y el diseño C4. Constituyen la base arquitectónica de la PoC, pero no representan resultados experimentales.
+
+| ID | Decisión o criterio de diseño | Justificación | Estado de validación |
+|---|---|---|---|
+| D-01 | Mantener `OcrAcl` dentro del monolito como adaptador de integración. | Evita que el microservicio dependa de modelos internos de Paperless-ngx. | Pendiente de PoC |
+| D-02 | Utilizar los eventos `DocumentReceived` y `OcrCompleted` como mecanismo principal de integración. | Mantiene la arquitectura asíncrona definida en el ADR; REST queda reservado para estado y salud. | Pendiente de PoC |
+| D-03 | Utilizar contratos versionados y `jobId` como identificador de idempotencia. | Facilita la validación de mensajes y evita aplicar resultados duplicados. | Pendiente de pruebas |
+| D-04 | Mantener la persistencia, los permisos y las reglas de negocio en Paperless-ngx. | Conserva al monolito como fuente de verdad durante la extracción. | Pendiente de pruebas de integración |
+| D-05 | Emplear inicialmente un mock del servicio OCR. | Permite evaluar la comunicación y traducción de resultados antes de integrar motores OCR reales. | Pendiente de implementación |
+| D-06 | Mantener abierta la estrategia de integración entre Celery y los eventos. | Debe comprobarse su compatibilidad con `consume_file`, Re-OCR y los Celery chords. | Decisión abierta |
+
+**Decisiones que deberán actualizarse tras la PoC:**
+
+| ID | Aspecto por resolver | Alternativas o criterio de evaluación | Decisión final |
+|---|---|---|---|
+| PD-01 | Integración Celery–Eventos | Espera acotada o reanudación asíncrona, según las pruebas. | Pendiente |
+| PD-02 | Recuperación ante fallos | Timeout, reintentos, idempotencia y tratamiento de resultados tardíos. | Pendiente |
+| PD-03 | Intercambio de archivos | Reconciliar MinIO y Shared Volume con los contratos definitivos. | Pendiente |
+
+#### 2. Riesgos y mitigaciones
+
+| Riesgo | Impacto | Mitigación propuesta | Verificación |
+|---|---|---|---|
+| Servicio OCR no disponible o sin respuesta. | Alto | Timeout explícito, fallo controlado y política de reintentos acotada. | Pendiente |
+| Eventos duplicados o resultados tardíos. | Alto | Deduplicación mediante `jobId` y validación del estado del trabajo. | Pendiente |
+| Resultados incompatibles con el modelo legado. | Alto | Validación de contratos y pruebas de traducción en la ACL. | Pendiente |
+| Bloqueo o finalización incorrecta de tareas Celery. | Alto | Evaluar la estrategia de espera o reanudación y los efectos sobre los chords. | Pendiente |
+| Pérdida de trazabilidad entre solicitudes y resultados. | Medio | Uso de `jobId`, `correlationId` y logs estructurados. | Pendiente |
+
+#### 3. Hallazgos y limitaciones de la PoC
+
+**Estado actual:** No se dispone todavía de una ejecución validada de la PoC. Los hallazgos deberán completarse utilizando las pruebas y evidencias publicadas por P3.
+
+| Caso evaluado | Hallazgo observado | Limitación o impacto | Evidencia |
+|---|---|---|---|
+| Flujo exitoso ACL -> OCR mock -> ACL | Pendiente | Pendiente | Pendiente |
+| Servicio no disponible o timeout | Pendiente | Pendiente | Pendiente |
+| Mensaje inválido o duplicado | Pendiente | Pendiente | Pendiente |
+
+**Limitaciones conocidas del alcance inicial:**
+
+- El mock no demuestra la precisión ni el rendimiento de Tesseract o Azure.
+- La integración completa con el pipeline de Paperless-ngx requiere validación posterior.
+- Los resultados de la PoC no permitirán afirmar que la migración está lista para producción sin pruebas adicionales.
+
+#### 4. Ajustes arquitectónicos derivados de las pruebas
+
+Esta sección se completará únicamente cuando existan resultados verificables.
+
+| Hallazgo o problema detectado | Ajuste propuesto | Justificación | Estado |
+|---|---|---|---|
+| Pendiente de pruebas | Pendiente | Pendiente | No evaluado |
+
+Los ajustes deberán contrastarse con el ADR-OCR, el diseño C4 y los contratos vigentes antes de considerarse decisiones definitivas.
+
+#### 5. Próximos pasos
+
+1. Esperar la implementación ejecutable de P2 en `pocs/lab03/ocr-acl/`.
+2. Revisar las pruebas reproducibles y evidencias documentadas por P3.
+3. Actualizar el registro de decisiones con los comportamientos realmente verificados.
+4. Identificar riesgos confirmados, limitaciones y ajustes arquitectónicos necesarios.
+5. Revisar la coherencia del resultado con el plan Strangler Fig y los criterios de migración segura de la Actividad 3.
+
+**Referencias:** ADR-OCR (US-009), Spike US-008, diagramas C4 Nivel 2, contratos de integración OCR y evidencias de la PoC en `pocs/lab03/evidence/`.
+
+--- 
 
 ## Actividad #3 - Planificación de Migración Segura e Incremental
 
