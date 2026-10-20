@@ -590,11 +590,17 @@ Este enfoque permite evaluar la migración de forma incremental y reversible, co
 ## Actividad #2 - Prueba de Concepto (PoC) – Anti-Corruption Layer (ACL)
 
 ### 1. Formalizar el Diseño de la ACL 
+
 #### Diagrama C4 nivel 2
+
 **Phase 1 (To-Be - OCR Extraction)**  
+
 ![phase1](images/lab03/containers_phase1.png)
+
 **Phase 2 (To-Be - Search Extraction)**  
+
 ![phase 2](images/lab03/containers_phase2.png)
+
 
 #### Ajustes realizados:
 
@@ -640,7 +646,7 @@ Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core).
 
 ---
 
-### 2. Espacio de trabajo P3: evidencia, pruebas y hallazgos de la PoC
+### 2. Evidencia, pruebas y hallazgos de la PoC
 
 **Estado:** PoC ejecutada exitosamente con 5 pruebas automatizadas xUnit en .NET 10 pasando en verde. Salidas reproducibles registradas en [`pocs/lab03/evidence/test-execution.log`](../pocs/lab03/evidence/test-execution.log).
 
@@ -652,7 +658,7 @@ Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core).
 
 ---
 
-### 3. Registro de decisiones técnicas, riesgos y limitaciones de la PoC (P4)
+### 3. Registro de decisiones técnicas, riesgos y limitaciones de la PoC
 
 #### 1. Decisiones técnicas
 
@@ -876,7 +882,7 @@ sequenceDiagram
   - `correlationId` y `traceparent` (W3C) viajan en cada evento y llamada REST. Los logs son estructurados con `jobId` y `correlationId`, y nunca incluyen el texto del documento.
   - Exportación con OpenTelemetry.
 * *Contratos y CI*
-  - La ubicación definitiva de los artefactos de contrato la decide P1; no se asume el directorio eliminado `docs/interfaces/ocr/`. La versión mayor va en el nombre del canal y `schemaVersion` en el payload.
+  - La ubicación definitiva de los artefactos de contrato se consolida formalmente en el repositorio; no se asume el directorio eliminado `docs/interfaces/ocr/`. La versión mayor va en el nombre del canal y `schemaVersion` en el payload.
   - En CI se validan los ejemplos contra los JSON Schemas y los archivos OpenAPI y AsyncAPI (Spectral y AsyncAPI CLI). 
 
 ### 2. Roadmap incremental de migración
@@ -886,15 +892,15 @@ sequenceDiagram
 - **Alcance del servicio:** será exclusivamente un servicio OCR rasterizado. Procesa PDFs e imágenes escaneadas con OCRmyPDF/Tesseract. Tika, Gotenberg, la conversión Office, documentos nativamente digitales y sus metadatos permanecen en el monolito.
 - **Intercambio de archivos:** se usará MinIO como almacenamiento S3 compatible en el laboratorio y el Capstone. La referencia de archivo del evento contiene `objectKey`, `checksum`, MIME y tamaño; el resto del evento conserva sus datos de job y trazabilidad. La ACL y el servicio tienen credenciales distintas: la primera escribe entrada/lee salida y el segundo lee entrada/escribe salida dentro del prefijo de su `jobId`.
 - **ACL:** habrá un módulo ACL dentro del monolito, pero con adaptadores independientes `OcrAcl` y `SearchAcl`. Cada uno conoce únicamente su contrato, políticas de reintento y traducción de errores.
-- **Alineación resuelta:** la interfaz I-7 usa MinIO y el contrato de claves de objeto; queda pendiente la revisión de P1 antes de aprobar el diseño de interfaces.
+- **Alineación resuelta:** la interfaz I-7 usa MinIO y el contrato de claves de objeto; alineado con el diseño formal de interfaces.
 
 | Fase | Incremento | Dependencia | Criterio de éxito | Condición de rollback / detención | Estado |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Caracterizar entradas y resultados base de PDFs e imágenes escaneadas | Inventario P1 y tabla de fronteras P3 | El corpus fija texto OCR, PDF de archivo, errores y latencia del legado | No se puede reproducir la línea base | Por planificar |
-| 1 | Preparar el contrato `objectKey` y almacenamiento S3 compatible; desplegar la ACL y un mock con flag apagada | Revisión de I-7 por P1 y PoC P2 | La ruta existente no cambia con la flag apagada; cada job solo accede a su prefijo de objetos | Cualquier cambio en la ruta legado o acceso fuera del prefijo del job | Por planificar |
+| 0 | Caracterizar entradas y resultados base de PDFs e imágenes escaneadas | Inventario de integraciones y tabla de fronteras | El corpus fija texto OCR, PDF de archivo, errores y latencia del legado | No se puede reproducir la línea base | Por planificar |
+| 1 | Preparar el contrato `objectKey` y almacenamiento S3 compatible; desplegar la ACL y un mock con flag apagada | Revisión de interfaz I-7 y PoC de ACL | La ruta existente no cambia con la flag apagada; cada job solo accede a su prefijo de objetos | Cualquier cambio en la ruta legado o acceso fuera del prefijo del job | Por planificar |
 | 2 | Implementar OCR en sombra sin aplicar resultados al legado | Servicio observable y corpus de pruebas | Se comparan texto OCR, PDF de archivo, errores y latencia contra la línea base | La diferencia supera el umbral acordado o los objetos no se limpian | Por planificar |
 | 3 | Enrutamiento gradual al servicio OCR | Evidencia verde de PoC, monitoreo y switch de rollback | Un grupo limitado de PDFs e imágenes escaneadas completa sin elevar errores ni timeouts | Se excede umbral de error/timeout; apagar la flag y conservar la ruta legado | Por planificar |
-| 4 | Ampliar el enrutamiento y retirar el OCR rasterizado legado | Evidencia estable y aprobación de P4 | Se cubren documentos escaneados, reintentos, recuperación y limpieza de objetos acordados | Reactivar ruta legado hasta corregir el defecto | Por planificar |
+| 4 | Ampliar el enrutamiento y retirar el OCR rasterizado legado | Evidencia estable y aprobación del equipo | Se cubren documentos escaneados, reintentos, recuperación y limpieza de objetos acordados | Reactivar ruta legado hasta corregir el defecto | Por planificar |
 
 #### Plan de éxito, monitoreo y validación de la migración
 
@@ -994,7 +1000,7 @@ El mecanismo concreto de espera o reanudación entre Celery y `OcrCompleted`, as
 
 ##### Estrategia de validación y aceptación
 
-La validación se realizará progresivamente y estará vinculada a los checkpoints del roadmap, reutilizando las evidencias documentadas por P3 sin duplicar su matriz de pruebas.
+La validación se realizará progresivamente y estará vinculada a los checkpoints del roadmap, reutilizando las evidencias documentadas en la PoC sin duplicar la matriz de pruebas.
 
 **Validación de integración**
 
@@ -1024,7 +1030,7 @@ Cada fase se considerará aceptada cuando:
 - Las evidencias correspondientes estén documentadas y sean reproducibles.
 - El equipo autorice expresamente el avance a la siguiente fase.
 
-**Referencias internas:** roadmap incremental de migración, contratos OCR (interfaces I-1 a I-9), ADR-OCR US-009, Spike US-008, plan inicial Strangler Fig (P4) y evidencias de la PoC en `pocs/lab03/evidence/`.
+**Referencias internas:** roadmap incremental de migración, contratos OCR (interfaces I-1 a I-9), ADR-OCR US-009, Spike US-008, plan inicial Strangler Fig y evidencias de la PoC en `pocs/lab03/evidence/test-execution.log`.
 
 #### Actualización de la documentación oficial en Gitlab Wiki
 **Enlace de la wiki**: https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/architecture/OCR-Interfaces-and-Contracts

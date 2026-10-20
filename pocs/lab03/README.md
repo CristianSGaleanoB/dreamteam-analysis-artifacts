@@ -6,11 +6,11 @@ Este directorio contiene la evidencia ejecutable del Laboratorio 3. Incluye la i
 
 ```text
 pocs/lab03/
-├── ocr-acl/       # P2: Implementación modular en C# (.NET 10), configuración y pruebas ejecutables de ACL
-└── evidence/      # P3: Salidas reproducibles, capturas y evidencias de ejecución
+├── ocr-acl/       # Implementación modular en C# (.NET 10), configuración y pruebas ejecutables de ACL
+└── evidence/      # Salidas reproducibles, logs de prueba y evidencias de ejecución
 ```
 
-## Estado de la PoC (P2)
+## Estado de la PoC
 * **Solución:** `PaperlessAcl.sln` (.NET 10 SDK).
 * **Módulos implementados:**
   * `PaperlessAcl.Abstractions`: Primitivas de eventos (`EventEnvelope<T>`), almacén de idempotencia (`IJobStore`) y patrón `AclResult<T>`.
