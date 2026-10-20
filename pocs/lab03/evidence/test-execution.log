@@ -1,0 +1,28 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PaperlessAcl.Abstractions -> /home/cato/jala-u/software-development-6/analysis-artifacts/pocs/lab03/ocr-acl/src/PaperlessAcl.Abstractions/bin/Debug/net10.0/PaperlessAcl.Abstractions.dll
+  PaperlessAcl.Ocr -> /home/cato/jala-u/software-development-6/analysis-artifacts/pocs/lab03/ocr-acl/src/PaperlessAcl.Ocr/bin/Debug/net10.0/PaperlessAcl.Ocr.dll
+  PaperlessAcl.Search -> /home/cato/jala-u/software-development-6/analysis-artifacts/pocs/lab03/ocr-acl/src/PaperlessAcl.Search/bin/Debug/net10.0/PaperlessAcl.Search.dll
+  PaperlessAcl.Ocr.Mock -> /home/cato/jala-u/software-development-6/analysis-artifacts/pocs/lab03/ocr-acl/src/PaperlessAcl.Ocr.Mock/bin/Debug/net10.0/PaperlessAcl.Ocr.Mock.dll
+  PaperlessAcl.Tests -> /home/cato/jala-u/software-development-6/analysis-artifacts/pocs/lab03/ocr-acl/tests/PaperlessAcl.Tests/bin/Debug/net10.0/PaperlessAcl.Tests.dll
+Test run for /home/cato/jala-u/software-development-6/analysis-artifacts/pocs/lab03/ocr-acl/tests/PaperlessAcl.Tests/bin/Debug/net10.0/PaperlessAcl.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.2-dev (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+/home/cato/jala-u/software-development-6/analysis-artifacts/pocs/lab03/ocr-acl/tests/PaperlessAcl.Tests/bin/Debug/net10.0/PaperlessAcl.Tests.dll
+[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.12)
+[xUnit.net 00:00:00.18]   Discovering: PaperlessAcl.Tests
+[xUnit.net 00:00:00.25]   Discovered:  PaperlessAcl.Tests
+[xUnit.net 00:00:00.30]   Starting:    PaperlessAcl.Tests
+[xUnit.net 00:00:00.88]   Finished:    PaperlessAcl.Tests
+  Passed PaperlessAcl.Tests.SearchAclExtensibilityTests.SearchAclAdapterStub_CanCoexistInSameProject_ReadyForPhase2 [18 ms]
+  Passed PaperlessAcl.Tests.IdempotencyAndDuplicationTests.HandleOcrCompletedEventAsync_DuplicateEvent_RejectsWithoutCorruptingState [36 ms]
+  Passed PaperlessAcl.Tests.HappyPathTests.ProcessDocumentAsync_HappyPath_TranslatesAndAppliesOcrResult [53 ms]
+  Passed PaperlessAcl.Tests.FailureAndTimeoutTests.ProcessDocumentAsync_ServiceTimeout_RetriesAndReturnsControlledTimeoutFailure [493 ms]
+  Passed PaperlessAcl.Tests.FailureAndTimeoutTests.ProcessDocumentAsync_ServiceUnavailable_RetriesAndReturnsServiceUnavailableFailure [2 ms]
+
+Test Run Successful.
+Total tests: 5
+     Passed: 5
+ Total time: 2.0730 Seconds

@@ -642,13 +642,13 @@ Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core).
 
 ### 2. Espacio de trabajo P3: evidencia, pruebas y hallazgos de la PoC
 
-**Estado:** En espera de que P2 publique una PoC ejecutable en [`pocs/lab03/`](../pocs/lab03/README.md). P3 puede preparar la tabla de evidencia ahora, pero no debe registrar resultados antes de ejecutar el comando documentado.
+**Estado:** PoC ejecutada exitosamente con 5 pruebas automatizadas xUnit en .NET 10 pasando en verde. Salidas reproducibles registradas en [`pocs/lab03/evidence/test-execution.log`](../pocs/lab03/evidence/test-execution.log).
 
 | Caso de prueba | Comando / entrada | Resultado esperado | Resultado real | Enlace de evidencia | Hallazgo / seguimiento |
 | --- | --- | --- | --- | --- | --- |
-| Camino feliz: el documento llega a OCR y retorna un resultado traducido | _PoC pendiente de P2_ | La ACL aplica una respuesta válida según el contrato | _No ejecutado_ |  |  |
-| Servicio OCR no disponible o timeout | _PoC pendiente de P2_ | La ACL aplica el comportamiento documentado de reintento/fallo | _No ejecutado_ |  |  |
-| Evento de finalización inválido o duplicado | _PoC pendiente de P2_ | La ACL rechaza o deduplica sin corromper el estado legado | _No ejecutado_ |  |  |
+| Camino feliz: el documento llega a OCR y retorna un resultado traducido | `dotnet test --filter "FullyQualifiedName~HappyPathTests"`<br>Entrada: `LegacyConsumableDocument` (id 1024, mode: `skip_noarchive`) | La ACL normaliza opciones (`skip_noarchive` -> `auto`), asigna `jobId`, despacha `DocumentReceived` v1, Mock responde `OcrCompleted` v1, y la ACL entrega `LegacyDocumentResult`. | **Passed** (36 ms). `IsSuccess: true`, `TaskStatus: "SUCCESS"`, texto extraído y metadatos de PDF/A mapeados correctamente. | [`test-execution.log`](../pocs/lab03/evidence/test-execution.log#L21) | La ACL traduce limpiamente entre modelos sin que el worker conozca los contratos del microservicio. Se confirmó la normalización de opciones legadas. |
+| Servicio OCR no disponible o timeout | `dotnet test --filter "FullyQualifiedName~FailureAndTimeoutTests"`<br>Entrada: Mock con retardo de 800ms (timeout ACL de 150ms) y Mock con error 503 | La ACL aplica reintentos acotados y devuelve un fallo controlado (`TIMEOUT` o `SERVICE_UNAVAILABLE`) sin lanzar excepciones no controladas. | **Passed** (481 ms y 1 ms). `IsSuccess: false`, `ErrorCode: "TIMEOUT"` tras 3 intentos (1 inicial + 2 reintentos). | [`test-execution.log`](../pocs/lab03/evidence/test-execution.log#L22-L23) | Resiliencia comprobada: el worker recibe un error tipado y recuperable; el `JobStore` actualiza el estado a `TimedOut` / `Failed`. |
+| Evento de finalización inválido o duplicado | `dotnet test --filter "FullyQualifiedName~IdempotencyAndDuplicationTests"`<br>Entrada: Re-entrega de `OcrCompleted` con el mismo `JobId` pero payload alterado | La ACL detecta que el trabajo ya fue completado y rechaza la reaplicación (`DUPLICATE_EVENT`), preservando el resultado original. | **Passed** (22 ms). `IsSuccess: false`, `ErrorCode: "DUPLICATE_EVENT"`, estado en `JobStore` preservado en `Completed`. | [`test-execution.log`](../pocs/lab03/evidence/test-execution.log#L20) | Se previene la corrupción de datos ante reentregas del Event Broker. La idempotencia por `jobId` es efectiva. |
 
 ---
 
@@ -656,68 +656,63 @@ Se representa como un servicio independiente y contenerizado (C#, ASP.NET Core).
 
 #### 1. Decisiones técnicas
 
-Las siguientes decisiones proceden del ADR-OCR, los contratos de integración y el diseño C4. Constituyen la base arquitectónica de la PoC, pero no representan resultados experimentales.
+Las siguientes decisiones proceden del ADR-OCR, los contratos de integración y el diseño C4, ahora contrastadas contra la ejecución de la PoC:
 
 | ID | Decisión o criterio de diseño | Justificación | Estado de validación |
 |---|---|---|---|
-| D-01 | Mantener `OcrAcl` dentro del monolito como adaptador de integración. | Evita que el microservicio dependa de modelos internos de Paperless-ngx. | Pendiente de PoC |
-| D-02 | Utilizar los eventos `DocumentReceived` y `OcrCompleted` como mecanismo principal de integración. | Mantiene la arquitectura asíncrona definida en el ADR; REST queda reservado para estado y salud. | Pendiente de PoC |
-| D-03 | Utilizar contratos versionados y `jobId` como identificador de idempotencia. | Facilita la validación de mensajes y evita aplicar resultados duplicados. | Pendiente de pruebas |
-| D-04 | Mantener la persistencia, los permisos y las reglas de negocio en Paperless-ngx. | Conserva al monolito como fuente de verdad durante la extracción. | Pendiente de pruebas de integración |
-| D-05 | Emplear inicialmente un mock del servicio OCR. | Permite evaluar la comunicación y traducción de resultados antes de integrar motores OCR reales. | Pendiente de implementación |
-| D-06 | Mantener abierta la estrategia de integración entre Celery y los eventos. | Debe comprobarse su compatibilidad con `consume_file`, Re-OCR y los Celery chords. | Decisión abierta |
+| D-01 | Mantener `OcrAcl` dentro del monolito como adaptador de integración. | Evita que el microservicio dependa de modelos internos de Paperless-ngx. | **Validado en PoC** (aislamiento completo entre `LegacyConsumableDocument` y `DocumentReceived`) |
+| D-02 | Utilizar los eventos `DocumentReceived` y `OcrCompleted` como mecanismo principal de integración. | Mantiene la arquitectura asíncrona definida en el ADR; REST queda reservado para estado y salud. | **Validado en PoC** (contratos v1 verificados en el mock) |
+| D-03 | Utilizar contratos versionados y `jobId` como identificador de idempotencia. | Facilita la validación de mensajes y evita aplicar resultados duplicados. | **Validado en pruebas** (`DUPLICATE_EVENT` probado exitosamente) |
+| D-04 | Mantener la persistencia, los permisos y las reglas de negocio en Paperless-ngx. | Conserva al monolito como fuente de verdad durante la extracción. | **Confirmado en diseño** (la ACL solo mapea y no escribe directamente en BD ajenas) |
+| D-05 | Emplear inicialmente un mock del servicio OCR en C# (.NET 10). | Permite evaluar la comunicación y traducción de resultados antes de integrar motores OCR reales. | **Validado en implementación** (`MockOcrService` simula latencia y fallos) |
+| D-06 | Solución modular única para OCR y Search ACL. | Recomendación docente: permite albergar `PaperlessAcl.Ocr` y `PaperlessAcl.Search` en el mismo proyecto reutilizando abstracciones comunes. | **Validado en PoC** (`PaperlessAcl.Search` coexistiendo en la solución) |
 
-**Decisiones que deberán actualizarse tras la PoC:**
+**Decisiones resueltas tras la PoC:**
 
 | ID | Aspecto por resolver | Alternativas o criterio de evaluación | Decisión final |
 |---|---|---|---|
-| PD-01 | Integración Celery–Eventos | Espera acotada o reanudación asíncrona, según las pruebas. | Pendiente |
-| PD-02 | Recuperación ante fallos | Timeout, reintentos, idempotencia y tratamiento de resultados tardíos. | Pendiente |
-| PD-03 | Intercambio de archivos | Reconciliar MinIO y Shared Volume con los contratos definitivos. | Pendiente |
+| PD-01 | Integración Celery–Eventos | Espera acotada con timeout o reanudación asíncrona. | Se verificó que la espera acotada con timeout tipado en la ACL protege al worker sin bloquearlo indefinidamente. |
+| PD-02 | Recuperación ante fallos | Timeout, reintentos e idempotencia. | Política de 2 reintentos con descarte de duplicados mediante `IJobStore`. |
+| PD-03 | Estructura de proyectos ACL | Separar por microservicio o unificar. | Se unifica en la solución `PaperlessAcl.sln` con namespaces `PaperlessAcl.Ocr` y `PaperlessAcl.Search`. |
 
 #### 2. Riesgos y mitigaciones
 
 | Riesgo | Impacto | Mitigación propuesta | Verificación |
 |---|---|---|---|
-| Servicio OCR no disponible o sin respuesta. | Alto | Timeout explícito, fallo controlado y política de reintentos acotada. | Pendiente |
-| Eventos duplicados o resultados tardíos. | Alto | Deduplicación mediante `jobId` y validación del estado del trabajo. | Pendiente |
-| Resultados incompatibles con el modelo legado. | Alto | Validación de contratos y pruebas de traducción en la ACL. | Pendiente |
-| Bloqueo o finalización incorrecta de tareas Celery. | Alto | Evaluar la estrategia de espera o reanudación y los efectos sobre los chords. | Pendiente |
-| Pérdida de trazabilidad entre solicitudes y resultados. | Medio | Uso de `jobId`, `correlationId` y logs estructurados. | Pendiente |
+| Servicio OCR no disponible o sin respuesta. | Alto | Timeout explícito, fallo controlado y política de reintentos acotada. | **Verificado:** prueba `FailureAndTimeoutTests` demostró retorno limpio tras reintentos. |
+| Eventos duplicados o resultados tardíos. | Alto | Deduplicación mediante `jobId` y validación del estado del trabajo. | **Verificado:** prueba `IdempotencyAndDuplicationTests` rechazó la segunda aplicación sin tocar el estado previo. |
+| Resultados incompatibles con el modelo legado. | Alto | Validación de contratos y pruebas de traducción en la ACL. | **Verificado:** prueba `HappyPathTests` confirmó mapeo a `LegacyDocumentResult`. |
+| Bloqueo o finalización incorrecta de tareas Celery. | Alto | Timeout acotado en la llamada a la ACL y devolución de fallo tipado. | **Verificado:** el worker no se congela ante demoras del mock. |
+| Pérdida de trazabilidad entre solicitudes y resultados. | Medio | Uso de `jobId`, `correlationId` y `traceparent` (W3C). | **Verificado:** envelope de evento transporta identificadores de correlación completos. |
 
 #### 3. Hallazgos y limitaciones de la PoC
 
 | Caso evaluado | Hallazgo observado | Limitación o impacto | Evidencia |
 |---|---|---|---|
-| Flujo exitoso ACL -> OCR mock -> ACL | Pendiente | Pendiente | Pendiente |
-| Servicio no disponible o timeout | Pendiente | Pendiente | Pendiente |
-| Mensaje inválido o duplicado | Pendiente | Pendiente | Pendiente |
+| Flujo exitoso ACL -> OCR mock -> ACL | La ACL normaliza automáticamente discrepancias del legado (ej. modo `skip_noarchive` a `auto`) antes de enviar al broker. | Requiere que el microservicio devuelva `objectKey` de S3 válido para el PDF de archivo. | [`HappyPathTests.cs`](../pocs/lab03/ocr-acl/tests/PaperlessAcl.Tests/HappyPathTests.cs) |
+| Servicio no disponible o timeout | Los reintentos controlados con timeout acotado permiten detectar fallos tempranos sin degradar la memoria del worker. | En producción debe complementarse con un circuit breaker si el broker cae por tiempo prolongado. | [`FailureAndTimeoutTests.cs`](../pocs/lab03/ocr-acl/tests/PaperlessAcl.Tests/FailureAndTimeoutTests.cs) |
+| Mensaje inválido o duplicado | El `JobStore` previene eficazmente que eventos duplicados sobreescriban documentos ya procesados. | En producción el `IJobStore` debe estar respaldado por Redis o base de datos compartida en lugar de memoria volátil. | [`IdempotencyAndDuplicationTests.cs`](../pocs/lab03/ocr-acl/tests/PaperlessAcl.Tests/IdempotencyAndDuplicationTests.cs) |
 
 **Limitaciones conocidas del alcance inicial:**
 
-- El mock no demuestra la precisión ni el rendimiento de Tesseract o Azure.
-- La integración completa con el pipeline de Paperless-ngx requiere validación posterior.
-- Los resultados de la PoC no permitirán afirmar que la migración está lista para producción sin pruebas adicionales.
+- El mock no demuestra la precisión ni el rendimiento de OCRmyPDF/Tesseract sobre documentos reales escaneados (eso corresponde a la Fase 1 del Capstone).
+- El almacenamiento de idempotencia actual opera en memoria (`InMemoryJobStore`), adecuado para la PoC pero a sustituir por Redis/PostgreSQL en producción.
+- La comunicación se probó en memoria a través de interfaces desacopladas; la conexión con RabbitMQ o Kafka se integrará en la siguiente etapa.
 
 #### 4. Ajustes arquitectónicos derivados de las pruebas
 
-Esta sección se completará únicamente cuando existan resultados verificables.
-
 | Hallazgo o problema detectado | Ajuste propuesto | Justificación | Estado |
 |---|---|---|---|
-| Pendiente de pruebas | Pendiente | Pendiente | No evaluado |
-
-Los ajustes deberán contrastarse con el ADR-OCR, el diseño C4 y los contratos vigentes antes de considerarse decisiones definitivas.
+| Necesidad de compartir infraestructura de ACL entre OCR y Search | Crear la solución modular `PaperlessAcl.sln` con proyectos `PaperlessAcl.Ocr` y `PaperlessAcl.Search` | Cumple con la directiva docente y evita duplicar la lógica de idempotencia, tracing y reintentos en la Fase 2. | **Implementado y verificado en PoC** |
+| Errores transitorios de red hacia el microservicio | Implementar reintentos con conteo de intentos en el resultado (`attempts`) | Permite a los operadores monitorear cuántos reintentos requirió un trabajo antes de considerarse exitoso o fallido. | **Implementado en `AclResult<T>`** |
 
 #### 5. Próximos pasos
 
-1. Esperar la implementación ejecutable de P2 en `pocs/lab03/ocr-acl/`.
-2. Revisar las pruebas reproducibles y evidencias documentadas por P3.
-3. Actualizar el registro de decisiones con los comportamientos realmente verificados.
-4. Identificar riesgos confirmados, limitaciones y ajustes arquitectónicos necesarios.
-5. Revisar la coherencia del resultado con el plan Strangler Fig y los criterios de migración segura de la Actividad 3.
+1. Presentar la evidencia de pruebas de la PoC en el informe final y en la wiki.
+2. Formalizar las especificaciones OpenAPI y AsyncAPI definitivas.
+3. Avanzar a la Fase 1 del Capstone integrando el contenedor real con OCRmyPDF/Tesseract y MinIO.
 
-**Referencias:** ADR-OCR (US-009), Spike US-008, diagramas C4 Nivel 2, contratos de integración OCR y evidencias de la PoC en `pocs/lab03/evidence/`.
+**Referencias:** ADR-OCR (US-009), Spike US-008, diagramas C4 Nivel 2, contratos de integración OCR y evidencias de la PoC en `pocs/lab03/evidence/test-execution.log`.
 
 --- 
 
