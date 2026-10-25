@@ -767,14 +767,14 @@ Notas:
 | Llega `DocumentReceived` | Event Broker | Esquema válido, versión mayor soportada | El servicio crea el job (se activa a `RUNNING`) |
 | Verificación de entrada | Servicio | Dependiendo del tipo de documento | `CORRUPT` o `UNSUPPORTED` si no pasa |
 | Decisión de motor y de OCR | Servicio | `mode = <type>` que decide qué OCR usar. `mode = auto` define el OCR default. | Se ejecuta el motor correspondiente al tipo configurado |
-| Selección del motor remoto | Servicio | `remoteOcr = true` en Azure configurado | `engine = azure` o `tesseract` |
+| Motor remoto Azure | Fuera del alcance inicial del servicio | Eventual soporte sujeto a decisión posterior | El servicio inicial usa OCRmyPDF/Tesseract para OCR rasterizado |
 | Reintento forzado | Servicio | El motor local no encontró texto | Un reintento si sigue vacío, `EMPTY_TEXT` |
 | Deadline vencido | Servicio | Se excede `deadlineSeconds` | `TIMEOUT` |
 | Llega `OcrCompleted` | Event Broker | Esquema válido, `jobId` aún no aplicado | El ACL aplica el resultado y gestiona mensajes de estado |
 | Sin respuesta | ACL | No llega `OcrCompleted` antes del timeout del ACL | FAILURE con motivo `NO_RESPONSE` |
 | Reintento | ACL | `retryable = true` (`TIMEOUT`, `UNAVAILABLE`) | Reintenta con backoff y luego falla |  
 
-##### 3. Eventos (contratos AsyncAPI)  
+##### 3. Eventos (contratos AsyncAPI previstos)
 
 - *3.1 Canales provistos*
 
@@ -783,7 +783,9 @@ Notas:
 | `ocr.document-received.v1` | ACL | Servicio OCR | `DocumentReceived` |
 | `ocr.completed.v1` | Servicio OCR | ACL | `OcrCompleted` |
 
-- *Estructura del evento planteada (propuesta, no definitiva)*
+*Estructura base acordada del evento*
+
+Los campos siguientes, los canales y la referencia de archivo con `objectKey`, checksum, MIME y tamaño son la base acordada para iniciar el desarrollo. Los esquemas completos de los payloads, la codificación, el algoritmo del checksum, el broker y su configuración siguen pendientes.
 
 | Campo | Tipo | Requerido | Descripción |
 | ------- | ------ | ----------- | ------------- |
@@ -853,7 +855,7 @@ sequenceDiagram
 | Dónde | Validación |
 | ------- | ------------ |
 | ACL, antes de publicar | Esquema de `DocumentReceived`; `userArgs` válidos, archivo existente y `sizeBytes`, regla única de `remoteOcr`, `produceArchive` resuelto |
-| Servicio, al consumir | Esquema y versión mayor, `sizeBytes`, `mimeType` soportado, `file.uri` dentro de la raíz permitida, paquetes de config, `deadlineSeconds` con tope de tiempos |
+| Servicio, al consumir | Esquema y versión mayor, `sizeBytes`, `mimeType` soportado, `objectKey` dentro del prefijo permitido del job, paquetes de config, `deadlineSeconds` con tope de tiempos |
 | ACL, al recibir | Esquema de `OcrCompleted`, deduplicar por `jobId`; verificar el archivo, mapear `outcome` a estado |
 
 ##### 3. Configuración de integración
@@ -889,8 +891,8 @@ sequenceDiagram
   - `correlationId` y `traceparent` (W3C) viajan en cada evento y llamada REST. Los logs son estructurados con `jobId` y `correlationId`, y nunca incluyen el texto del documento.
   - Exportación con OpenTelemetry.
 - *Contratos y CI*
-  - La ubicación definitiva de los artefactos de contrato se consolida formalmente en el repositorio; no se asume el directorio eliminado `docs/interfaces/ocr/`. La versión mayor va en el nombre del canal y `schemaVersion` en el payload.
-  - En CI se validan los ejemplos contra los JSON Schemas y los archivos OpenAPI y AsyncAPI (Spectral y AsyncAPI CLI).
+  - La ubicación definitiva de los artefactos de contrato se consolidará en el repositorio; no se asume el directorio eliminado `docs/interfaces/ocr/`. La versión mayor va en el nombre del canal y `schemaVersion` en el payload.
+  - Se prevé validar en CI los ejemplos contra los JSON Schemas y los archivos OpenAPI y AsyncAPI (Spectral y AsyncAPI CLI); los artefactos y validaciones completos están pendientes de implementación.
 
 ### 2. Roadmap incremental de migración
 
