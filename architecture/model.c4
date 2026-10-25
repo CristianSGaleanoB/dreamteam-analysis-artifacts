@@ -57,9 +57,7 @@ specification {
   }
 
   // --- Future (to-be) kinds: same amber + dashed convention as Level 1 ---
-  // Anti-Corruption Layer: lives on the monolith side and translates between
-  // the legacy model and the new microservice contracts (Strangler Fig).
-  element adapter {
+  element component {
     style {
       shape rectangle
       color amber
@@ -70,6 +68,13 @@ specification {
   element futureQueue {
     style {
       shape queue
+      color amber
+      border dashed
+    }
+  }
+  element futureFileStorage {
+    style {
+      shape storage
       color amber
       border dashed
     }
@@ -95,10 +100,18 @@ model {
     serverApp api "Web Application & REST API" {
       technology "Python, Django, Django REST Framework, django-allauth, ASGI"
       description "Handles HTTP and WebSocket. Owns authentication, users, groups and permissions. Serves the SPA, the Django admin and the REST API."
+      component searchAcl "SearchAcl" {
+        technology "Internal monolith module; packaging TBD"
+        description "Phase 2 adapter between the legacy search model and the Search service contract."
+      }
     }
     serverApp worker "Task Worker & Scheduler" {
       technology "Python, Celery (worker + beat), scikit-learn"
       description "Runs the consumption pipeline: parsing, OCR (OCRmyPDF/Tesseract), ML classification and indexing. Also fetches mail and runs scheduled tasks."
+      component ocrAcl "OcrAcl" {
+        technology "Internal monolith module; packaging TBD"
+        description "Phase 1 adapter between the legacy OCR step and the OCR service contract."
+      }
     }
     serverApp consumer "Folder Consumer" {
       technology "Python, Django management command (watchfiles)"
@@ -119,15 +132,42 @@ model {
       description "Full-text index written by the worker and read by the web application, both on the same disk."
     }
 
-    // 2.4 Integration layer (TO-BE): a single Anti-Corruption Layer (ACL) inside the monolith. It is the only place that knows both the legacy model and the new microservice contracts.
-    adapter acl "ACL: Anticorruption Layer" {
-      technology "Python module inside the monolith (Phases 1 and 2)"
-      description "Anti-Corruption Layer with a facade that replaces the in-process OCR step of the worker and the on-disk index calls. Translates a legacy document into an OCR request, publishes it and maps the result back to the legacy model. Sends search queries to the Search service and applies the permission filter before returning results to the API."
-    }
-
-    // 2.5 Future microservices and platform services (TO-BE): developed by our own team, independent from the monolith and reachable only through the ACL and the event broker
+    // 2.4 Future microservices and platform services (TO-BE)
     futureService ocrService "Future OCR Microservice (mock)" {
-      description "Will own text extraction from scans (containerized, independent). Monolith keeps documents and metadata."
+      technology "C#/.NET PoC; production runtime TBD"
+      description "Target service for raster OCR only. The monolith keeps documents, metadata and permissions."
+      component eventConsumer "Inbound Event Consumer" {
+        technology "Message adapter"
+        description "Consumes DocumentReceived v1 and validates the supported envelope version."
+      }
+      component jobCoordinator "OCR Job Coordinator" {
+        technology "Application service"
+        description "Orchestrates OCR jobs, timeout and retry policy."
+      }
+      component jobState "Job State and Idempotency Port" {
+        technology "OCR-owned durable store; implementation TBD"
+        description "Stores jobId, correlation, status, attempts and deduplication only; never Paperless documents or permissions."
+      }
+      component storageAdapter "Object Storage Adapter" {
+        technology "S3 API"
+        description "Reads input and writes output by objectKey."
+      }
+      component engineAdapter "OCR Engine Adapter" {
+        technology "OCRmyPDF / Tesseract"
+        description "Runs raster OCR with a process timeout."
+      }
+      component completionPublisher "Completion Event Publisher" {
+        technology "Message adapter"
+        description "Publishes OcrCompleted v1."
+      }
+      component statusApi "Health and Job-status API" {
+        technology "REST; proposed"
+        description "Provides diagnostics and job status; not the results channel."
+      }
+      component observabilityAdapter "Observability Adapter" {
+        technology "OpenTelemetry; TBD"
+        description "Emits structured logs, metrics and traces."
+      }
     }
     futureService searchService "Future Search Microservice" {
       description "Will own indexing and querying. Monolith keeps permissions and filtering rules."
@@ -135,6 +175,10 @@ model {
     futureQueue eventBus "Event Broker" {
       technology "To be decided"
       description "Asynchronous messaging between monolith and microservices (DocumentReceived, OcrCompleted, IndexRequested)."
+    }
+    futureFileStorage minio "MinIO Object Storage" {
+      technology "S3-compatible; target"
+      description "Exchanges OCR input and output by objectKey, checksum, MIME and size."
     }
     futureService observability "Observability Stack" {
       technology "To be decided"
@@ -181,23 +225,38 @@ model {
   paperless.worker -> tika "Extracts text from Office files" "REST / HTTP"
   paperless.worker -> gotenberg "Converts Office files to PDF" "REST / HTTP"
 
-  // 8. Future Migration Paths - Phase 1: OCR (Strangler Fig + Anti-Corruption Layer). The worker delegates the OCR step to the ACL, which talks to the OCR microservice.
-  paperless.worker -> paperless.acl "Delegates the OCR step (replaces in-process OCR)" "Python call"
-  paperless.acl -> paperless.eventBus "Publishes DocumentReceived (async)" "AMQP / Redis Streams (TBD)"
+  // 8. Future Migration Paths - Phase 1: OCR. OcrAcl is an internal worker component; physical packaging remains TBD.
+  paperless.worker -> paperless.eventBus "Publishes DocumentReceived via internal OcrAcl" "AMQP / Redis Streams (TBD)"
   paperless.eventBus -> paperless.ocrService "Delivers OCR job" "AMQP / Redis Streams (TBD)"
   paperless.ocrService -> paperless.eventBus "Publishes OcrCompleted with text and archive PDF reference (claim check)" "AMQP / Redis Streams (TBD)"
-  paperless.eventBus -> paperless.acl "Delivers OCR result" "AMQP / Redis Streams (TBD)"
-  paperless.acl -> paperless.ocrService "Queries job status (sync)" "REST (TBD)"
-  paperless.acl -> paperless.db "Persists extracted text in the legacy model" "SQL"
-  paperless.acl -> idp "Obtains a short-lived OCR service token (aud=ocr-service, scope=ocr.process)" "OAuth2 client credentials"
-  paperless.ocrService -> storage "Reads originals, writes archive PDF (shared volume, TBD)" "File I/O"
+  paperless.eventBus -> paperless.worker "Delivers OcrCompleted to internal OcrAcl" "AMQP / Redis Streams (TBD)"
+  paperless.worker -> paperless.ocrService "Queries job status via internal OcrAcl" "REST (TBD)"
+  paperless.worker -> paperless.db "Persists extracted text through OcrAcl" "SQL"
+  paperless.worker -> idp "Obtains OCR service token through OcrAcl" "OAuth2 client credentials"
+  paperless.worker -> paperless.minio "Writes OCR input through OcrAcl" "S3 API (TBD)"
+  paperless.ocrService -> paperless.minio "Reads input and writes output by objectKey" "S3 API (TBD)"
 
-  // 9. Future Migration Paths - Phase 2: Search. The API delegates search queries to the ACL, which queries the Search microservice and applies the permission filter.
-  paperless.api -> paperless.acl "Delegates search queries" "Python call"
-  paperless.acl -> paperless.searchService "Sends query with user context (sync)" "REST (TBD)"
-  paperless.searchService -> paperless.acl "Returns matching document ids" "REST (TBD)"
-  paperless.acl -> paperless.db "Filters results by permissions" "SQL"
-  paperless.acl -> idp "Exchanges the validated user token for aud=search-service" "OAuth2 token exchange"
+  paperless.worker.ocrAcl -> paperless.eventBus "Publishes DocumentReceived v1" "AMQP / Redis Streams (TBD)"
+  paperless.eventBus -> paperless.ocrService.eventConsumer "Delivers DocumentReceived v1" "AMQP / Redis Streams (TBD)"
+  paperless.ocrService.eventConsumer -> paperless.ocrService.jobCoordinator "Validated event"
+  paperless.ocrService.jobCoordinator -> paperless.ocrService.jobState "Registers and deduplicates"
+  paperless.ocrService.jobCoordinator -> paperless.ocrService.storageAdapter "Reads input and writes archive"
+  paperless.ocrService.jobCoordinator -> paperless.ocrService.engineAdapter "Executes raster OCR"
+  paperless.ocrService.engineAdapter -> paperless.ocrService.jobCoordinator "Text, archive metadata and outcome"
+  paperless.ocrService.jobCoordinator -> paperless.ocrService.completionPublisher "Completion envelope"
+  paperless.ocrService.jobCoordinator -> paperless.ocrService.observabilityAdapter "Trace and metrics"
+  paperless.ocrService.completionPublisher -> paperless.eventBus "Publishes OcrCompleted v1" "AMQP / Redis Streams (TBD)"
+  paperless.eventBus -> paperless.worker.ocrAcl "Delivers OcrCompleted v1" "AMQP / Redis Streams (TBD)"
+  paperless.ocrService.storageAdapter -> paperless.minio "S3 API; job prefix" "S3 API (TBD)"
+  paperless.worker.ocrAcl -> paperless.ocrService.statusApi "Queries job status" "REST (TBD)"
+  paperless.ocrService.statusApi -> idp "Validates service JWT through JWKS" "OAuth2 / JWT"
+  paperless.ocrService.observabilityAdapter -> paperless.observability "Emits telemetry" "OpenTelemetry (TBD)"
+
+  // 9. Future Migration Paths - Phase 2: Search. SearchAcl is an internal API component; physical packaging remains TBD.
+  paperless.api -> paperless.searchService "Sends query via internal SearchAcl" "REST (TBD)"
+  paperless.searchService -> paperless.api "Returns matching document ids to internal SearchAcl" "REST (TBD)"
+  paperless.api -> paperless.db "Filters results by permissions through SearchAcl" "SQL"
+  paperless.api -> idp "Exchanges validated user token through SearchAcl" "OAuth2 token exchange"
   paperless.eventBus -> paperless.searchService "Delivers IndexRequested (async)" "AMQP / Redis Streams (TBD)"
   paperless.ocrService -> paperless.eventBus "Publishes OcrCompleted, which triggers indexing" "AMQP / Redis Streams (TBD)"
 
@@ -218,7 +277,7 @@ views {
   view containers_asis of paperless {
     title "C4 Level 2 - Container Diagram (As-Is, legacy)"
     include *
-    exclude element.kind = futureService, element.kind = futureQueue, element.kind = adapter
+    exclude element.kind = futureService, element.kind = futureQueue, element.kind = futureFileStorage
     autoLayout TopBottom
   }
 
@@ -227,18 +286,25 @@ views {
     title "C4 Level 2 - Container Diagram (To-Be, Phase 1: OCR)"
     include *
     exclude paperless.searchService
-    exclude paperless.api -> paperless.acl
-
-    include paperless.acl with {
-      title "ACL: Anticorruption Layer"
-      technology "Python module inside the monolith (Phases 1 and 2)"
-      description "Anti-Corruption Layer with a facade that replaces the in-process OCR step of the worker and the on-disk index calls. Translates a legacy document into an OCR request, publishes it and maps the result back to the legacy model. Sends search queries to the Search service and applies the permission filter before returning results to the API."
-    }
   }
 
   // Phase 2: Search extraction and full integration
   view containers_phase2 of paperless {
     title "C4 Level 2 - Container Diagram (To-Be, Phase 2: OCR + Search)"
     include *
+  }
+
+  view ocr_components of paperless.ocrService {
+    title "C4 Level 3 - OCR Microservice Components (Target)"
+    include *
+    include paperless.worker.ocrAcl
+    include paperless.worker.ocrAcl ->
+    include -> paperless.worker.ocrAcl
+    include -> paperless.ocrService.eventConsumer
+    include paperless.ocrService.completionPublisher ->
+    include paperless.ocrService.storageAdapter ->
+    include -> paperless.ocrService.statusApi
+    include paperless.ocrService.observabilityAdapter ->
+    autoLayout LeftRight
   }
 }

@@ -128,20 +128,18 @@ El worker no separa colas: existe una sola cola (`celery`) y un solo tipo de wor
 
 # Actividad 2 - Arquitectura de componentes (C3)
 
-## 2.1. Revisión de C1 y C2 - P3
+## 2.1. Revisión de C1 y C2 - P4
 
-**¿Se requieren actualizaciones?** [Sí / No].
+**¿Se requieren actualizaciones?** Sí.
 
-**Justificación:** [Indicar qué cambió respecto de los diagramas anteriores o por qué siguen vigentes].
+**Justificación:** La modernización ya decidió MinIO para el intercambio de archivos de OCR y aclaró que la ACL es lógica e interna al monolito. Los diagramas se actualizaron en la fuente LikeC4 para reflejar esas decisiones sin presentar la PoC como un despliegue final.
 
 | Diagrama          | Estado                      | Cambio realizado o justificación de no cambio | Evidencia / referencia |
 | ----------------- | --------------------------- | --------------------------------------------- | ---------------------- |
-| C1 - Contexto     | [Actualizado / Sin cambios] | [Completar]                                   | [Ruta/enlace]          |
-| C2 - Contenedores | [Actualizado / Sin cambios] | [Completar]                                   | [Ruta/enlace]          |
+| C1 - Contexto     | Actualizado | Distingue el almacenamiento legado de MinIO como almacenamiento objetivo de OCR. | [`context_view`](../architecture/model.c4), [`images/context_view.png`](../architecture/images/context_view.png) |
+| C2 - Contenedores | Actualizado | Reemplaza el volumen compartido por MinIO. `OcrAcl` pertenece al worker y `SearchAcl` a la API; su empaquetado físico sigue TBD. | [`containers_phase1`](../architecture/model.c4), [`images/containers_phase1.png`](../architecture/images/containers_phase1.png) |
 
 **Referencia al modelo arquitectónico compartido:** [`../architecture/model.c4`](../architecture/model.c4).
-
-> Si se modifican C1/C2, describir explícitamente los cambios y enlazar la versión vigente. Evitar duplicar diagramas si no cambiaron.
 
 ## 2.2. C3 - Backend de Paperless-ngx - P3
 
@@ -173,29 +171,67 @@ El worker no separa colas: existe una sola cola (`celery`) y un solo tipo de wor
 
 ## 2.4. C3 - Microservicio OCR e integración - P4
 
-**Alcance y límites del contenedor:** [Responsabilidades específicas del servicio OCR; responsabilidades que conserva Paperless-ngx].
+### Alcance y límites del contenedor
+
+El alcance de este C3 es **un único contenedor C4: el microservicio OCR objetivo**. Procesa únicamente PDFs escaneados e imágenes con OCRmyPDF/Tesseract; obtiene la entrada y deja la salida mediante referencias de objetos en MinIO. No es responsable de crear documentos, aplicar permisos, ejecutar plugins de consumo, convertir documentos Office, usar Tika/Gotenberg, ni persistir datos en Django. Esas responsabilidades permanecen en Paperless-ngx.
+
+La ACL aparece fuera del borde de este diagrama porque el zoom está puesto sobre OCR. Eso **no la convierte en un servicio externo al monolito**: en la arquitectura objetivo es un componente interno de Paperless-ngx, en particular un adaptador `OcrAcl` que traduce entre el modelo legado y el contrato OCR. Solo debería representarse como un contenedor independiente si en el futuro se despliega como una aplicación o proceso autónomo; la PoC en C# es una prueba aislada, no evidencia de tal despliegue.
 
 **Diagrama C3:**
 
-> Aquí vendria el diagrama creado para C3 de OCR (puede hacer referencia a imagen o utilizar código de diagrama)
+![C4 Level 3 - OCR Microservice Components](../architecture/images/ocr_components.png)
 
-**Componentes y responsabilidades principales:** [Módulos/servicios internos y responsabilidades de alto nivel].
+La vista LikeC4 [`ocr_components`](../architecture/model.c4) es la fuente de verdad del C3.
 
-**Patrones y decisiones arquitectónicas:** [Por ejemplo, procesamiento asíncrono, contratos, almacenamiento/referencias, idempotencia, resiliencia; señalar qué está propuesto frente a lo implementado].
+`Job State and Idempotency Port` pertenece al microservicio OCR. Registra únicamente `jobId`, correlación, estado, intentos y deduplicación; no almacena texto, documentos ni permisos de Paperless. La implementación real puede usar un datastore propio —por ejemplo, una base o esquema separado con identidad propia—, sin seleccionar todavía una tecnología.
 
-**Dependencias y comunicaciones:** [ACL, transporte de mensajes, almacenamiento, motor OCR y demás integraciones que correspondan a la arquitectura vigente].
+**Componentes y responsabilidades principales:**
+
+| Componente | Responsabilidad arquitectónica | Límite relevante |
+| --- | --- | --- |
+| Inbound event consumer | Recibe `DocumentReceived`, valida envelope, versión y datos de entrada permitidos. | No interpreta objetos Django ni rutas locales de Paperless. |
+| OCR job coordinator | Orquesta el ciclo del job, aplica timeout y política de reintento, y decide si publica éxito o fallo. | No conoce la persistencia ni los permisos del monolito. |
+| Job state and idempotency port | Registra `jobId`, correlación, estado, intentos y deduplicación. | Es propio de OCR; no usa ni almacena documentos, texto o permisos de Paperless. La implementación durable sigue TBD. |
+| Object storage adapter | Lee `jobs/{jobId}/input` y escribe `jobs/{jobId}/output` mediante `objectKey`, checksum, MIME y tamaño. | No comparte rutas, volúmenes ni credenciales del monolito. |
+| OCR engine adapter | Aísla la ejecución de OCRmyPDF/Tesseract y los timeouts de proceso. | El alcance inicial excluye Azure, Tika, Gotenberg y conversión Office. |
+| Completion event publisher | Construye y publica `OcrCompleted` con resultado, referencia de salida y trazabilidad. | No actualiza la base de datos Django. |
+| Health and job-status API | Expone salud y consulta de diagnóstico para la ACL y plataforma. | Es una interfaz objetivo; no reemplaza el canal asíncrono de resultados. |
+| Observability adapter | Emite logs, métricas y trazas con `jobId` y `correlationId`. | Nunca registra texto ni contenido del documento. |
+
+**Patrones y decisiones arquitectónicas:**
+
+- **Ports and adapters:** el coordinador depende de puertos para almacenamiento, motor OCR, estado de job, publicación y telemetría; los adaptadores contienen los detalles de S3, OCRmyPDF/Tesseract y broker.
+- **Procesamiento asíncrono y claim check:** el broker transporta eventos pequeños; el archivo se intercambia por `objectKey` en MinIO, no como adjunto, ruta local ni URL firmada.
+- **Idempotencia y resiliencia:** el `jobId` identifica el procesamiento; reintentos y timeouts pertenecen al coordinador y la aplicación del resultado en Paperless sigue siendo responsabilidad de la ACL.
+- **Seguridad por límites:** el servicio recibe solo el snapshot de opciones necesario y acceso restringido al prefijo del job. Para REST, valida JWT de servicio mediante JWKS; para eventos, usa las credenciales de mínimo privilegio que defina el broker.
+
+**Estado de evidencia:** la PoC de Lab 03 implementa `OcrAclAdapter`, contratos versionados, un `InMemoryJobStore`, reintentos, timeout e idempotencia contra `MockOcrService`. Invoca el mock de forma directa y síncrona; no implementa un broker, MinIO, Keycloak, una API ASP.NET desplegada ni OCRmyPDF/Tesseract real. Por tanto, esos componentes se muestran como **arquitectura objetivo**, no como funcionalidades ya entregadas.
+
+**Dependencias y comunicaciones:**
+
+| Desde | Hacia | Comunicación | Propósito |
+| --- | --- | --- | --- |
+| `OcrAcl` interno del monolito | Event broker | `DocumentReceived v1` asíncrono | Solicitar un job OCR sin transferir el modelo Django. |
+| Event broker | Inbound event consumer | Entrega asíncrona | Aislar el ciclo de vida de OCR del worker legado. |
+| Object storage adapter | MinIO | S3 API | Intercambiar entrada y archivo de salida por claves de objeto restringidas al job. |
+| OCR job coordinator | OCR engine adapter | Llamada local de proceso | Ejecutar OCR rasterizado con límite de tiempo. |
+| Completion event publisher | Event broker | `OcrCompleted v1` asíncrono | Devolver resultado y referencia de salida a la ACL. |
+| ACL | Health and job-status API | REST con JWT de servicio | Consultar diagnóstico; no es el canal de resultados OCR. |
+
+La aplicación final del texto, metadatos, señales y permisos ocurre del lado de Paperless-ngx cuando la ACL recibe `OcrCompleted`.
 
 ## 2.5. Coherencia entre diagramas - P4
 
-[Explicar brevemente cómo se relacionan Backend, ACL y OCR, qué interfaces conectan los componentes y si existen diferencias entre diseño objetivo y PoC actual. Confirmar consistencia con los diagramas C1/C2 y los ADR].
+El C3 de OCR es consistente con la migración Strangler Fig: el worker de Paperless delega el paso OCR a `OcrAcl`; la ACL traduce el modelo legado, publica `DocumentReceived` y aplica `OcrCompleted` a la transacción y permisos que siguen dentro del monolito. OCR procesa solo contenido rasterizado y Search continúa fuera de este alcance. La PoC confirma la traducción de contratos, los fallos y la idempotencia de la ACL, pero el broker, MinIO, Keycloak y el motor OCR real siguen siendo trabajo de implementación.
 
----
+**C1/C2 actualizados en LikeC4:** MinIO representa el almacenamiento objetivo de la Fase 1 y sustituye el volumen compartido. `OcrAcl` y `SearchAcl` se representan como componentes internos del worker y la API; su empaquetado físico sigue por confirmar. La PoC C#/.NET 10 es evidencia de diseño, no del runtime final.
 
-[Uno o dos párrafos que conecten el diagnóstico 12FA, la priorización, las decisiones C3 y los siguientes pasos de modernización].
+El C3 define la arquitectura objetivo del microservicio OCR: recibe trabajos mediante un contrato desacoplado, procesa únicamente documentos rasterizados, usa MinIO mediante referencias de objetos y devuelve el resultado sin acceder a modelos, permisos ni persistencia interna de Django. La ACL conserva en Paperless-ngx la traducción entre el legado y el contrato del servicio. Para llevar este diseño a ejecución, se deberán concretar el broker de eventos, el almacenamiento durable del estado e idempotencia del trabajo y la integración real con MinIO, IAM y el motor OCR.
 
 ## Referencias
 
-- [Documentación previa del Capstone, con enlaces específicos].
-- [ADRs y contratos vigentes que fundamentan las decisiones].
-- [Documentación de 12 Factor App consultada].
-- [Documentación de C4 y herramientas de diagramación, si se utilizó].
+- [Modelo LikeC4 del Capstone](../architecture/model.c4)
+- [C3 exportado del microservicio OCR](../architecture/images/ocr_components.png)
+- [PoC de ACL del Laboratorio 3](../pocs/lab03/ocr-acl/README.md)
+- [The Twelve-Factor App](https://12factor.net/)
+- [C4 Model: Component Diagram](https://c4model.com/diagrams/component)
