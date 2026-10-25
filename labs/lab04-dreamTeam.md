@@ -87,42 +87,87 @@ El worker no separa colas: existe una sola cola (`celery`) y un solo tipo de wor
 
 ## 1.2. Plan de adopción y priorización de los doce factores — P2
 
-**Criterio de priorización:** [Explicar brevemente cómo se ponderaron impacto sobre OCR/Search, dependencias arquitectónicas, riesgos y esfuerzo. Distinguir acciones ya implementadas de las planificadas].
+**Criterio de priorización:**
+
+El plan de adopción de Twelve-Factor App se elaboró a partir del diagnóstico del sistema legado, análisis de Paperless-ngx y la revisión de los repositorios de OCR Service y Search Service. Para estos, se consideraron cuatro criterios: 
+    
+1. Impacto en la extracción, escalabilidad y disponibilidad de OCR/Search
+2. Dependencias arquitectónicas que condicionan la implementación de otros componentes
+3. Riesgo operativo asociado a pérdida de trabajos, inconsistencias o fallos.
+4. Esfuerzo de adopción, considerando la madurez actual de los servicios.
+
+
+**Estado de referencia actual**
+
+Paperless-ngx mantiene OCR y Search dentro del monolito. Los microservicios OCR y Search cuentan con estructuras iniciales en .NET, configuración básica, contenedorización y pipelines CI, pero todavía no ejecutan sus funcionalidades de negocio de extremo a extremo. La ACL de OCR se encuentra en desarrollo y la de Search corresponde a una etapa posterior.
 
 | Factor 12FA            | Fase de adopción (inicio / desarrollo / despliegue / futuro) | Acción concreta | Justificación               | Prioridad (Alta / Media / Baja) |
 | ---------------------- | ------------------------------------------------------------ | --------------- | --------------------------- | ------------------------------- |
-| I. Codebase            | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| II. Dependencies       | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| III. Config            | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| IV. Backing Services   | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| V. Build, Release, Run | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| VI. Processes          | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| VII. Port Binding      | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| VIII. Concurrency      | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| IX. Disposability      | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| X. Dev/Prod Parity     | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| XI. Logs               | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
-| XII. Admin Processes   | [Fase]                                                       | [Acción]        | [Motivo ligado al Capstone] | [Prioridad]                     |
+| I. Codebase            | Inicio                                                       | Establecer interfaces y contratos versionados para OCR y Search, desacoplando las llamadas directas del monolito mediante sus respectivas ACL. Mantener los microservicios como unidades de código y despliegue independientes. | El diagnóstico identificó dependencias entre OCR/Search y otros módulos, incluida una dependencia circular en Search. Definir fronteras explícitas permite sustituir progresivamente las implementaciones locales sin trasladar modelos internos de Django a los nuevos servicios. | Alta                     |
+| II. Dependencies       | Despliegue                                                       | Mantener dependencias declaradas y versiones controladas en cada servicio, incorporar las bibliotecas necesarias para OCR/OpenSearch y fijar versiones reproducibles de SDK, paquetes y herramientas de sistema dentro de las imágenes. Evitar instalaciones de dependencias durante el arranque.        | Paperless ya utiliza uv.lock y los servicios .NET centralizan versiones NuGet, por lo que existe una base adecuada. Sin embargo, imágenes y herramientas con versiones variables pueden producir diferencias entre compilaciones, especialmente en el procesamiento OCR. La prioridad se concentra en asegurar reproducibilidad antes del despliegue independiente. | Media                     |
+| III. Config            | Inicio                           | Definir configuración externa y validada para endpoints de servicios, credenciales, timeouts, parámetros OCR, conexión con OpenSearch y mecanismos de delegación/fallback de las ACL. Utilizar variables de entorno y gestionar secretos fuera del código.        | Paperless combina configuración de entorno y base de datos, mientras que los servicios nuevos todavía carecen de configuración funcional completa. Externalizar y validar estos parámetros permite modificar destinos y activar o desactivar la delegación sin reconstruir imágenes, requisito importante para la migración incremental y su reversibilidad. | Alta                     |
+| IV. Backing Services   | Desarrollo                                                       | Integrar OpenSearch como almacenamiento del índice de búsqueda y definir un mecanismo externo de transferencia de documentos para OCR, evitando dependencias entre servicios mediante rutas locales compartidas. Incorporar broker y almacenamiento de objetos conforme al contrato de integración aprobado, con conexiones configurables.       | Actualmente Search depende de un índice Tantivy en disco local y OCR utiliza archivos dentro del entorno del worker. Estas dependencias impiden una extracción limpia. Para OCR, el mecanismo de transferencia y la infraestructura de mensajería requieren validación antes de considerarse operativos. | Alta                     |
+| V. Build, Release, Run | Despliegue                                                       | Separar construcción, publicación y ejecución mediante imágenes versionadas e inmutables para OCR y Search. Publicarlas mediante CI/CD, mantener la configuración por entorno y ejecutar migraciones o inicializaciones como operaciones controladas, independientes del arranque normal.        | El monolito ejecuta migraciones y comprobaciones de índices al iniciar, mientras que los nuevos servicios aún no cuentan con un proceso completo de publicación y promoción de releases. Separar estas etapas permite desplegar y revertir OCR/Search individualmente, reduciendo el impacto de cambios y fallos sobre Paperless-ngx. | Alta                     |
+| VI. Processes          | Desarrollo                                                       | Mantener los procesos de servicio sin estado persistente local, externalizar archivos, índices y estados duraderos de trabajos. Definir contratos que intercambien identificadores y referencias de recursos en lugar de objetos Django o rutas internas del monolito.        | La persistencia local de archivos e índices y el acoplamiento de las tareas Celery dificultan reinicios y escalamiento independiente. La extracción exige que cada instancia pueda procesar solicitudes sin depender de información persistente exclusiva de su proceso. Paperless conservará la propiedad de los documentos y su persistencia final. | Alta                     |
+| VII. Port Binding      | Inicio                                                       | Mantener los puertos HTTP configurables en las APIs de OCR y Search, documentar sus direcciones de acceso y habilitar las conexiones correspondientes desde las ACL. Conservar endpoints básicos de salud y ampliarlos según las dependencias reales.       | Paperless ya expone su aplicación mediante un puerto configurable y ambos proyectos .NET cuentan con una base HTTP. No existe una limitación arquitectónica importante en este factor, ya que los ajustes pendientes son principalmente de configuración y documentación de integración. | Baja                     |
+| VIII. Concurrency      | Desarrollo                                                       | Separar las cargas de OCR, indexación y tareas generales mediante rutas de procesamiento diferenciadas. Definir límites de concurrencia, control de saturación y capacidad de escalar workers o instancias de servicio según su carga específica.       | Actualmente OCR, indexado y correo comparten la queue Celery predeterminada, mientras que las escrituras de Search utilizan bloqueo sobre un índice local. Esta organización provoca competencia por recursos y limita el escalamiento. La separación permitirá asignar capacidad según la naturaleza intensiva en CPU de OCR y las necesidades de consulta e indexación de Search. | Alta                     |
+| IX. Disposability      | Desarrollo                                                       | Incorporar procesamiento idempotente, identificadores de operación, timeouts, cancelación y apagado controlado. Definir confirmación de trabajos, reentrega, reintentos acotados y recuperación ante fallos, conservando temporalmente las rutas legadas como mecanismo de respaldo durante la migración.       | El diagnóstico muestra que 'consume_file' utiliza confirmación temprana y no dispone de reintentos automáticos, por lo que la pérdida de un worker puede dejar trabajos incompletos. La ejecución OCR también carece de un protocolo específico de cancelación. Garantizar recuperación y evitar resultados duplicados es indispensable antes de trasladar procesamiento a servicios externos. | Alta                    |
+| X. Dev/Prod Parity     | Despliegue                                                       | Preparar entornos reproducibles mediante Docker Compose y CI con versiones compatibles de OCR, OpenSearch y las dependencias de integración seleccionadas. Utilizar las mismas imágenes de aplicación, variando únicamente la configuración y secretos por entorno.       | Paperless admite varias configuraciones de base de datos y utiliza componentes con versiones variables. Reducir estas diferencias permitirá detectar incompatibilidades de contratos, procesamiento e infraestructura antes de desplegar la migración. | Media                     |
+| XI. Logs               | Desarrollo                                                   |  Estandarizar registros estructurados enviados a 'stdout/stderr' y propagar identificadores de correlación entre Paperless, Celery, ACL y microservicios. Registrar estados y fallos de OCR, consultas, indexación y reintentos, e incorporar posteriormente métricas y trazas distribuidas.  | El monolito combina salida de consola con archivos rotativos, y la correlación actual está limitada principalmente al consumo de documentos. Al introducir comunicación entre servicios, resulta necesario identificar el recorrido completo de cada operación para diagnosticar fallos y verificar la consistencia entre OCR y Search. | Alta                 |
+| XII. Admin Processes   | Futuro                | Incorporar comandos administrativos independientes para reconstrucción de índices, reprocesamiento controlado y reconciliación de trabajos, ejecutados como procesos efímeros con la misma imagen y configuración de cada servicio.      | Paperless ya utiliza comandos administrativos de una sola ejecución, por lo que existe una base adecuada. Los nuevos servicios necesitarán operaciones propias cuando incorporen persistencia e indexación reales, especialmente la reconstrucción de OpenSearch desde los datos autoritativos del monolito. | Media                     |
 
 ## 1.3. Estrategia de adopción por fases — P2
 
-### Inicio
+La adopción de Twelve-Factor App se plantea de manera incremental, alineada con la estrategia Strangler Fig definida para el Capstone. Las fases representan una secuencia lógica de adopción y no necesariamente sprints independientes. Algunas actividades podrán desarrollarse en paralelo, siempre que se respeten sus dependencias técnicas y se valide su funcionamiento antes de avanzar a la siguiente etapa.
 
-[Factores que deben atenderse primero; decisiones habilitadoras y dependencias].
+### Inicio - Definición de fronteras y preparación de la integración
 
-### Desarrollo
+Esta fase busca establecer las condiciones necesarias para conectar el monolito con los servicios extraídos. Se prioriza la definición de contratos e interfaces de OCR y Search, identificando las responsabilidades que permanecerán en Paperless-ngx y aquellas que serán delegadas mediante las respectivas ACL.
 
-[Acciones incorporadas mientras evolucionan OCR, Search y las capas de integración].
+Las interfaces deberán evitar dependencias directas de modelos Django, estructuras internas de Tantivy o rutas locales del sistema de archivos. Asimismo, se definirán los parámetros de configuración para endpoints, credenciales, timeouts y mecanismos de delegación, permitiendo controlar la transición entre las implementaciones legadas y los nuevos servicios.
 
-### Despliegue
+El resultado esperado son fronteras arquitectónicas y contratos acordados, configuración externa definida y puntos de integración preparados para introducir los nuevos servicios sin sustituir inmediatamente el procesamiento legado.
 
-[Acciones relacionadas con empaquetado, operación, configuración, observabilidad y despliegue].
+### Desarrollo - Extracción progresiva y procesamiento confiable
 
-### Futuro
+Esta fase concentra las mejoras de mayor impacto operativo. Para OCR, se implementará la comunicación con el motor de procesamiento externo, definiendo cómo transferir documentos y resultados sin depender de archivos locales compartidos entre contenedores. Por otro lado, Paperless-ngx conservará inicialmente la persistencia final de documentos, sus metadatos y permisos.
 
-[Mejoras diferidas y razones para no abordarlas todavía].
+Para Search, se incorporará OpenSearch como servicio de almacenamiento y consulta, junto con contratos que permitan enviar operaciones de indexación y ejecutar búsquedas. La actualización del índice deberá desacoplarse de las transacciones principales del monolito, incorporando mecanismos de entrega confiable y reconciliación cuando corresponda.
 
-**Dependencias, riesgos y criterios de seguimiento:** [Explicar qué decisiones/implementaciones condicionan el plan y cómo se verificará el avance; no declarar como hecho lo que todavía sea propuesta].
+En ambos casos se establecerán identificadores de operación, procesamiento idempotente, reintentos controlados, timeouts y recuperación ante fallos. También se buscará separar las cargas de OCR, indexación y tareas generales, evitando que compartan indefinidamente los mismos recursos de ejecución. Finalmente, se incorporarán registros estructurados e identificadores de correlación que permitan seguir una operación desde Paperless-ngx hasta la ACL y el microservicio correspondiente.
+
+Los resultados esperados son flujos funcionales de OCR y Search ejecutados mediante sus nuevas interfaces, con manejo de errores, trazabilidad y pruebas de integración. La sustitución del legado se realizará progresivamente, conservando mecanismos de retorno mientras no se demuestre la estabilidad de cada flujo.
+
+### Despliegue - Reproducibilidad y operación independiente
+
+Una vez establecidos los flujos principales, se consolidará el empaquetado y despliegue independiente de los servicios OCR y Search. Cada servicio utilizará imágenes Docker versionadas, dependencias controladas y configuración específica del entorno. Los pipelines CI/CD deberán construir y validar los artefactos, permitiendo utilizar una misma imagen inmutable en los diferentes entornos sin reconstruirla para cada despliegue.
+
+Se prepararán entornos de integración representativos mediante contenedores y servicios de apoyo compatibles con la arquitectura objetivo. También se verificarán los endpoints de salud y disponibilidad, los tiempos de inicio, el apagado controlado y la recuperación de trabajos interrumpidos. Las migraciones, inicializaciones de índices y otras operaciones administrativas necesarias deberán ejecutarse de forma controlada, evitando que todas las instancias repitan estas tareas durante su arranque.
+
+Como resultado esperado se tienen servicios desplegables y reversibles de forma independiente, con configuraciones reproducibles y pruebas que validen su comportamiento frente a las dependencias reales.
+
+### Futuro - Consolidación y optimización operativa
+
+Una vez estabilizados los servicios extraídos, se ampliarán las capacidades de mantenimiento y recuperación. En Search se contempla automatizar operaciones de reconstrucción y reconciliación del índice a partir de los datos autoritativos de Paperless-ngx. Para OCR podrán incorporarse herramientas de reprocesamiento, recuperación de trabajos pendientes y diagnóstico de resultados inconsistentes.
+
+También se podrán mejorar las métricas operativas, el seguimiento distribuido de solicitudes y el ajuste de recursos según la carga observada. Estas optimizaciones deberán basarse en evidencia obtenida durante las fases anteriores, evitando introducir complejidad que todavía no aporte beneficios verificables.
+
+El resultado esperado de esta etapa es una arquitectura más fácil de mantener, monitorear y evolucionar, con procedimientos de recuperación y administración que permitan continuar la modernización sin depender del procesamiento legado.
+
+
+**Dependencias, riesgos y criterios de seguimiento:**
+
+La estrategia depende principalmente de la estabilidad de los contratos entre componentes, la definición del transporte de documentos y eventos, y la preservación de las responsabilidades del monolito durante la migración.
+
+Los riesgos más relevantes son la pérdida o duplicación de trabajos OCR, las inconsistencias entre documentos e índices de búsqueda, los fallos de comunicación entre servicios y las diferencias de comportamiento respecto al sistema original.
+
+Para controlar estos riesgos, el equipo verificará el avance mediante los siguientes criterios:
+
+1. Compatibilidad funcional: las operaciones migradas deberán conservar los resultados esperados del legado, utilizando pruebas de caracterización, contrato e integración.
+2. Confiabilidad: los trabajos interrumpidos deberán poder recuperarse sin aplicar resultados duplicados ni generar inconsistencias en documentos o índices.
+3. Independencia operativa: OCR y Search deberán poder configurarse, reiniciarse y desplegarse sin requerir el reinicio completo de Paperless-ngx.
+4. Trazabilidad: las operaciones deberán contar con identificadores que permitan relacionar solicitudes, procesamiento, resultados y errores entre componentes.
+5. Reversibilidad: la delegación a los servicios nuevos deberá permitir retornar temporalmente a las rutas legadas mientras permanezcan disponibles y compatibles.
 
 ---
 
