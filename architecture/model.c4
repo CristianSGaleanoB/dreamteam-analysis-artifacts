@@ -108,9 +108,60 @@ model {
     serverApp worker "Task Worker & Scheduler" {
       technology "Python, Celery (worker + beat), scikit-learn"
       description "Runs the consumption pipeline: parsing, OCR (OCRmyPDF/Tesseract), ML classification and indexing. Also fetches mail and runs scheduled tasks."
-      component ocrAcl "OcrAcl" {
+
+      component taskCoordinator "Celery Task Coordinator" {
+        technology "Celery task (consume_file)"
+        description "Orchestrates consumption pipeline steps: decrypt, parse/OCR, metadata and indexing."
+      }
+      component parserDispatcher "Parser Dispatcher" {
+        technology "Python factory (Strangler Fig)"
+        description "Intercepts OCR requests; delegates to OcrAcl when delegation flag is enabled or calls legacy Tesseract fallback."
+      }
+      component documentClassifier "Document Classifier" {
+        technology "scikit-learn, Python"
+        description "Predicts document tags, correspondents, and document types from extracted text."
+      }
+      component documentService "Document Domain Service" {
+        technology "Django ORM / Models"
+        description "Persists Document record, content text, archive files and metadata in PostgreSQL."
+      }
+      component indexNotifier "Search Index Notifier" {
+        technology "Django signal handler"
+        description "Dispatches document_consumption_finished to trigger Tantivy full-text index update."
+      }
+
+      component ocrAcl "Anti-Corruption Layer (OcrAcl)" {
         technology "Internal monolith module; packaging TBD"
         description "Phase 1 adapter between the legacy OCR step and the OCR service contract."
+
+        component aclAdapter "OcrAclAdapter" {
+          technology "Application facade"
+          description "Entry point called by the worker; handles invocation lifecycle, retries, and fallback."
+        }
+        component contractMapper "Contract & Data Mapper" {
+          technology "Domain mapper"
+          description "Translates Document models to DocumentReceived v1 and maps OcrCompleted v1 back."
+        }
+        component jobStore "Job State & Idempotency Port" {
+          technology "IJobStore; in-memory / durable"
+          description "Tracks jobId, correlation, status, and rejects duplicate completion events."
+        }
+        component s3Client "Claim Check Storage Client" {
+          technology "S3 API (MinIO)"
+          description "Uploads original input to jobs/{jobId}/input and fetches jobs/{jobId}/output."
+        }
+        component eventPublisher "Inbound Event Publisher" {
+          technology "Message producer"
+          description "Packages EventEnvelope and dispatches DocumentReceived v1 to the broker."
+        }
+        component eventConsumer "Completion Event Consumer" {
+          technology "Message consumer"
+          description "Receives OcrCompleted v1 from event broker and notifies adapter."
+        }
+        component statusClient "OCR Status & Health Client" {
+          technology "REST Client / JWKS"
+          description "Queries /health/ready and /jobs/{jobId}/status using Keycloak service tokens."
+        }
       }
     }
     serverApp consumer "Folder Consumer" {
@@ -252,6 +303,34 @@ model {
   paperless.ocrService.statusApi -> idp "Validates service JWT through JWKS" "OAuth2 / JWT"
   paperless.ocrService.observabilityAdapter -> paperless.observability "Emits telemetry" "OpenTelemetry (TBD)"
 
+  // 8.1 Backend Worker Internal Relationships
+  paperless.broker -> paperless.worker.taskCoordinator "Dispatches consume_file task" "Celery protocol"
+  paperless.consumer -> paperless.broker "Enqueues consumption event" "Redis protocol"
+  paperless.worker.taskCoordinator -> paperless.worker.parserDispatcher "Triggers parser selection"
+  paperless.worker.parserDispatcher -> paperless.worker.ocrAcl.aclAdapter "Delegates OCR via Strangler Fig" "In-process call"
+  paperless.worker.ocrAcl.aclAdapter -> paperless.worker.parserDispatcher "Returns text and archive PDF ref"
+  paperless.worker.taskCoordinator -> paperless.worker.documentClassifier "Performs classification"
+  paperless.worker.taskCoordinator -> paperless.worker.documentService "Saves document, text, tags"
+  paperless.worker.documentService -> paperless.db "Persists metadata and document" "SQL"
+  paperless.worker.taskCoordinator -> paperless.worker.indexNotifier "Emits document_consumption_finished"
+  paperless.worker.indexNotifier -> paperless.searchIndex "Updates Tantivy index" "File I/O"
+
+  // 8.2 ACL Internal Relationships
+  paperless.worker.ocrAcl.aclAdapter -> paperless.worker.ocrAcl.contractMapper "Maps Document to DocumentReceived"
+  paperless.worker.ocrAcl.aclAdapter -> paperless.worker.ocrAcl.jobStore "Registers job and correlationId"
+  paperless.worker.ocrAcl.aclAdapter -> paperless.worker.ocrAcl.s3Client "Uploads input file (Claim Check)"
+  paperless.worker.ocrAcl.s3Client -> paperless.minio "Writes jobs/{jobId}/input" "S3 API"
+  paperless.worker.ocrAcl.aclAdapter -> paperless.worker.ocrAcl.eventPublisher "Dispatches event"
+  paperless.worker.ocrAcl.eventPublisher -> paperless.eventBus "Publishes DocumentReceived v1" "AMQP / Redis Streams"
+  paperless.eventBus -> paperless.worker.ocrAcl.eventConsumer "Delivers OcrCompleted v1" "AMQP / Redis Streams"
+  paperless.worker.ocrAcl.eventConsumer -> paperless.worker.ocrAcl.jobStore "Validates state & deduplicates"
+  paperless.worker.ocrAcl.eventConsumer -> paperless.worker.ocrAcl.s3Client "Fetches archive PDF reference"
+  paperless.worker.ocrAcl.eventConsumer -> paperless.worker.ocrAcl.contractMapper "Maps to legacy text & metadata"
+  paperless.worker.ocrAcl.contractMapper -> paperless.worker.ocrAcl.aclAdapter "Returns processed outcome"
+  paperless.worker.ocrAcl.aclAdapter -> paperless.worker.ocrAcl.statusClient "Queries health/status on timeout"
+  paperless.worker.ocrAcl.statusClient -> paperless.ocrService.statusApi "GET /jobs/{id}/status" "REST"
+  paperless.worker.ocrAcl.statusClient -> idp "Fetches service JWT" "OAuth2 / client credentials"
+
   // 9. Future Migration Paths - Phase 2: Search. SearchAcl is an internal API component; physical packaging remains TBD.
   paperless.api -> paperless.searchService "Sends query via internal SearchAcl" "REST (TBD)"
   paperless.searchService -> paperless.api "Returns matching document ids to internal SearchAcl" "REST (TBD)"
@@ -305,6 +384,29 @@ views {
     include paperless.ocrService.storageAdapter ->
     include -> paperless.ocrService.statusApi
     include paperless.ocrService.observabilityAdapter ->
+    autoLayout LeftRight
+  }
+
+  view backend_components of paperless.worker {
+    title "C4 Level 3 - Backend Paperless-ngx Ingestion & Worker (Target)"
+    include *
+    include paperless.broker
+    include paperless.db
+    include paperless.searchIndex
+    include paperless.consumer
+    include paperless.worker.ocrAcl
+    include paperless.worker.ocrAcl.aclAdapter
+    autoLayout LeftRight
+  }
+
+  view acl_components of paperless.worker.ocrAcl {
+    title "C4 Level 3 - Anti-Corruption Layer (OcrAcl Architecture)"
+    include *
+    include paperless.worker.parserDispatcher
+    include paperless.eventBus
+    include paperless.minio
+    include idp
+    include paperless.ocrService.statusApi
     autoLayout LeftRight
   }
 }

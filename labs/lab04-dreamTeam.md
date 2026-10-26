@@ -15,11 +15,11 @@
 
 ---
 
-# Actividad 1 - Aplicando 12 Factor App a Paperless-ngx
+## Actividad 1 - Aplicando 12 Factor App a Paperless-ngx
 
-## 1.1. Diagnóstico del sistema legado - P1
+### 1.1. Diagnóstico del sistema legado
 
-**Cómo funciona hoy Paperless-ngx**
+#### Cómo funciona hoy Paperless-ngx
 
 **Alcance de la revisión.** Se analizó Paperless-ngx 3.2.1 (`src/paperless/version.py:3`) ejecutándose junto a una base de datos PostgreSQL 18 y un broker de mensajes Valkey 9. No se usaron los servicios opcionales Tika ni Gotenberg. Los hallazgos salen de leer el código fuente, revisar la configuración del contenedor evaluado y realizar comprobaciones puntuales (versiones de herramientas, conteo de dependencias entre módulos, tiempo de arranque y una observación manual de la subida de varios documentos, sin medición de tiempos). El diagnóstico se orienta a evaluar la extracción futura de OCR y Search como servicios independientes, comunicados con el monolito mediante una capa anticorrupción (ACL), con la extensibilidad y la disponibilidad como criterios de esa evolución.
 
@@ -56,7 +56,7 @@ El worker no separa colas: existe una sola cola (`celery`) y un solo tipo de wor
 
 **Flujo de un documento: del OCR al índice de búsqueda.** Al terminar el OCR, la señal `document_consumption_finished` se emite dentro de la tarea `consume_file` y uno de sus handlers actualiza el índice directamente (`consumer.py:673`, `signals/handlers.py:795-803`), por lo que la escritura ocurre en el worker. El re-OCR también actualiza el índice (`tasks.py:458-462`). Además del worker, escriben en el índice el servidor web (`views.py`), la administración (`admin.py`), las ediciones masivas (`bulk_edit.py`) y el comando `document_index`. En total, **hay cinco orígenes de escritura sobre un mismo índice en disco local**.
 
-**Tabla de diagnóstico del estado**
+#### Tabla de diagnóstico del estado
 
 *Nivel de limitación observado:* **Adecuado** (sin limitaciones relevantes), **Mejorable** (limitación que condiciona la extracción o la operación) y **Deficiente** (limitación que puede causar pérdida de trabajo o bloquea la extracción).
 
@@ -85,42 +85,41 @@ El worker no separa colas: existe una sola cola (`celery`) y un solo tipo de wor
 - **[CODE]** Contenedor evaluado `paperless-webserver-1`, con etiqueta de imagen `version=3.2.1`, junto a `paperless-db-1` y `paperless-broker-1`.
 - **[DOCS]** `docs/` (sin mecanismo de rollback documentado), `specs/twelve-factor.md`, `specs/overview.md`, `AGENTS.md`.
 
-## 1.2. Plan de adopción y priorización de los doce factores — P2
+### 1.2. Plan de adopción y priorización de los doce factores
 
 **Criterio de priorización:**
 
-El plan de adopción de Twelve-Factor App se elaboró a partir del diagnóstico del sistema legado, análisis de Paperless-ngx y la revisión de los repositorios de OCR Service y Search Service. Para estos, se consideraron cuatro criterios: 
-    
+El plan de adopción de Twelve-Factor App se elaboró a partir del diagnóstico del sistema legado, análisis de Paperless-ngx y la revisión de los repositorios de OCR Service y Search Service. Para estos, se consideraron cuatro criterios:
+
 1. Impacto en la extracción, escalabilidad y disponibilidad de OCR/Search
 2. Dependencias arquitectónicas que condicionan la implementación de otros componentes
 3. Riesgo operativo asociado a pérdida de trabajos, inconsistencias o fallos.
 4. Esfuerzo de adopción, considerando la madurez actual de los servicios.
 
-
-**Estado de referencia actual**
+#### Estado de referencia actual
 
 Paperless-ngx mantiene OCR y Search dentro del monolito. Los microservicios OCR y Search cuentan con estructuras iniciales en .NET, configuración básica, contenedorización y pipelines CI, pero todavía no ejecutan sus funcionalidades de negocio de extremo a extremo. La ACL de OCR se encuentra en desarrollo y la de Search corresponde a una etapa posterior.
 
-| Factor 12FA            | Fase de adopción (inicio / desarrollo / despliegue / futuro) | Acción concreta | Justificación               | Prioridad (Alta / Media / Baja) |
-| ---------------------- | ------------------------------------------------------------ | --------------- | --------------------------- | ------------------------------- |
-| I. Codebase            | Inicio                                                       | Establecer interfaces y contratos versionados para OCR y Search, desacoplando las llamadas directas del monolito mediante sus respectivas ACL. Mantener los microservicios como unidades de código y despliegue independientes. | El diagnóstico identificó dependencias entre OCR/Search y otros módulos, incluida una dependencia circular en Search. Definir fronteras explícitas permite sustituir progresivamente las implementaciones locales sin trasladar modelos internos de Django a los nuevos servicios. | Alta                     |
-| II. Dependencies       | Despliegue                                                       | Mantener dependencias declaradas y versiones controladas en cada servicio, incorporar las bibliotecas necesarias para OCR/OpenSearch y fijar versiones reproducibles de SDK, paquetes y herramientas de sistema dentro de las imágenes. Evitar instalaciones de dependencias durante el arranque.        | Paperless ya utiliza uv.lock y los servicios .NET centralizan versiones NuGet, por lo que existe una base adecuada. Sin embargo, imágenes y herramientas con versiones variables pueden producir diferencias entre compilaciones, especialmente en el procesamiento OCR. La prioridad se concentra en asegurar reproducibilidad antes del despliegue independiente. | Media                     |
-| III. Config            | Inicio                           | Definir configuración externa y validada para endpoints de servicios, credenciales, timeouts, parámetros OCR, conexión con OpenSearch y mecanismos de delegación/fallback de las ACL. Utilizar variables de entorno y gestionar secretos fuera del código.        | Paperless combina configuración de entorno y base de datos, mientras que los servicios nuevos todavía carecen de configuración funcional completa. Externalizar y validar estos parámetros permite modificar destinos y activar o desactivar la delegación sin reconstruir imágenes, requisito importante para la migración incremental y su reversibilidad. | Alta                     |
-| IV. Backing Services   | Desarrollo                                                       | Integrar OpenSearch como almacenamiento del índice de búsqueda y definir un mecanismo externo de transferencia de documentos para OCR, evitando dependencias entre servicios mediante rutas locales compartidas. Incorporar broker y almacenamiento de objetos conforme al contrato de integración aprobado, con conexiones configurables.       | Actualmente Search depende de un índice Tantivy en disco local y OCR utiliza archivos dentro del entorno del worker. Estas dependencias impiden una extracción limpia. Para OCR, el mecanismo de transferencia y la infraestructura de mensajería requieren validación antes de considerarse operativos. | Alta                     |
-| V. Build, Release, Run | Despliegue                                                       | Separar construcción, publicación y ejecución mediante imágenes versionadas e inmutables para OCR y Search. Publicarlas mediante CI/CD, mantener la configuración por entorno y ejecutar migraciones o inicializaciones como operaciones controladas, independientes del arranque normal.        | El monolito ejecuta migraciones y comprobaciones de índices al iniciar, mientras que los nuevos servicios aún no cuentan con un proceso completo de publicación y promoción de releases. Separar estas etapas permite desplegar y revertir OCR/Search individualmente, reduciendo el impacto de cambios y fallos sobre Paperless-ngx. | Alta                     |
-| VI. Processes          | Desarrollo                                                       | Mantener los procesos de servicio sin estado persistente local, externalizar archivos, índices y estados duraderos de trabajos. Definir contratos que intercambien identificadores y referencias de recursos en lugar de objetos Django o rutas internas del monolito.        | La persistencia local de archivos e índices y el acoplamiento de las tareas Celery dificultan reinicios y escalamiento independiente. La extracción exige que cada instancia pueda procesar solicitudes sin depender de información persistente exclusiva de su proceso. Paperless conservará la propiedad de los documentos y su persistencia final. | Alta                     |
-| VII. Port Binding      | Inicio                                                       | Mantener los puertos HTTP configurables en las APIs de OCR y Search, documentar sus direcciones de acceso y habilitar las conexiones correspondientes desde las ACL. Conservar endpoints básicos de salud y ampliarlos según las dependencias reales.       | Paperless ya expone su aplicación mediante un puerto configurable y ambos proyectos .NET cuentan con una base HTTP. No existe una limitación arquitectónica importante en este factor, ya que los ajustes pendientes son principalmente de configuración y documentación de integración. | Baja                     |
-| VIII. Concurrency      | Desarrollo                                                       | Separar las cargas de OCR, indexación y tareas generales mediante rutas de procesamiento diferenciadas. Definir límites de concurrencia, control de saturación y capacidad de escalar workers o instancias de servicio según su carga específica.       | Actualmente OCR, indexado y correo comparten la queue Celery predeterminada, mientras que las escrituras de Search utilizan bloqueo sobre un índice local. Esta organización provoca competencia por recursos y limita el escalamiento. La separación permitirá asignar capacidad según la naturaleza intensiva en CPU de OCR y las necesidades de consulta e indexación de Search. | Alta                     |
-| IX. Disposability      | Desarrollo                                                       | Incorporar procesamiento idempotente, identificadores de operación, timeouts, cancelación y apagado controlado. Definir confirmación de trabajos, reentrega, reintentos acotados y recuperación ante fallos, conservando temporalmente las rutas legadas como mecanismo de respaldo durante la migración.       | El diagnóstico muestra que 'consume_file' utiliza confirmación temprana y no dispone de reintentos automáticos, por lo que la pérdida de un worker puede dejar trabajos incompletos. La ejecución OCR también carece de un protocolo específico de cancelación. Garantizar recuperación y evitar resultados duplicados es indispensable antes de trasladar procesamiento a servicios externos. | Alta                    |
-| X. Dev/Prod Parity     | Despliegue                                                       | Preparar entornos reproducibles mediante Docker Compose y CI con versiones compatibles de OCR, OpenSearch y las dependencias de integración seleccionadas. Utilizar las mismas imágenes de aplicación, variando únicamente la configuración y secretos por entorno.       | Paperless admite varias configuraciones de base de datos y utiliza componentes con versiones variables. Reducir estas diferencias permitirá detectar incompatibilidades de contratos, procesamiento e infraestructura antes de desplegar la migración. | Media                     |
-| XI. Logs               | Desarrollo                                                   |  Estandarizar registros estructurados enviados a 'stdout/stderr' y propagar identificadores de correlación entre Paperless, Celery, ACL y microservicios. Registrar estados y fallos de OCR, consultas, indexación y reintentos, e incorporar posteriormente métricas y trazas distribuidas.  | El monolito combina salida de consola con archivos rotativos, y la correlación actual está limitada principalmente al consumo de documentos. Al introducir comunicación entre servicios, resulta necesario identificar el recorrido completo de cada operación para diagnosticar fallos y verificar la consistencia entre OCR y Search. | Alta                 |
-| XII. Admin Processes   | Futuro                | Incorporar comandos administrativos independientes para reconstrucción de índices, reprocesamiento controlado y reconciliación de trabajos, ejecutados como procesos efímeros con la misma imagen y configuración de cada servicio.      | Paperless ya utiliza comandos administrativos de una sola ejecución, por lo que existe una base adecuada. Los nuevos servicios necesitarán operaciones propias cuando incorporen persistencia e indexación reales, especialmente la reconstrucción de OpenSearch desde los datos autoritativos del monolito. | Media                     |
+| Factor 12FA | Fase de adopción (inicio / desarrollo / despliegue / futuro) | Acción concreta | Justificación | Prioridad (Alta / Media / Baja) |
+| --- | --- | --- | --- | --- |
+| I. Codebase | Inicio | Establecer interfaces y contratos versionados para OCR y Search, desacoplando las llamadas directas del monolito mediante sus respectivas ACL. Mantener los microservicios como unidades de código y despliegue independientes. | El diagnóstico identificó dependencias entre OCR/Search y otros módulos, incluida una dependencia circular en Search. Definir fronteras explícitas permite sustituir progresivamente las implementaciones locales sin trasladar modelos internos de Django a los nuevos servicios. | Alta |
+| II. Dependencies | Despliegue | Mantener dependencias declaradas y versiones controladas en cada servicio, incorporar las bibliotecas necesarias para OCR/OpenSearch y fijar versiones reproducibles de SDK, paquetes y herramientas de sistema dentro de las imágenes. Evitar instalaciones de dependencias durante el arranque. | Paperless ya utiliza uv.lock y los servicios .NET centralizan versiones NuGet, por lo que existe una base adecuada. Sin embargo, imágenes y herramientas con versiones variables pueden producir diferencias entre compilaciones, especialmente en el procesamiento OCR. La prioridad se concentra en asegurar reproducibilidad antes del despliegue independiente. | Media |
+| III. Config | Inicio | Definir configuración externa y validada para endpoints de servicios, credenciales, timeouts, parámetros OCR, conexión con OpenSearch y mecanismos de delegación/fallback de las ACL. Utilizar variables de entorno y gestionar secretos fuera del código. | Paperless combina configuración de entorno y base de datos, mientras que los servicios nuevos todavía carecen de configuración funcional completa. Externalizar y validar estos parámetros permite modificar destinos y activar o desactivar la delegación sin reconstruir imágenes, requisito importante para la migración incremental y su reversibilidad. | Alta |
+| IV. Backing Services | Desarrollo | Integrar OpenSearch como almacenamiento del índice de búsqueda y definir un mecanismo externo de transferencia de documentos para OCR, evitando dependencias entre servicios mediante rutas locales compartidas. Incorporar broker y almacenamiento de objetos conforme al contrato de integración aprobado, con conexiones configurables. | Actualmente Search depende de un índice Tantivy en disco local y OCR utiliza archivos dentro del entorno del worker. Estas dependencias impiden una extracción limpia. Para OCR, el mecanismo de transferencia y la infraestructura de mensajería requieren validación antes de considerarse operativos. | Alta |
+| V. Build, Release, Run | Despliegue | Separar construcción, publicación y ejecución mediante imágenes versionadas e inmutables para OCR y Search. Publicarlas mediante CI/CD, mantener la configuración por entorno y ejecutar migraciones o inicializaciones como operaciones controladas, independientes del arranque normal. | El monolito ejecuta migraciones y comprobaciones de índices al iniciar, mientras que los nuevos servicios aún no cuentan con un proceso completo de publicación y promoción de releases. Separar estas etapas permite desplegar y revertir OCR/Search individualmente, reduciendo el impacto de cambios y fallos sobre Paperless-ngx. | Alta |
+| VI. Processes | Desarrollo | Mantener los procesos de servicio sin estado persistente local, externalizar archivos, índices y estados duraderos de trabajos. Definir contratos que intercambien identificadores y referencias de recursos en lugar de objetos Django o rutas internas del monolito. | La persistencia local de archivos e índices y el acoplamiento de las tareas Celery dificultan reinicios y escalamiento independiente. La extracción exige que cada instancia pueda procesar solicitudes sin depender de información persistente exclusiva de su proceso. Paperless conservará la propiedad de los documentos y su persistencia final. | Alta |
+| VII. Port Binding | Inicio | Mantener los puertos HTTP configurables en las APIs de OCR y Search, documentar sus direcciones de acceso y habilitar las conexiones correspondientes desde las ACL. Conservar endpoints básicos de salud y ampliarlos según las dependencias reales. | Paperless ya expone su aplicación mediante un puerto configurable y ambos proyectos .NET cuentan con una base HTTP. No existe una limitación arquitectónica importante en este factor, ya que los ajustes pendientes son principalmente de configuración y documentación de integración. | Baja |
+| VIII. Concurrency | Desarrollo | Separar las cargas de OCR, indexación y tareas generales mediante rutas de procesamiento diferenciadas. Definir límites de concurrencia, control de saturación y capacidad de escalar workers o instancias de servicio según su carga específica. | Actualmente OCR, indexado y correo comparten la queue Celery predeterminada, mientras que las escrituras de Search utilizan bloqueo sobre un índice local. Esta organización provoca competencia por recursos y limita el escalamiento. La separación permitirá asignar capacidad según la naturaleza intensiva en CPU de OCR y las necesidades de consulta e indexación de Search. | Alta |
+| IX. Disposability | Desarrollo | Incorporar procesamiento idempotente, identificadores de operación, timeouts, cancelación y apagado controlado. Definir confirmación de trabajos, reentrega, reintentos acotados y recuperación ante fallos, conservando temporalmente las rutas legadas como mecanismo de respaldo durante la migración. | El diagnóstico muestra que 'consume_file' utiliza confirmación temprana y no dispone de reintentos automáticos, por lo que la pérdida de un worker puede dejar trabajos incompletos. La ejecución OCR también carece de un protocolo específico de cancelación. Garantizar recuperación y evitar resultados duplicados es indispensable antes de trasladar procesamiento a servicios externos. | Alta |
+| X. Dev/Prod Parity | Despliegue | Preparar entornos reproducibles mediante Docker Compose y CI con versiones compatibles de OCR, OpenSearch y las dependencias de integración seleccionadas. Utilizar las mismas imágenes de aplicación, variando únicamente la configuración y secretos por entorno. | Paperless admite varias configuraciones de base de datos y utiliza componentes con versiones variables. Reducir estas diferencias permitirá detectar incompatibilidades de contratos, procesamiento e infraestructura antes de desplegar la migración. | Media |
+| XI. Logs | Desarrollo | Estandarizar registros estructurados enviados a 'stdout/stderr' y propagar identificadores de correlación entre Paperless, Celery, ACL y microservicios. Registrar estados y fallos de OCR, consultas, indexación y reintentos, e incorporar posteriormente métricas y trazas distribuidas. | El monolito combina salida de consola con archivos rotativos, y la correlación actual está limitada principalmente al consumo de documentos. Al introducir comunicación entre servicios, resulta necesario identificar el recorrido completo de cada operación para diagnosticar fallos y verificar la consistencia entre OCR y Search. | Alta |
+| XII. Admin Processes | Futuro | Incorporar comandos administrativos independientes para reconstrucción de índices, reprocesamiento controlado y reconciliación de trabajos, ejecutados como procesos efímeros con la misma imagen y configuración de cada servicio. | Paperless ya utiliza comandos administrativos de una sola ejecución, por lo que existe una base adecuada. Los nuevos servicios necesitarán operaciones propias cuando incorporen persistencia e indexación reales, especialmente la reconstrucción de OpenSearch desde los datos autoritativos del monolito. | Media |
 
-## 1.3. Estrategia de adopción por fases — P2
+### 1.3. Estrategia de adopción por fases
 
 La adopción de Twelve-Factor App se plantea de manera incremental, alineada con la estrategia Strangler Fig definida para el Capstone. Las fases representan una secuencia lógica de adopción y no necesariamente sprints independientes. Algunas actividades podrán desarrollarse en paralelo, siempre que se respeten sus dependencias técnicas y se valide su funcionamiento antes de avanzar a la siguiente etapa.
 
-### Inicio - Definición de fronteras y preparación de la integración
+#### Inicio - Definición de fronteras y preparación de la integración
 
 Esta fase busca establecer las condiciones necesarias para conectar el monolito con los servicios extraídos. Se prioriza la definición de contratos e interfaces de OCR y Search, identificando las responsabilidades que permanecerán en Paperless-ngx y aquellas que serán delegadas mediante las respectivas ACL.
 
@@ -128,7 +127,7 @@ Las interfaces deberán evitar dependencias directas de modelos Django, estructu
 
 El resultado esperado son fronteras arquitectónicas y contratos acordados, configuración externa definida y puntos de integración preparados para introducir los nuevos servicios sin sustituir inmediatamente el procesamiento legado.
 
-### Desarrollo - Extracción progresiva y procesamiento confiable
+#### Desarrollo - Extracción progresiva y procesamiento confiable
 
 Esta fase concentra las mejoras de mayor impacto operativo. Para OCR, se implementará la comunicación con el motor de procesamiento externo, definiendo cómo transferir documentos y resultados sin depender de archivos locales compartidos entre contenedores. Por otro lado, Paperless-ngx conservará inicialmente la persistencia final de documentos, sus metadatos y permisos.
 
@@ -138,7 +137,7 @@ En ambos casos se establecerán identificadores de operación, procesamiento ide
 
 Los resultados esperados son flujos funcionales de OCR y Search ejecutados mediante sus nuevas interfaces, con manejo de errores, trazabilidad y pruebas de integración. La sustitución del legado se realizará progresivamente, conservando mecanismos de retorno mientras no se demuestre la estabilidad de cada flujo.
 
-### Despliegue - Reproducibilidad y operación independiente
+#### Despliegue - Reproducibilidad y operación independiente
 
 Una vez establecidos los flujos principales, se consolidará el empaquetado y despliegue independiente de los servicios OCR y Search. Cada servicio utilizará imágenes Docker versionadas, dependencias controladas y configuración específica del entorno. Los pipelines CI/CD deberán construir y validar los artefactos, permitiendo utilizar una misma imagen inmutable en los diferentes entornos sin reconstruirla para cada despliegue.
 
@@ -146,14 +145,13 @@ Se prepararán entornos de integración representativos mediante contenedores y 
 
 Como resultado esperado se tienen servicios desplegables y reversibles de forma independiente, con configuraciones reproducibles y pruebas que validen su comportamiento frente a las dependencias reales.
 
-### Futuro - Consolidación y optimización operativa
+#### Futuro - Consolidación y optimización operativa
 
 Una vez estabilizados los servicios extraídos, se ampliarán las capacidades de mantenimiento y recuperación. En Search se contempla automatizar operaciones de reconstrucción y reconciliación del índice a partir de los datos autoritativos de Paperless-ngx. Para OCR podrán incorporarse herramientas de reprocesamiento, recuperación de trabajos pendientes y diagnóstico de resultados inconsistentes.
 
 También se podrán mejorar las métricas operativas, el seguimiento distribuido de solicitudes y el ajuste de recursos según la carga observada. Estas optimizaciones deberán basarse en evidencia obtenida durante las fases anteriores, evitando introducir complejidad que todavía no aporte beneficios verificables.
 
 El resultado esperado de esta etapa es una arquitectura más fácil de mantener, monitorear y evolucionar, con procedimientos de recuperación y administración que permitan continuar la modernización sin depender del procesamiento legado.
-
 
 **Dependencias, riesgos y criterios de seguimiento:**
 
@@ -169,54 +167,137 @@ Para controlar estos riesgos, el equipo verificará el avance mediante los sigui
 4. Trazabilidad: las operaciones deberán contar con identificadores que permitan relacionar solicitudes, procesamiento, resultados y errores entre componentes.
 5. Reversibilidad: la delegación a los servicios nuevos deberá permitir retornar temporalmente a las rutas legadas mientras permanezcan disponibles y compatibles.
 
+### 1.4. Documentación en el repositorio
+
+- [twelve-factor-adoption](https://gitlab.com/groups/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/architecture/twelve-factor-adoption)
+
 ---
 
-# Actividad 2 - Arquitectura de componentes (C3)
+## Actividad 2 - Arquitectura de componentes (C3)
 
-## 2.1. Revisión de C1 y C2 - P4
+### 2.1. Revisión de C1 y C2
 
 **¿Se requieren actualizaciones?** Sí.
 
 **Justificación:** La modernización ya decidió MinIO para el intercambio de archivos de OCR y aclaró que la ACL es lógica e interna al monolito. Los diagramas se actualizaron en la fuente LikeC4 para reflejar esas decisiones sin presentar la PoC como un despliegue final.
 
-| Diagrama          | Estado                      | Cambio realizado o justificación de no cambio | Evidencia / referencia |
+| Diagrama | Estado | Cambio realizado o justificación de no cambio | Evidencia / referencia |
 | ----------------- | --------------------------- | --------------------------------------------- | ---------------------- |
-| C1 - Contexto     | Actualizado | Distingue el almacenamiento legado de MinIO como almacenamiento objetivo de OCR. | [`context_view`](../architecture/model.c4), [`images/context_view.png`](../architecture/images/context_view.png) |
+| C1 - Contexto | Actualizado | Distingue el almacenamiento legado de MinIO como almacenamiento objetivo de OCR. | [`context_view`](../architecture/model.c4), [`images/context_view.png`](../architecture/images/context_view.png) |
 | C2 - Contenedores | Actualizado | Reemplaza el volumen compartido por MinIO. `OcrAcl` pertenece al worker y `SearchAcl` a la API; su empaquetado físico sigue TBD. | [`containers_phase1`](../architecture/model.c4), [`images/containers_phase1.png`](../architecture/images/containers_phase1.png) |
 
 **Referencia al modelo arquitectónico compartido:** [`../architecture/model.c4`](../architecture/model.c4).
 
-## 2.2. C3 - Backend de Paperless-ngx - P3
+### 2.2. C3 - Backend de Paperless-ngx
 
-**Alcance y límites del contenedor:** [Responsabilidades que permanecen en el monolito y relaciones relevantes para la extracción].
+#### Alcance y límites del Backend
+
+El alcance de este C3 es **el contenedor Backend / Worker de Paperless-ngx** en la Fase 1 de modernización. Se enfoca en el pipeline de ingesta (`consume_file`), el punto de intercepción para la extracción de OCR y la persistencia autoritativa del monolito.
+
+El Backend de Paperless-ngx conserva:
+
+- La propiedad de los modelos de dominio Django (`Document`, `Tag`, `Correspondent`, etc.), metadatos y almacenamiento definitivo en PostgreSQL.
+- La gestión de usuarios, grupos y permisos de acceso por objeto mediante Django Guardian.
+- El monitoreo de carpetas de consumo (`Folder Consumer`) y los endpoints REST consumidos por la SPA Angular.
+- La ejecución de tareas en segundo plano con Celery y el mantenimiento del índice local Tantivy (en Fase 1).
+
+El Backend delega:
+
+- El procesamiento rasterizado de OCR a través de la interfaz de la Anti-Corruption Layer (`OcrAcl`), desacoplándose de OCRmyPDF y Tesseract cuando la bandera de delegación está activa.
 
 **Diagrama C3:**
 
-> Aqui vendria el diagrama creado para C3 de Paperless-ngx (puede hacer referencia a imagen o utilizar código de diagrama)
+![C4 Level 3 - Backend Paperless-ngx Components](../architecture/images/backend_components.png)
 
-**Componentes y responsabilidades principales:** [Describir únicamente los componentes de arquitectura representados].
+La vista LikeC4 [`backend_components`](../architecture/model.c4) es la fuente de verdad del C3.
 
-**Patrones y decisiones arquitectónicas:** [Por ejemplo, límites del Strangler Fig, separación de responsabilidades, adaptadores; describir solo lo fundamentado en el diseño].
+**Componentes y responsabilidades principales:**
 
-**Dependencias y comunicaciones:** [Componentes internos y puntos de integración con ACL, OCR o Search; dirección y tipo cuando corresponda].
+| Componente | Responsabilidad arquitectónica | Límite relevante |
+| --- | --- | --- |
+| Task Coordinator (`consume_file`) | Orquesta los pasos del pipeline de ingesta en Celery: desencriptado, selección de parser, extracción, clasificación y persistencia. | No ejecuta OCR directamente si la delegación está activa; no interpreta eventos externos. |
+| Parser Dispatcher (Strangler Fig) | Fábrica de parsers (`src/paperless/parsers/`). Intercepta la solicitud OCR aplicando el patrón **Strangler Fig**: desvía hacia `OcrAclAdapter` o ejecuta el fallback local de Tesseract. | No maneja mensajería externa ni almacenamiento de objetos S3. |
+| Document Classifier | Módulo de clasificación (`scikit-learn`) que infiere etiquetas, corresponsales y tipos documentales a partir del texto extraído. | Solo consume texto plano normalizado; no interactúa con la ACL ni con microservicios. |
+| Document Domain Service | Capa de servicio y ORM Django (`src/documents/models.py`). Persiste el documento final, contenido textual, metadatos y relaciones en PostgreSQL. | Es el único componente autorizado a modificar la base de datos relacional de Paperless. |
+| Search Index Notifier | Handler de señales Django (`document_consumption_finished`). Notifica la finalización para actualizar el índice local Tantivy. | En Fase 1 escribe en disco local; en Fase 2 será interceptado por `SearchAcl`. |
+| Anti-Corruption Layer (`OcrAcl`) | Fachada lógica interna al worker que aísla la comunicación con el microservicio OCR objetivo. | No expone detalles del broker de eventos ni de MinIO al resto del worker. |
 
-## 2.3. C3 - Anti-Corruption Layer (ACL) - P3
+**Patrones y decisiones arquitectónicas:**
 
-**Alcance y límites:** [Función de la ACL y qué dependencias del legado desacopla].
+- **Strangler Fig (Intercepción en el Dispatcher):** En lugar de refactorizar todo el framework de tareas de Celery, la bifurcación ocurre limpiamente en el selector de parsers de Paperless. Si el flag de delegación está encendido, el parser delega el trabajo al adaptador ACL; si falla o está apagado, el monolito retiene la capacidad de ejecutar la ruta legacy sin interrumpir el servicio.
+- **Single Source of Truth (Persistencia Autoritativa):** Ningún microservicio externo escribe directamente en la base de datos de Paperless-ngx. El resultado del OCR (texto extraído y referencia al archivo procesado) es devuelto a través de la ACL y aplicado exclusivamente por el `Document Domain Service` bajo las reglas de negocio y permisos del monolito.
+- **Event-Driven Interno por Señales:** El monolito coordina los efectos secundarios posteriores a la ingesta (indexación, clasificación, notificaciones WebSocket) mediante el sistema de señales desacopladas de Django (`signals/handlers.py`), manteniendo el worker extensible y desacoplado.
+
+**Dependencias y comunicaciones:**
+
+| Desde | Hacia | Comunicación | Propósito |
+| --- | --- | --- | --- |
+| `broker` (Valkey) | `taskCoordinator` (`consume_file`) | Protocolo Celery / Redis | Despachar la tarea de ingesta de un nuevo documento. |
+| `consumer` (Folder Consumer) | `broker` (Valkey) | Protocolo Redis | Encolar la tarea tras detectar un archivo en `consume/`. |
+| `taskCoordinator` | `parserDispatcher` | Llamada interna de proceso | Solicitar extracción de texto y generación de PDF de archivo. |
+| `parserDispatcher` | `OcrAclAdapter` (`OcrAcl`) | Llamada interna a interfaz ACL | Delegar el paso OCR al subsistema moderno (Strangler Fig). |
+| `OcrAclAdapter` (`OcrAcl`) | `parserDispatcher` | Resultado tipado en proceso | Devolver texto extraído y metadatos de archivo procesado. |
+| `taskCoordinator` | `documentClassifier` | Llamada interna de proceso | Ejecutar clasificación automática con scikit-learn. |
+| `taskCoordinator` | `documentService` | Llamada a ORM Django | Guardar registro `Document` y asociar metadatos. |
+| `documentService` | `db` (PostgreSQL) | SQL | Persistir metadatos, permisos y texto en base de datos. |
+| `taskCoordinator` | `indexNotifier` | Señal Django en memoria | Emitir `document_consumption_finished`. |
+| `indexNotifier` | `searchIndex` (Tantivy) | File I/O local | Actualizar el índice de búsqueda en disco (Fase 1). |
+
+### 2.3. C3 - Anti-Corruption Layer (ACL)
+
+#### Alcance y límites de la ACL
+
+El alcance de este C3 es **el subsistema interno de Anti-Corruption Layer (ACL)**, enfocado en el adaptador `OcrAcl` para la Fase 1.
+
+La ACL actúa como frontera bidireccional entre el modelo de dominio legado de Paperless-ngx (Django, ORM, rutas de disco local) y la arquitectura distribuida moderna (mensajería asíncrona, MinIO y microservicio OCR).
+
+- **Límites:** La ACL se despliega lógicamente dentro del mismo contenedor del worker de Paperless-ngx para minimizar la latencia y complejidad operativa en la Fase 1. Sin embargo, su diseño interno es completamente agnóstico al runtime de Django: aísla los esquemas, gestiona la idempotencia, orquesta la resiliencia y encapsula los protocolos externos.
 
 **Diagrama C3:**
 
-> Aquí vendria el diagrama creado para C3 ACL (puede hacer referencia a imagen o utilizar código de diagrama)
+![C4 Level 3 - Anti-Corruption Layer Architecture](../architecture/images/acl_components.png)
 
-**Componentes y responsabilidades principales:** [Interfaces, adaptadores, traductores, clientes/puertos y componentes compartidos representados].
+La vista LikeC4 [`acl_components`](../architecture/model.c4) es la fuente de verdad del C3.
 
-**Patrones y decisiones arquitectónicas:** [Traducción de contratos, aislamiento, manejo de fallos, etc.; distinguir PoC de implementación final].
+**Componentes y responsabilidades principales:**
 
-**Dependencias y comunicaciones:** [Entradas, salidas y contratos relevantes].
+| Componente | Responsabilidad arquitectónica | Límite relevante |
+| --- | --- | --- |
+| `OcrAclAdapter` | Fachada de aplicación que implementa la interfaz invocada por el worker de Paperless (`IOcrAclAdapter`). Coordina el flujo completo de traducción, transporte y reintentos. | No contiene lógica de negocio de Django ni procesa imágenes OCR. |
+| `Contract & Data Mapper` | Mapeador bidireccional de contratos. Traduce la entidad `Document` de Django al contrato externo `DocumentReceived v1` y transforma `OcrCompleted v1` en la estructura legacy esperada. | No interactúa con la red ni con bases de datos externas. |
+| `Job State & Idempotency Store` | Almacén de estado (`IJobStore`). Registra `jobId`, correlationId, timestamps y previene la duplicación de eventos de finalización (`DUPLICATE_EVENT`). | Es exclusivo de la ACL; no almacena texto ni documentos completos. |
+| `Claim Check Storage Client` | Cliente de almacenamiento compatible con S3 (MinIO). Carga el archivo original en `jobs/{jobId}/input` y recupera el PDF de archivo desde `jobs/{jobId}/output`. | Solo opera sobre los prefijos restringidos al `jobId`; no accede a carpetas locales de Paperless. |
+| `Inbound Event Publisher` | Productor de mensajería. Empaqueta el sobre canónico `EventEnvelope<T>` y publica `DocumentReceived v1` en el broker de eventos. | No gestiona la recepción ni confirma tareas Celery. |
+| `Completion Event Consumer` | Consumidor de mensajería. Escucha `OcrCompleted v1` desde el broker y notifica al coordinador para reanudar el procesamiento. | No modifica la base de datos de Paperless. |
+| `OCR Status & Health Client` | Cliente REST HTTP con soporte para tokens Keycloak. Consulta endpoints `/health/ready` y `/jobs/{jobId}/status` para diagnóstico operativo. | No se utiliza como canal principal de entrega de resultados OCR. |
 
-## 2.4. C3 - Microservicio OCR e integración - P4
+**Patrones y decisiones arquitectónicas:**
 
-### Alcance y límites del contenedor
+- **Anti-Corruption Layer (Domain-Driven Design):** Protege el dominio legado de Paperless de cambios en los contratos de los microservicios y asegura que el nuevo microservicio OCR nunca dependa de modelos internos de Django ni de rutas de archivos del servidor.
+- **Ports and Adapters (Arquitectura Hexagonal):** El núcleo de la ACL (`OcrAclAdapter`) depende exclusivamente de abstracciones e interfaces (`IJobStore`, `IOcrServiceClient`, cliente de almacenamiento). Esto permitió validar el comportamiento completo mediante una PoC en C# .NET 10 (`pocs/lab03/ocr-acl/`) con mocks y componentes en memoria antes de conectar la infraestructura real.
+- **Claim Check Pattern:** Para evitar la saturación del broker de eventos con archivos binarios pesados (PDFs de cientos de MB), el evento solo viaja con metadata ligera (`jobId`, `objectKey`, `checksum`, `mimeType`, `sizeBytes`), delegando el intercambio de archivos a MinIO.
+- **Idempotencia y Resiliencia Defensiva:** Cada operación está identificada unívocamente por un `jobId`. Si un evento `OcrCompleted` llega duplicado o fuera de orden, `IJobStore` rechaza la reaplicación conservando el estado válido anterior (`IsSuccess: false`, error `DUPLICATE_EVENT`), evitando la corrupción de datos en el monolito.
+
+**Dependencias y comunicaciones:**
+
+| Desde | Hacia | Comunicación | Propósito |
+| --- | --- | --- | --- |
+| `parserDispatcher` (Worker) | `OcrAclAdapter` | Llamada interna a interfaz en memoria | Solicitar procesamiento de OCR con aislamiento de contrato. |
+| `OcrAclAdapter` | `contractMapper` | Llamada a método puro | Mapear modelo legacy a `DocumentReceived v1`. |
+| `OcrAclAdapter` | `jobStore` | Acceso a interfaz de almacén | Registrar job inicial y validar unicidad de correlación. |
+| `OcrAclAdapter` | `s3Client` (MinIO) | S3 API / HTTPS | Cargar archivo original a `jobs/{jobId}/input`. |
+| `OcrAclAdapter` | `eventPublisher` | Llamada de despacho | Despachar sobre `EventEnvelope<DocumentReceived>`. |
+| `eventPublisher` | `eventBus` (Broker) | AMQP / Redis Streams | Publicar evento asíncrono `ocr.document-received.v1`. |
+| `eventBus` (Broker) | `eventConsumer` | Entrega asíncrona | Recibir evento `ocr.completed.v1`. |
+| `eventConsumer` | `jobStore` | Validación de estado | Comprobar idempotencia y actualizar estado a `Completed`. |
+| `eventConsumer` | `s3Client` (MinIO) | S3 API / HTTPS | Obtener referencia y metadatos del PDF procesado en `jobs/{jobId}/output`. |
+| `eventConsumer` | `contractMapper` | Mapeo inverso | Traducir `OcrCompleted` a resultado estructurado para Paperless. |
+| `OcrAclAdapter` | `statusClient` | HTTP REST | Consultar diagnóstico de job en caso de timeout del broker. |
+| `statusClient` | `idp` (Keycloak) | OAuth2 / Client Credentials | Obtener token de servicio JWT para autenticar peticiones REST. |
+
+### 2.4. C3 - Microservicio OCR e integración
+
+#### Alcance y límites del Microservicio OCR
 
 El alcance de este C3 es **un único contenedor C4: el microservicio OCR objetivo**. Procesa únicamente PDFs escaneados e imágenes con OCRmyPDF/Tesseract; obtiene la entrada y deja la salida mediante referencias de objetos en MinIO. No es responsable de crear documentos, aplicar permisos, ejecutar plugins de consumo, convertir documentos Office, usar Tika/Gotenberg, ni persistir datos en Django. Esas responsabilidades permanecen en Paperless-ngx.
 
@@ -265,7 +346,7 @@ La vista LikeC4 [`ocr_components`](../architecture/model.c4) es la fuente de ver
 
 La aplicación final del texto, metadatos, señales y permisos ocurre del lado de Paperless-ngx cuando la ACL recibe `OcrCompleted`.
 
-## 2.5. Coherencia entre diagramas - P4
+### 2.5. Coherencia entre diagramas
 
 El C3 de OCR es consistente con la migración Strangler Fig: el worker de Paperless delega el paso OCR a `OcrAcl`; la ACL traduce el modelo legado, publica `DocumentReceived` y aplica `OcrCompleted` a la transacción y permisos que siguen dentro del monolito. OCR procesa solo contenido rasterizado y Search continúa fuera de este alcance. La PoC confirma la traducción de contratos, los fallos y la idempotencia de la ACL, pero el broker, MinIO, Keycloak y el motor OCR real siguen siendo trabajo de implementación.
 
