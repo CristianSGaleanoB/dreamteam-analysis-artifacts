@@ -15,6 +15,7 @@ Thumbs.db
 # Temporary files & caches
 .cache/
 node_modules/
+.codegraph/
 
 # Environment files and build output
 .env
