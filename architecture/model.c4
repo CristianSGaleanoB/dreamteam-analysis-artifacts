@@ -100,6 +100,14 @@ model {
     serverApp api "Web Application & REST API" {
       technology "Python, Django, Django REST Framework, django-allauth, ASGI"
       description "Handles HTTP and WebSocket. Owns authentication, users, groups and permissions. Serves the SPA, the Django admin and the REST API."
+      component postDocumentView "PostDocumentView" {
+        technology "Django REST Framework GenericAPIView"
+        description "Receives multipart uploads, stages them in SCRATCH_DIR and enqueues consume_file."
+      }
+      component channelsWebSocket "Channels / WebSocket" {
+        technology "Django Channels, channels_redis"
+        description "Returns task progress to the Angular UI through the Redis-compatible channel layer."
+      }
       component searchAcl "SearchAcl" {
         technology "Internal monolith module; packaging TBD"
         description "Phase 2 adapter between the legacy search model and the Search service contract."
@@ -112,6 +120,22 @@ model {
       component taskCoordinator "Celery Task Coordinator" {
         technology "Celery task (consume_file)"
         description "Orchestrates consumption pipeline steps: decrypt, parse/OCR, metadata and indexing."
+      }
+      component consumeFilePlugins "consume_file plugin chain" {
+        technology "Django consume task plugins"
+        description "Runs the preflight, metadata, barcode, workflow and consumer plugins selected for an upload."
+      }
+      component progressManager "ProgressManager / BaseStatusManager" {
+        technology "Django Channels status manager"
+        description "Builds status updates and sends them to the status_updates group through the channel layer."
+      }
+      component localParserOcr "Parser / OCR (local)" {
+        technology "Paperless parser, OCRmyPDF / Tesseract"
+        description "Parses the working copy, produces archive output and extracts text on the legacy worker."
+      }
+      component consumptionFinishedSignal "document_consumption_finished" {
+        technology "Django signal"
+        description "Publishes the completed-consumption event for internal post-processing."
       }
       component parserDispatcher "Parser Dispatcher" {
         technology "Python factory (Strangler Fig)"
@@ -181,6 +205,10 @@ model {
     fileStorage searchIndex "Full-text Index" {
       technology "Tantivy (Rust-based search backend)"
       description "Full-text index written by the worker and read by the web application, both on the same disk."
+    }
+    fileStorage scratchDir "SCRATCH_DIR (local staging)" {
+      technology "Local filesystem"
+      description "Temporary upload staging directory before the Celery consumer processes the document."
     }
 
     // 2.4 Future microservices and platform services (TO-BE)
@@ -255,6 +283,7 @@ model {
   paperless.api -> paperless.spa "Serves the static bundle" "HTTPS"
   paperless.spa -> paperless.api "Calls the API and receives live task status" "JSON / HTTPS, WebSocket"
   paperless.api -> paperless.db "Reads and writes metadata and permissions" "SQL"
+  paperless.api.postDocumentView -> paperless.scratchDir "Stages uploaded file" "File I/O"
   paperless.worker -> paperless.db "Reads and writes metadata" "SQL"
   paperless.api -> paperless.broker "Enqueues tasks; pushes status updates" "Redis protocol"
   paperless.worker -> paperless.broker "Consumes tasks" "Redis protocol"
@@ -307,6 +336,12 @@ model {
   paperless.broker -> paperless.worker.taskCoordinator "Dispatches consume_file task" "Celery protocol"
   paperless.consumer -> paperless.broker "Enqueues consumption event" "Redis protocol"
   paperless.worker.taskCoordinator -> paperless.worker.parserDispatcher "Triggers parser selection"
+  paperless.worker.taskCoordinator -> paperless.worker.consumeFilePlugins "Runs selected upload plugins" "In-process"
+  paperless.worker.taskCoordinator -> paperless.worker.progressManager "Creates progress manager for the task" "In-process"
+  paperless.worker.consumeFilePlugins -> paperless.worker.progressManager "Reports consumption progress" "In-process"
+  paperless.worker.consumeFilePlugins -> paperless.worker.localParserOcr "Consumes and parses local working copy" "In-process"
+  paperless.worker.consumeFilePlugins -> paperless.worker.consumptionFinishedSignal "Sends completed-consumption signal" "Django signal"
+  paperless.worker.consumptionFinishedSignal -> paperless.worker.indexNotifier "Triggers index handler" "Django signal"
   paperless.worker.parserDispatcher -> paperless.worker.ocrAcl.aclAdapter "Delegates OCR via Strangler Fig" "In-process call"
   paperless.worker.ocrAcl.aclAdapter -> paperless.worker.parserDispatcher "Returns text and archive PDF ref"
   paperless.worker.taskCoordinator -> paperless.worker.documentClassifier "Performs classification"
@@ -314,6 +349,8 @@ model {
   paperless.worker.documentService -> paperless.db "Persists metadata and document" "SQL"
   paperless.worker.taskCoordinator -> paperless.worker.indexNotifier "Emits document_consumption_finished"
   paperless.worker.indexNotifier -> paperless.searchIndex "Updates Tantivy index" "File I/O"
+  paperless.worker.progressManager -> paperless.api.channelsWebSocket "Sends status_updates through channel layer" "Channels / Redis"
+  paperless.api.channelsWebSocket -> paperless.spa "Pushes task status" "WebSocket"
 
   // 8.2 ACL Internal Relationships
   paperless.worker.ocrAcl.aclAdapter -> paperless.worker.ocrAcl.contractMapper "Maps Document to DocumentReceived"
@@ -408,5 +445,49 @@ views {
     include idp
     include paperless.ocrService.statusApi
     autoLayout LeftRight
+  }
+
+  dynamic view legacy_upload_sequence {
+    variant sequence
+
+    title "Legacy upload sequence: Paperless-ngx"
+    description "As-is Web UI upload: the Django monolith stages the file locally, Celery coordinates local consumption, and Django signals update Tantivy."
+
+    endUser -> paperless.spa "Selects a document to upload"
+    paperless.spa -> paperless.api.postDocumentView "POST /api/documents/post_document/ (multipart FormData)"
+    paperless.api.postDocumentView -> paperless.scratchDir "Writes sanitized upload to local staging"
+    paperless.api.postDocumentView -> paperless.broker "consume_file.apply_async"
+    paperless.api.postDocumentView -> paperless.spa "Returns Celery task id"
+    paperless.broker -> paperless.worker.taskCoordinator "Dispatches consume_file"
+    paperless.worker.taskCoordinator -> paperless.worker.progressManager "Creates status manager for task"
+    paperless.worker.taskCoordinator -> paperless.worker.consumeFilePlugins "Runs selected plugin chain"
+
+    opt "Live status while the browser keeps a WebSocket connection" {
+      paperless.worker.consumeFilePlugins -> paperless.worker.progressManager "Reports progress"
+      paperless.worker.progressManager -> paperless.api.channelsWebSocket "group_send('status_updates')"
+      paperless.api.channelsWebSocket -> paperless.spa "Pushes task progress"
+      paperless.spa -> endUser "Renders upload and consumption status"
+    }
+
+    paperless.worker.consumeFilePlugins -> paperless.scratchDir "Reads local working copy"
+    paperless.worker.consumeFilePlugins -> paperless.worker.localParserOcr "Invokes parser and local OCR"
+
+    alt "Consumption outcome" {
+      when "parse/OCR succeeds" {
+        paperless.worker.localParserOcr -> paperless.worker.consumeFilePlugins "Returns text, archive path and page count"
+        paperless.worker.consumeFilePlugins -> paperless.db "Persists document, metadata and extracted text"
+        paperless.worker.consumeFilePlugins -> storage "Writes original, archive PDF and thumbnails locally"
+        paperless.worker.consumeFilePlugins -> paperless.worker.consumptionFinishedSignal "Sends document_consumption_finished"
+        paperless.worker.consumptionFinishedSignal -> paperless.worker.indexNotifier "Invokes registered signal handler"
+        paperless.worker.indexNotifier -> paperless.searchIndex "Adds or updates the Tantivy index"
+      }
+      else "parse/OCR fails" {
+        paperless.worker.localParserOcr -> paperless.worker.consumeFilePlugins "Returns parse failure"
+        paperless.worker.consumeFilePlugins -> paperless.worker.progressManager "Reports failure status"
+        paperless.worker.progressManager -> paperless.api.channelsWebSocket "group_send('status_updates')"
+        paperless.api.channelsWebSocket -> paperless.spa "Pushes failure"
+        paperless.spa -> endUser "Displays failure status"
+      }
+    }
   }
 }
