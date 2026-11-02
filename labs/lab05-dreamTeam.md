@@ -1,8 +1,20 @@
-# Laboratorio 05: Orquestación y coreografía de la ingesta
+# Software Development 6 — Laboratory 5
+
+**Estudiantes / Equipo:** Dream Team (Cristian Galeano, Catriel Pereira, Alex Mamani, Emanuel Gamarra)  
+**Institución:** Jala University  
+**Materia:** Software Development 6  
+**Documento:** Orquestación y coreografía de la ingesta en Paperless-ngx  
+**Fecha:** 1 de noviembre, 2026
 
 Este laboratorio separa el flujo legado verificable de la arquitectura objetivo: el upload actual está coordinado por el monolito; la coreografía propuesta requiere mensajería asíncrona que la PoC todavía no demuestra.
 
-## Análisis y diagrama del flujo legado
+## Objetivos
+
+- Identificar y justificar el uso de orquestación y coreografía en el Capstone.
+- Analizar el flujo de carga de documentos entre el sistema legacy y el sistema modernizado.
+- Representar visualmente las interacciones entre servicios en ambos contextos (legacy vs. modern).
+
+## Entrega 1: Análisis de Orquestación vs. Coreografía
 
 ### Conclusión arquitectónica
 
@@ -27,6 +39,8 @@ Las señales de Django aportan reacciones internas desacopladas, por ejemplo act
 | Orquestación objetivo del límite OCR | `TaskCoordinator` conserva el flujo; `OcrAcl` traduce, reintenta y aplica timeout; `Ocr Job Coordinator` controla un job OCR. | Llamadas internas en el monolito y contratos del límite OCR. | Protege el dominio Django y conserva el control de aplicación del resultado. | Añade una capa de adaptación y gestión explícita de estados. | Diseño C4 y PoC de ACL; no evidencia de despliegue distribuido. |
 | Coreografía objetivo entre servicios | Ningún coordinador central gobierna el intercambio entre límites; cada participante reacciona a su evento. | `DocumentReceived` y `OcrCompleted` a través de broker; señales Django solo para efectos internos. | Reduce acoplamiento temporal entre monolito y OCR. | Exige contratos, idempotencia, observabilidad y consistencia eventual. | La PoC usa `MockOcrService` síncrono, por lo que no valida esta alternativa. |
 
+## Entrega 2: Diagrama de interacción – Subida al Legacy
+
 ### Secuencia dinámica: upload legado
 
 ![Secuencia dinámica del upload legado](../architecture/images/legacy_upload_sequence.png)
@@ -49,7 +63,11 @@ No se representa MinIO, Keycloak, un servicio OCR, un broker nuevo ni un servici
 
 La documentación vigente también describe el [endpoint de carga multipart](https://docs.paperless-ngx.com/api/#posting-documents) y el [broker Redis-compatible, incluido Valkey](https://docs.paperless-ngx.com/configuration/#message-broker).
 
-## Secuencia modernizada del upload
+Enlace a la documentación oficial del proyecto: [Critical Flows (wiki)](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/system-analysis/critical-flows).
+
+## Entrega 3: Diagrama de interacción – Subida al Modern
+
+### Secuencia modernizada del upload
 
 ![Secuencia modernizada del upload](../architecture/images/modernized_upload_sequence.png)
 
@@ -61,9 +79,13 @@ La vista LikeC4 [`modernized_upload_sequence`](../architecture/model.c4) muestra
 - **Objetivo vs PoC:** la PoC actual llama de forma síncrona a `MockOcrService` y no prueba broker, MinIO, Keycloak ni OCR real; el diagrama representa el objetivo, no la evidencia.
 - **Search fuera de alcance:** `search-service` no participa en esta secuencia; su extracción es fase posterior.
 
+Enlace a la documentación oficial del proyecto: [Critical Flows (wiki)](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/system-analysis/critical-flows).
+
 ## Referencias
 
 - [Modelo LikeC4](../architecture/model.c4)
 - [Documentación de la API de Paperless-ngx](https://docs.paperless-ngx.com/api/)
 - [Configuración de Paperless-ngx](https://docs.paperless-ngx.com/configuration/)
 - [Documentación de LikeC4: dynamic views](https://likec4.dev/dsl/dynamic-views/)
+- [Saga pattern: orquestación vs. coreografía (microservices.io)](https://microservices.io/patterns/data/saga.html)
+- [Documentación oficial del proyecto (wiki)](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/-/wikis/home)
