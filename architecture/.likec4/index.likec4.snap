@@ -1,2295 +1,2541 @@
 {
-  _stage: 'layouted',
-  _type: 'element',
-  id: 'index',
-  title: 'Landscape view',
-  description: null,
-  autoLayout: {
-    direction: 'TB',
+  "_type": "element",
+  "tags": null,
+  "links": null,
+  "_stage": "layouted",
+  "sourcePath": "model.c4",
+  "description": null,
+  "title": "Landscape view",
+  "id": "index",
+  "autoLayout": {
+    "direction": "TB"
   },
-  hash: 'OD307m3wcNnQDStKe7HFSdicUkQS8KZY384Yi-bJ0js',
-  bounds: {
-    x: 361,
-    y: -295,
-    width: 2408,
-    height: 1894,
+  "hash": "TfbO-CQZ_eMBlazD1gpzI5ZUNmBsSv-s_ADDdXJ6LBE",
+  "bounds": {
+    "x": 356,
+    "y": -54,
+    "width": 2842,
+    "height": 1729
   },
-  nodes: [
+  "nodes": [
     {
-      id: 'endUser',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [],
-      outEdges: [
-        'w7cc0b',
-        'hbvkrt',
+      "id": "endUser",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [],
+      "outEdges": [
+        "w7cc0b"
       ],
-      title: 'End User',
-      modelRef: 'endUser',
-      shape: 'person',
-      color: 'sky',
-      style: {
-        opacity: 15,
-        size: 'md',
+      "title": "End User",
+      "modelRef": "endUser",
+      "shape": "person",
+      "color": "sky",
+      "style": {
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Uploads scanned documents, views extracted OCR text, and searches files.',
+      "description": {
+        "txt": "Uploads scanned documents, views extracted OCR text, and searches files."
       },
-      tags: [],
-      kind: 'person',
-      x: 381,
-      y: 0,
-      width: 345,
-      height: 180,
-      labelBBox: {
-        x: 18,
-        y: 56,
-        width: 309,
-        height: 65,
+      "tags": [],
+      "kind": "person",
+      "x": 381,
+      "y": 0,
+      "width": 345,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 56,
+        "width": 309,
+        "height": 65
       },
-      navigateTo: null,
-      links: null,
+      "navigateTo": null,
+      "links": null
     },
     {
-      id: 'adminUser',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [],
-      outEdges: [
-        '1cidmp7',
+      "id": "adminUser",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [],
+      "outEdges": [
+        "1cidmp7"
       ],
-      title: 'Administrator',
-      modelRef: 'adminUser',
-      shape: 'person',
-      color: 'sky',
-      style: {
-        opacity: 15,
-        size: 'md',
+      "title": "Administrator",
+      "modelRef": "adminUser",
+      "shape": "person",
+      "color": "sky",
+      "style": {
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Manages users, groups, permissions and system configuration. Permissions are enforced inside the monolith.',
+      "description": {
+        "txt": "Manages users, groups, permissions and system configuration. Permissions are enforced inside the monolith."
       },
-      tags: [],
-      kind: 'person',
-      x: 1279,
-      y: -27,
-      width: 366,
-      height: 180,
-      labelBBox: {
-        x: 18,
-        y: 47,
-        width: 330,
-        height: 83,
+      "tags": [],
+      "kind": "person",
+      "x": 1279,
+      "y": -27,
+      "width": 366,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 330,
+        "height": 83
       },
-      navigateTo: null,
-      links: null,
+      "navigateTo": null,
+      "links": null
     },
     {
-      id: 'apiClient',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [],
-      outEdges: [
-        '1evgz10',
-        '1nuzvp2',
+      "id": "apiClient",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [],
+      "outEdges": [
+        "1evgz10"
       ],
-      title: 'API / Mobile Client',
-      modelRef: 'apiClient',
-      shape: 'person',
-      color: 'sky',
-      style: {
-        opacity: 15,
-        size: 'md',
+      "title": "API / Mobile Client",
+      "modelRef": "apiClient",
+      "shape": "person",
+      "color": "sky",
+      "style": {
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Third-party and mobile apps that upload and read documents through the REST API using tokens.',
+      "description": {
+        "txt": "Third-party and mobile apps that upload and read documents through the REST API using tokens."
       },
-      tags: [],
-      kind: 'person',
-      x: 818,
-      y: -29,
-      width: 340,
-      height: 180,
-      labelBBox: {
-        x: 18,
-        y: 47,
-        width: 304,
-        height: 83,
+      "tags": [],
+      "kind": "person",
+      "x": 818,
+      "y": -29,
+      "width": 340,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 304,
+        "height": 83
       },
-      navigateTo: null,
-      links: null,
+      "navigateTo": null,
+      "links": null
     },
     {
-      id: 'scanners',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [],
-      outEdges: [
-        '1w6iav4',
+      "id": "scanners",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [],
+      "outEdges": [
+        "1w6iav4"
       ],
-      title: 'Scanners / Network Shares',
-      modelRef: 'scanners',
-      shape: 'rectangle',
-      color: 'slate',
-      style: {
-        opacity: 15,
-        size: 'md',
+      "title": "Scanners / Network Shares",
+      "modelRef": "scanners",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Devices and shares that drop files into the consume folder.',
+      "description": {
+        "txt": "Devices and shares that drop files into the consume folder."
       },
-      tags: [],
-      kind: 'externalSystem',
-      x: 1929,
-      y: -9,
-      width: 320,
-      height: 180,
-      labelBBox: {
-        x: 18,
-        y: 56,
-        width: 283,
-        height: 65,
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 1929,
+      "y": -9,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 56,
+        "width": 283,
+        "height": 65
       },
-      navigateTo: null,
-      links: null,
+      "navigateTo": null,
+      "links": null
     },
     {
-      id: 'paperless',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [
-        'w7cc0b',
-        '1cidmp7',
-        '1evgz10',
-        '1w6iav4',
-        '9c8mae',
-        'byjbmu',
-        '1coesgt',
+      "id": "paperless",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "w7cc0b",
+        "1cidmp7",
+        "1evgz10",
+        "1w6iav4",
+        "9c8mae",
+        "byjbmu",
+        "1coesgt"
       ],
-      outEdges: [
-        '1usid7s',
-        'ypjil5',
-        '1grrop8',
-        '25w83m',
-        '7plcts',
-        '19j2q5y',
-        '1fcwk12',
-        'p9cmpp',
-        '1ox0i88',
+      "outEdges": [
+        "1usid7s",
+        "1grrop8",
+        "19j2q5y",
+        "1fcwk12",
+        "p9cmpp",
+        "1ox0i88",
+        "orkocl",
+        "5g7bvu",
+        "59cpmj",
+        "1ekr6cs",
+        "rjskuq",
+        "1evzr09",
+        "15o8wh3",
+        "863q1w",
+        "5teofc"
       ],
-      title: 'Paperless-ngx System',
-      modelRef: 'paperless',
-      shape: 'rectangle',
-      color: 'indigo',
-      style: {
-        opacity: 15,
-        size: 'md',
+      "title": "Paperless-ngx System",
+      "modelRef": "paperless",
+      "shape": "rectangle",
+      "color": "indigo",
+      "style": {
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Legacy monolith (Django + Angular + Celery). Owns documents, metadata, permissions, OCR and search today.',
+      "description": {
+        "txt": "Legacy monolith (Django + Angular + Celery). Owns documents, metadata, permissions, OCR and search today."
       },
-      tags: [],
-      kind: 'mainSystem',
-      navigateTo: 'containers_asis',
-      x: 1299,
-      y: 323,
-      width: 356,
-      height: 180,
-      labelBBox: {
-        x: 17,
-        y: 47,
-        width: 321,
-        height: 83,
+      "tags": [],
+      "kind": "mainSystem",
+      "navigateTo": "containers_asis",
+      "x": 1299,
+      "y": 323,
+      "width": 356,
+      "height": 180,
+      "labelBBox": {
+        "x": 17,
+        "y": 47,
+        "width": 321,
+        "height": 83
       },
-      links: null,
+      "links": null
     },
     {
-      id: 'mailServer',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [
-        'ypjil5',
+      "id": "ocrService",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "19j2q5y",
+        "58qc8x"
       ],
-      outEdges: [],
-      title: 'Mail Servers',
-      modelRef: 'mailServer',
-      shape: 'rectangle',
-      color: 'slate',
-      style: {
-        opacity: 15,
-        size: 'md',
+      "outEdges": [
+        "9c8mae",
+        "2lhv78",
+        "16lqqa8",
+        "zijvz5",
+        "1l0vfo4"
+      ],
+      "title": "Future OCR Microservice",
+      "modelRef": "ocrService",
+      "shape": "rectangle",
+      "color": "amber",
+      "style": {
+        "border": "dashed",
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'IMAP mailboxes that Paperless pulls attachments from, and the SMTP server it sends notifications through.',
+      "description": {
+        "txt": "Will own text extraction from scans (containerized, independent). Monolith keeps documents and metadata."
       },
-      tags: [],
-      kind: 'externalSystem',
-      x: 2413,
-      y: 266,
-      width: 320,
-      height: 180,
-      labelBBox: {
-        x: 19,
-        y: 47,
-        width: 282,
-        height: 83,
+      "tags": [],
+      "kind": "futureService",
+      "x": 1128,
+      "y": 752,
+      "width": 339,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 303,
+        "height": 83
       },
-      navigateTo: null,
-      links: null,
+      "navigateTo": null,
+      "links": null
     },
     {
-      id: 'tika',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [
-        '25w83m',
+      "id": "storage",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "1grrop8",
+        "16lqqa8"
       ],
-      outEdges: [],
-      title: 'Apache Tika',
-      modelRef: 'tika',
-      shape: 'rectangle',
-      color: 'slate',
-      style: {
-        opacity: 15,
-        size: 'md',
+      "outEdges": [],
+      "title": "File Storage",
+      "modelRef": "storage",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Optional external service for extracting text from Office documents and HTML.',
+      "description": {
+        "txt": "Local or network volumes holding originals, archive PDFs, thumbnails and exports. No object storage is used today."
       },
-      tags: [],
-      kind: 'externalSystem',
-      x: 2425,
-      y: 36,
-      width: 324,
-      height: 180,
-      labelBBox: {
-        x: 17,
-        y: 56,
-        width: 288,
-        height: 65,
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 775,
+      "y": 1025,
+      "width": 326,
+      "height": 180,
+      "labelBBox": {
+        "x": 17,
+        "y": 47,
+        "width": 291,
+        "height": 83
       },
-      navigateTo: null,
-      links: null,
+      "navigateTo": null,
+      "links": null
     },
     {
-      id: 'gotenberg',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [
-        '7plcts',
+      "id": "eventBus",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "p9cmpp",
+        "zijvz5"
       ],
-      outEdges: [],
-      title: 'Gotenberg',
-      modelRef: 'gotenberg',
-      shape: 'rectangle',
-      color: 'slate',
-      style: {
-        opacity: 15,
-        size: 'md',
+      "outEdges": [
+        "1coesgt",
+        "58qc8x",
+        "t5lyp"
+      ],
+      "title": "Event Broker",
+      "modelRef": "eventBus",
+      "shape": "queue",
+      "color": "amber",
+      "style": {
+        "border": "dashed",
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Optional external service for converting Office documents and HTML to PDF.',
+      "description": {
+        "txt": "Asynchronous messaging between monolith and microservices (DocumentReceived, OcrCompleted, IndexRequested). Technology to be decided."
       },
-      tags: [],
-      kind: 'externalSystem',
-      x: 1703,
-      y: -275,
-      width: 320,
-      height: 180,
-      labelBBox: {
-        x: 28,
-        y: 56,
-        width: 264,
-        height: 65,
+      "tags": [],
+      "kind": "futureQueue",
+      "x": 1889,
+      "y": 851,
+      "width": 370,
+      "height": 172,
+      "labelBBox": {
+        "x": 21,
+        "y": 34,
+        "width": 327,
+        "height": 101
       },
-      navigateTo: null,
-      links: null,
+      "navigateTo": null,
+      "links": null
     },
     {
-      id: 'ocrService',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [
-        '19j2q5y',
-        '58qc8x',
+      "id": "searchService",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "1fcwk12",
+        "t5lyp"
       ],
-      outEdges: [
-        '9c8mae',
-        '2lhv78',
-        '16lqqa8',
-        'zijvz5',
-        '1l0vfo4',
+      "outEdges": [
+        "byjbmu",
+        "p6y5ms",
+        "1o7hsdg"
       ],
-      title: 'Future OCR Microservice',
-      modelRef: 'ocrService',
-      shape: 'rectangle',
-      color: 'amber',
-      style: {
-        border: 'dashed',
-        opacity: 15,
-        size: 'md',
+      "title": "Future Search Microservice",
+      "modelRef": "searchService",
+      "shape": "rectangle",
+      "color": "amber",
+      "style": {
+        "border": "dashed",
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Will own text extraction from scans (containerized, independent). Monolith keeps documents and metadata.',
+      "description": {
+        "txt": "Will own indexing and querying. Monolith keeps permissions and filtering rules."
       },
-      tags: [],
-      kind: 'futureService',
-      x: 1128,
-      y: 752,
-      width: 339,
-      height: 180,
-      labelBBox: {
-        x: 18,
-        y: 47,
-        width: 303,
-        height: 83,
+      "tags": [],
+      "kind": "futureService",
+      "x": 2160,
+      "y": 1201,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 22,
+        "y": 56,
+        "width": 276,
+        "height": 65
       },
-      navigateTo: null,
-      links: null,
+      "navigateTo": null,
+      "links": null
     },
     {
-      id: 'storage',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [
-        '1grrop8',
-        '16lqqa8',
+      "id": "idp",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "1usid7s",
+        "2lhv78",
+        "p6y5ms"
       ],
-      outEdges: [],
-      title: 'File Storage',
-      modelRef: 'storage',
-      shape: 'rectangle',
-      color: 'slate',
-      style: {
-        opacity: 15,
-        size: 'md',
+      "outEdges": [],
+      "title": "IAM",
+      "modelRef": "idp",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Local or network volumes holding originals, archive PDFs, thumbnails and exports. No object storage is used today.',
+      "description": {
+        "txt": "Identity and access management. Authenticates users. Technology not decided yet; the legacy system supports OIDC/OAuth providers and remote-user header SSO."
       },
-      tags: [],
-      kind: 'externalSystem',
-      x: 775,
-      y: 1025,
-      width: 326,
-      height: 180,
-      labelBBox: {
-        x: 17,
-        y: 47,
-        width: 291,
-        height: 83,
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 511,
+      "y": 1399,
+      "width": 359,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 38,
+        "width": 323,
+        "height": 101
       },
-      navigateTo: null,
-      links: null,
+      "navigateTo": null,
+      "links": null
     },
     {
-      id: 'eventBus',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [
-        'p9cmpp',
-        'zijvz5',
+      "id": "observability",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "1ox0i88",
+        "1l0vfo4",
+        "1o7hsdg"
       ],
-      outEdges: [
-        '1coesgt',
-        '58qc8x',
-        't5lyp',
-      ],
-      title: 'Event Broker',
-      modelRef: 'eventBus',
-      shape: 'queue',
-      color: 'amber',
-      style: {
-        border: 'dashed',
-        opacity: 15,
-        size: 'md',
+      "outEdges": [],
+      "title": "Observability Stack",
+      "modelRef": "observability",
+      "shape": "rectangle",
+      "color": "amber",
+      "style": {
+        "border": "dashed",
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Asynchronous messaging between monolith and microservices (DocumentReceived, OcrCompleted, IndexRequested). Technology to be decided.',
+      "description": {
+        "txt": "Central metrics, logs and traces for monolith and microservices (DevOps / observability). Technology to be decided."
       },
-      tags: [],
-      kind: 'futureQueue',
-      x: 1889,
-      y: 851,
-      width: 370,
-      height: 172,
-      labelBBox: {
-        x: 21,
-        y: 34,
-        width: 327,
-        height: 101,
+      "tags": [],
+      "kind": "futureService",
+      "x": 1559,
+      "y": 1179,
+      "width": 333,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 297,
+        "height": 83
       },
-      navigateTo: null,
-      links: null,
+      "navigateTo": null,
+      "links": null
     },
     {
-      id: 'searchService',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [
-        '1fcwk12',
-        't5lyp',
+      "id": "imapServer",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "orkocl"
       ],
-      outEdges: [
-        'byjbmu',
-        'p6y5ms',
-        '1o7hsdg',
-      ],
-      title: 'Future Search Microservice',
-      modelRef: 'searchService',
-      shape: 'rectangle',
-      color: 'amber',
-      style: {
-        border: 'dashed',
-        opacity: 15,
-        size: 'md',
+      "outEdges": [],
+      "title": "IMAP Mail Server",
+      "modelRef": "imapServer",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Will own indexing and querying. Monolith keeps permissions and filtering rules.',
+      "description": {
+        "txt": "External mailbox that Paperless pulls attachments from (any IMAP server, Gmail or Outlook)."
       },
-      tags: [],
-      kind: 'futureService',
-      x: 2160,
-      y: 1201,
-      width: 320,
-      height: 180,
-      labelBBox: {
-        x: 22,
-        y: 56,
-        width: 276,
-        height: 65,
-      },
-      navigateTo: null,
-      links: null,
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 2413,
+      "y": 266,
+      "width": 341,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 305,
+        "height": 83
+      }
     },
     {
-      id: 'idp',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [
-        'hbvkrt',
-        '1nuzvp2',
-        '1usid7s',
-        '2lhv78',
-        'p6y5ms',
+      "id": "smtpServer",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "5g7bvu"
       ],
-      outEdges: [],
-      title: 'IAM',
-      modelRef: 'idp',
-      shape: 'rectangle',
-      color: 'slate',
-      style: {
-        opacity: 15,
-        size: 'md',
+      "outEdges": [],
+      "title": "SMTP Mail Server",
+      "modelRef": "smtpServer",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Identity and access management. Authenticates users. Technology not decided yet; the legacy system supports OIDC/OAuth providers and remote-user header SSO.',
+      "description": {
+        "txt": "External mail relay Paperless uses for notifications, password resets and workflow emails."
       },
-      tags: [],
-      kind: 'externalSystem',
-      x: 511,
-      y: 1399,
-      width: 359,
-      height: 180,
-      labelBBox: {
-        x: 18,
-        y: 38,
-        width: 323,
-        height: 101,
-      },
-      navigateTo: null,
-      links: null,
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 2413,
+      "y": 486,
+      "width": 328,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 47,
+        "width": 292,
+        "height": 83
+      }
     },
     {
-      id: 'observability',
-      parent: null,
-      level: 0,
-      children: [],
-      inEdges: [
-        '1ox0i88',
-        '1l0vfo4',
-        '1o7hsdg',
+      "id": "googleOAuth",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "59cpmj"
       ],
-      outEdges: [],
-      title: 'Observability Stack',
-      modelRef: 'observability',
-      shape: 'rectangle',
-      color: 'amber',
-      style: {
-        border: 'dashed',
-        opacity: 15,
-        size: 'md',
+      "outEdges": [],
+      "title": "Google OAuth",
+      "modelRef": "googleOAuth",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
       },
-      description: {
-        txt: 'Central metrics, logs and traces for monolith and microservices (DevOps / observability). Technology to be decided.',
+      "description": {
+        "txt": "Google token endpoint used to authorize Gmail mail accounts (OAuth2)."
       },
-      tags: [],
-      kind: 'futureService',
-      x: 1559,
-      y: 1179,
-      width: 333,
-      height: 180,
-      labelBBox: {
-        x: 18,
-        y: 47,
-        width: 297,
-        height: 83,
-      },
-      navigateTo: null,
-      links: null,
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 2820,
+      "y": 266,
+      "width": 353,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 56,
+        "width": 318,
+        "height": 65
+      }
     },
+    {
+      "id": "msOAuth",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "1ekr6cs"
+      ],
+      "outEdges": [],
+      "title": "Microsoft OAuth",
+      "modelRef": "msOAuth",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Microsoft identity endpoint used to authorize Outlook mail accounts (OAuth2)."
+      },
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 2820,
+      "y": 486,
+      "width": 333,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 56,
+        "width": 298,
+        "height": 65
+      }
+    },
+    {
+      "id": "azureOcr",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "rjskuq"
+      ],
+      "outEdges": [],
+      "title": "Remote OCR Service",
+      "modelRef": "azureOcr",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Optional Azure AI Document Intelligence endpoint for remote OCR, opt-in per document."
+      },
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 900,
+      "y": 1250,
+      "width": 353,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 56,
+        "width": 317,
+        "height": 65
+      }
+    },
+    {
+      "id": "llmProvider",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "1evzr09"
+      ],
+      "outEdges": [],
+      "title": "LLM Provider",
+      "modelRef": "llmProvider",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Optional Ollama or OpenAI-compatible endpoint for AI classification and chat."
+      },
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 1300,
+      "y": 1470,
+      "width": 359,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 56,
+        "width": 323,
+        "height": 65
+      }
+    },
+    {
+      "id": "embeddingService",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "15o8wh3"
+      ],
+      "outEdges": [],
+      "title": "Embedding Service",
+      "modelRef": "embeddingService",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Embedding backend for semantic search (remote Ollama/OpenAI-compatible or local model)."
+      },
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 1750,
+      "y": 1470,
+      "width": 367,
+      "height": 180,
+      "labelBBox": {
+        "x": 18,
+        "y": 56,
+        "width": 332,
+        "height": 65
+      }
+    },
+    {
+      "id": "webhookTargets",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "863q1w"
+      ],
+      "outEdges": [],
+      "title": "Webhook Targets",
+      "modelRef": "webhookTargets",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "User-defined HTTP endpoints notified by workflows."
+      },
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 2220,
+      "y": 1470,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 22,
+        "y": 56,
+        "width": 275,
+        "height": 65
+      }
+    },
+    {
+      "id": "githubApi",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "5teofc"
+      ],
+      "outEdges": [],
+      "title": "GitHub API",
+      "modelRef": "githubApi",
+      "shape": "rectangle",
+      "color": "slate",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "api.github.com, queried for the latest release to show update availability."
+      },
+      "tags": [],
+      "kind": "externalSystem",
+      "x": 2620,
+      "y": 1470,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 36,
+        "y": 56,
+        "width": 247,
+        "height": 65
+      }
+    }
   ],
-  edges: [
+  "edges": [
     {
-      id: 'w7cc0b',
-      parent: null,
-      source: 'endUser',
-      target: 'paperless',
-      label: 'Uses the web interface',
-      relations: [
-        'weocty',
+      "id": "w7cc0b",
+      "parent": null,
+      "source": "endUser",
+      "target": "paperless",
+      "label": "Uses the web interface",
+      "relations": [
+        "weocty"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'HTTPS',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "HTTPS"
       },
-      points: [
+      "points": [
         [
           673,
-          158,
+          158
         ],
         [
           689,
-          166,
+          166
         ],
         [
           705,
-          174,
+          174
         ],
         [
           720,
-          180,
+          180
         ],
         [
           933,
-          269,
+          269
         ],
         [
           1189,
-          340,
+          340
         ],
         [
           1342,
-          379,
-        ],
+          379
+        ]
       ],
-      labelBBox: {
-        x: 926,
-        y: 241,
-        width: 146,
-        height: 18,
+      "labelBBox": {
+        "x": 926,
+        "y": 241,
+        "width": 146,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 697,
-          y: 169,
+          "x": 697,
+          "y": 169
         },
         {
-          x: 1054,
-          y: 298,
-        },
+          "x": 1054,
+          "y": 298
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: 'hbvkrt',
-      parent: null,
-      source: 'endUser',
-      target: 'idp',
-      label: 'Logs in and obtains a token',
-      relations: [
-        '19bnan2',
+      "id": "1cidmp7",
+      "parent": null,
+      "source": "adminUser",
+      "target": "paperless",
+      "label": "[...]",
+      "relations": [
+        "5y7m53",
+        "1rhbl3i"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      points: [
-        [
-          480,
-          168,
-        ],
-        [
-          435,
-          222,
-        ],
-        [
-          381,
-          297,
-        ],
-        [
-          363,
-          368,
-        ],
-        [
-          363,
-          368,
-        ],
-        [
-          363,
-          368,
-        ],
-        [
-          149,
-          1219,
-        ],
-        [
-          103,
-          1399,
-        ],
-        [
-          341,
-          1459,
-        ],
-        [
-          517,
-          1478,
-        ],
-      ],
-      labelBBox: {
-        x: 389,
-        y: 807,
-        width: 175,
-        height: 18,
-      },
-      controlPoints: [
-        {
-          x: 465,
-          y: 284,
-        },
-        {
-          x: 405,
-          y: 469,
-        },
-        {
-          x: 486,
-          y: 1318,
-        },
-      ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
-    },
-    {
-      id: '1cidmp7',
-      parent: null,
-      source: 'adminUser',
-      target: 'paperless',
-      label: '[...]',
-      relations: [
-        '5y7m53',
-        '1rhbl3i',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      points: [
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "points": [
         [
           1465,
-          160,
+          160
         ],
         [
           1467,
-          206,
+          206
         ],
         [
           1470,
-          261,
+          261
         ],
         [
           1472,
-          307,
-        ],
+          307
+        ]
       ],
-      labelBBox: {
-        x: 1480,
-        y: 225,
-        width: 25,
-        height: 18,
+      "labelBBox": {
+        "x": 1480,
+        "y": 225,
+        "width": 25,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1469,
-          y: 250,
-        },
+          "x": 1469,
+          "y": 250
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '1evgz10',
-      parent: null,
-      source: 'apiClient',
-      target: 'paperless',
-      label: 'Uploads and reads documents',
-      relations: [
-        '1njlv1s',
+      "id": "1evgz10",
+      "parent": null,
+      "source": "apiClient",
+      "target": "paperless",
+      "label": "Uploads and reads documents",
+      "relations": [
+        "1njlv1s"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'REST API, token',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "REST API, token"
       },
-      points: [
+      "points": [
         [
           1085,
-          139,
+          139
         ],
         [
           1129,
-          173,
+          173
         ],
         [
           1182,
-          213,
+          213
         ],
         [
           1230,
-          248,
+          248
         ],
         [
           1274,
-          280,
+          280
         ],
         [
           1323,
-          313,
+          313
         ],
         [
           1366,
-          340,
-        ],
+          340
+        ]
       ],
-      labelBBox: {
-        x: 1234,
-        y: 226,
-        width: 194,
-        height: 18,
+      "labelBBox": {
+        "x": 1234,
+        "y": 226,
+        "width": 194,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1156,
-          y: 193,
+          "x": 1156,
+          "y": 193
         },
         {
-          x: 1298,
-          y: 295,
-        },
+          "x": 1298,
+          "y": 295
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '1nuzvp2',
-      parent: null,
-      source: 'apiClient',
-      target: 'idp',
-      label: 'Obtains a token',
-      relations: [
-        '1p8jg5c',
+      "id": "1usid7s",
+      "parent": null,
+      "source": "paperless",
+      "target": "idp",
+      "label": "[...]",
+      "relations": [
+        "1ispd8r",
+        "pl52u9",
+        "17mf4s4"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      points: [
-        [
-          868,
-          136,
-        ],
-        [
-          801,
-          187,
-        ],
-        [
-          724,
-          258,
-        ],
-        [
-          705,
-          337,
-        ],
-        [
-          705,
-          337,
-        ],
-        [
-          705,
-          337,
-        ],
-        [
-          487,
-          1200,
-        ],
-        [
-          467,
-          1279,
-        ],
-        [
-          513,
-          1349,
-        ],
-        [
-          567,
-          1401,
-        ],
-      ],
-      labelBBox: {
-        x: 606,
-        y: 748,
-        width: 102,
-        height: 18,
-      },
-      controlPoints: [
-        {
-          x: 767,
-          y: 226,
-        },
-        {
-          x: 678,
-          y: 444,
-        },
-        {
-          x: 575,
-          y: 1303,
-        },
-      ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
-    },
-    {
-      id: '1usid7s',
-      parent: null,
-      source: 'paperless',
-      target: 'idp',
-      label: '[...]',
-      relations: [
-        '1ispd8r',
-        'pl52u9',
-        '17mf4s4',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      points: [
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "points": [
         [
           1297,
-          431,
+          431
         ],
         [
           1067,
-          458,
+          458
         ],
         [
           696,
-          520,
+          520
         ],
         [
           696,
-          632,
+          632
         ],
         [
           696,
-          632,
+          632
         ],
         [
           696,
-          632,
+          632
         ],
         [
           692,
-          1209,
+          1209
         ],
         [
           692,
-          1273,
+          1273
         ],
         [
           691,
-          1346,
+          1346
         ],
         [
           691,
-          1402,
-        ],
+          1402
+        ]
       ],
-      labelBBox: {
-        x: 808,
-        y: 762,
-        width: 25,
-        height: 18,
+      "labelBBox": {
+        "x": 808,
+        "y": 762,
+        "width": 25,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 930,
-          y: 529,
+          "x": 930,
+          "y": 529
         },
         {
-          x: 817,
-          y: 758,
+          "x": 817,
+          "y": 758
         },
         {
-          x: 786,
-          y: 828,
+          "x": 786,
+          "y": 828
         },
         {
-          x: 692,
-          y: 1308,
-        },
+          "x": 692,
+          "y": 1308
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: 'ypjil5',
-      parent: null,
-      source: 'paperless',
-      target: 'mailServer',
-      label: 'Pulls attachments; sends notifications',
-      relations: [
-        '1nzivqr',
+      "id": "1grrop8",
+      "parent": null,
+      "source": "paperless",
+      "target": "storage",
+      "label": "[...]",
+      "relations": [
+        "918gpb",
+        "402rgq",
+        "1ixzfad"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'IMAP, SMTP',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "File I/O"
       },
-      points: [
-        [
-          1583,
-          381,
-        ],
-        [
-          1803,
-          321,
-        ],
-        [
-          2286,
-          197,
-        ],
-        [
-          2434,
-          236,
-        ],
-        [
-          2463,
-          245,
-        ],
-        [
-          2489,
-          264,
-        ],
-        [
-          2510,
-          282,
-        ],
-      ],
-      labelBBox: {
-        x: 1955,
-        y: 386,
-        width: 237,
-        height: 18,
-      },
-      controlPoints: [
-        {
-          x: 1955,
-          y: 386,
-        },
-        {
-          x: 2109,
-          y: 378,
-        },
-      ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
-    },
-    {
-      id: '1grrop8',
-      parent: null,
-      source: 'paperless',
-      target: 'storage',
-      label: '[...]',
-      relations: [
-        '918gpb',
-        '402rgq',
-        '1ixzfad',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'File I/O',
-      },
-      points: [
+      "points": [
         [
           1285,
-          461,
+          461
         ],
         [
           1215,
-          487,
+          487
         ],
         [
           1135,
-          525,
+          525
         ],
         [
           1074,
-          578,
+          578
         ],
         [
           935,
-          701,
+          701
         ],
         [
           913,
-          782,
+          782
         ],
         [
           919,
-          958,
+          958
         ],
         [
           918,
-          975,
+          975
         ],
         [
           919,
-          993,
+          993
         ],
         [
           922,
-          1010,
-        ],
+          1010
+        ]
       ],
-      labelBBox: {
-        x: 982,
-        y: 748,
-        width: 25,
-        height: 18,
+      "labelBBox": {
+        "x": 982,
+        "y": 748,
+        "width": 25,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1175,
-          y: 510,
+          "x": 1175,
+          "y": 510
         },
         {
-          x: 941,
-          y: 749,
+          "x": 941,
+          "y": 749
         },
         {
-          x: 918,
-          y: 984,
-        },
+          "x": 918,
+          "y": 984
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '25w83m',
-      parent: null,
-      source: 'paperless',
-      target: 'tika',
-      label: 'Extracts text from Office files',
-      relations: [
-        '1zenmy',
+      "id": "19j2q5y",
+      "parent": null,
+      "source": "paperless",
+      "target": "ocrService",
+      "label": "Queries job status (sync)",
+      "relations": [
+        "t4osyk"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'REST / HTTP',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "REST (TBD)"
       },
-      points: [
-        [
-          1940,
-          290,
-        ],
-        [
-          2128,
-          241,
-        ],
-      ],
-      labelBBox: {
-        x: 2226,
-        y: 211,
-        width: 182,
-        height: 18,
-      },
-      controlPoints: [
-        {
-          x: 1940,
-          y: 290,
-        },
-        {
-          x: 2128,
-          y: 241,
-        },
-      ],
-      isLabelCustomized: true,
-      navigateTo: null,
-      tags: null,
-    },
-    {
-      id: '7plcts',
-      parent: null,
-      source: 'paperless',
-      target: 'gotenberg',
-      label: 'Converts Office files to PDF',
-      relations: [
-        '8t6erb',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'REST / HTTP',
-      },
-      points: [
-        [
-          1637,
-          162,
-        ],
-        [
-          1704,
-          58,
-        ],
-      ],
-      labelBBox: {
-        x: 1747,
-        y: -34,
-        width: 177,
-        height: 18,
-      },
-      controlPoints: [
-        {
-          x: 1637,
-          y: 162,
-        },
-        {
-          x: 1704,
-          y: 58,
-        },
-      ],
-      isLabelCustomized: true,
-      navigateTo: null,
-      tags: null,
-    },
-    {
-      id: '19j2q5y',
-      parent: null,
-      source: 'paperless',
-      target: 'ocrService',
-      label: 'Queries job status (sync)',
-      relations: [
-        't4osyk',
-      ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'REST (TBD)',
-      },
-      points: [
+      "points": [
         [
           1296,
-          483,
+          483
         ],
         [
           1233,
-          519,
+          519
         ],
         [
           1168,
-          572,
+          572
         ],
         [
           1131,
-          648,
+          648
         ],
         [
           1111,
-          682,
+          682
         ],
         [
           1119,
-          715,
+          715
         ],
         [
           1137,
-          740,
-        ],
+          740
+        ]
       ],
-      labelBBox: {
-        x: 1162,
-        y: 676,
-        width: 159,
-        height: 18,
+      "labelBBox": {
+        "x": 1162,
+        "y": 676,
+        "width": 159,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1282,
-          y: 556,
+          "x": 1282,
+          "y": 556
         },
         {
-          x: 1254,
-          y: 589,
+          "x": 1254,
+          "y": 589
         },
         {
-          x: 1234,
-          y: 667,
-        },
+          "x": 1234,
+          "y": 667
+        }
       ],
-      isLabelCustomized: true,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": true,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '1fcwk12',
-      parent: null,
-      source: 'paperless',
-      target: 'searchService',
-      label: 'Sends query with user context (sync)',
-      relations: [
-        '1l7sohl',
+      "id": "1fcwk12",
+      "parent": null,
+      "source": "paperless",
+      "target": "searchService",
+      "label": "Sends query with user context (sync)",
+      "relations": [
+        "1l7sohl"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'REST (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "REST (TBD)"
       },
-      points: [
+      "points": [
         [
           1667,
-          416,
+          416
         ],
         [
           1975,
-          422,
+          422
         ],
         [
           2554,
-          440,
+          440
         ],
         [
           2623,
-          497,
+          497
         ],
         [
           2866,
-          694,
+          694
         ],
         [
           2771,
-          909,
+          909
         ],
         [
           2578,
-          1141,
+          1141
         ],
         [
           2553,
-          1170,
+          1170
         ],
         [
           2521,
-          1195,
+          1195
         ],
         [
           2488,
-          1215,
-        ],
+          1215
+        ]
       ],
-      labelBBox: {
-        x: 2432,
-        y: 1150,
-        width: 234,
-        height: 18,
+      "labelBBox": {
+        "x": 2432,
+        "y": 1150,
+        "width": 234,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 2225,
-          y: 462,
+          "x": 2225,
+          "y": 462
         },
         {
-          x: 2518,
-          y: 920,
+          "x": 2518,
+          "y": 920
         },
         {
-          x: 2541,
-          y: 1167,
+          "x": 2541,
+          "y": 1167
         },
         {
-          x: 2536,
-          y: 1181,
-        },
+          "x": 2536,
+          "y": 1181
+        }
       ],
-      isLabelCustomized: true,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": true,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: 'p9cmpp',
-      parent: null,
-      source: 'paperless',
-      target: 'eventBus',
-      label: 'Publishes DocumentReceived (async)',
-      relations: [
-        'ghfv2r',
+      "id": "p9cmpp",
+      "parent": null,
+      "source": "paperless",
+      "target": "eventBus",
+      "label": "Publishes DocumentReceived (async)",
+      "relations": [
+        "ghfv2r"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'AMQP / Redis Streams (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "AMQP / Redis Streams (TBD)"
       },
-      points: [
+      "points": [
         [
           1683,
-          455,
+          455
         ],
         [
           1735,
-          470,
+          470
         ],
         [
           1790,
-          487,
+          487
         ],
         [
           1837,
-          509,
+          509
         ],
         [
           1885,
-          531,
+          531
         ],
         [
           1892,
-          541,
+          541
         ],
         [
           1931,
-          573,
+          573
         ],
         [
           2022,
-          652,
+          652
         ],
         [
           2060,
-          668,
+          668
         ],
         [
           2111,
-          766,
+          766
         ],
         [
           2123,
-          792,
+          792
         ],
         [
           2121,
-          822,
+          822
         ],
         [
           2114,
-          849,
-        ],
+          849
+        ]
       ],
-      labelBBox: {
-        x: 1991,
-        y: 761,
-        width: 241,
-        height: 18,
+      "labelBBox": {
+        "x": 1991,
+        "y": 761,
+        "width": 241,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1762,
-          y: 479,
+          "x": 1762,
+          "y": 479
         },
         {
-          x: 1918,
-          y: 562,
+          "x": 1918,
+          "y": 562
         },
         {
-          x: 1980,
-          y: 615,
+          "x": 1980,
+          "y": 615
         },
         {
-          x: 2119,
-          y: 807,
-        },
+          "x": 2119,
+          "y": 807
+        }
       ],
-      isLabelCustomized: true,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": true,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '1ox0i88',
-      parent: null,
-      source: 'paperless',
-      target: 'observability',
-      label: 'Emits metrics, logs and traces',
-      relations: [
-        'yqey09',
-        '1ipmh7q',
+      "id": "1ox0i88",
+      "parent": null,
+      "source": "paperless",
+      "target": "observability",
+      "label": "Emits metrics, logs and traces",
+      "relations": [
+        "yqey09",
+        "1ipmh7q"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'OpenTelemetry (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "OpenTelemetry (TBD)"
       },
-      points: [
+      "points": [
         [
           1624,
-          388,
+          388
         ],
         [
           1954,
-          335,
+          335
         ],
         [
           2715,
-          234,
+          234
         ],
         [
           2644,
-          430,
+          430
         ],
         [
           2644,
-          430,
+          430
         ],
         [
           2644,
-          430,
+          430
         ],
         [
           2505,
-          946,
+          946
         ],
         [
           2514,
-          1078,
+          1078
         ],
         [
           2135,
-          1182,
+          1182
         ],
         [
           1902,
-          1233,
-        ],
+          1233
+        ]
       ],
-      labelBBox: {
-        x: 1579,
-        y: 766,
-        width: 191,
-        height: 18,
+      "labelBBox": {
+        "x": 1579,
+        "y": 766,
+        "width": 191,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1579,
-          y: 766,
+          "x": 1579,
+          "y": 766
         },
         {
-          x: 1622,
-          y: 914,
-        },
+          "x": 1622,
+          "y": 914
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '1w6iav4',
-      parent: null,
-      source: 'scanners',
-      target: 'paperless',
-      label: 'Drop files to be consumed',
-      relations: [
-        '16mcdi9',
+      "id": "1w6iav4",
+      "parent": null,
+      "source": "scanners",
+      "target": "paperless",
+      "label": "Drop files to be consumed",
+      "relations": [
+        "16mcdi9"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'Filesystem',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "Filesystem"
       },
-      points: [
+      "points": [
         [
           1917,
-          172,
+          172
         ],
         [
           1838,
-          214,
+          214
         ],
         [
           1746,
-          265,
+          265
         ],
         [
           1664,
-          309,
-        ],
+          309
+        ]
       ],
-      labelBBox: {
-        x: 1802,
-        y: 235,
-        width: 167,
-        height: 18,
+      "labelBBox": {
+        "x": 1802,
+        "y": 235,
+        "width": 167,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1749,
-          y: 262,
-        },
+          "x": 1749,
+          "y": 262
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '9c8mae',
-      parent: null,
-      source: 'ocrService',
-      target: 'paperless',
-      label: 'Will return text and archive PDF',
-      relations: [
-        'pmqc7x',
+      "id": "9c8mae",
+      "parent": null,
+      "source": "ocrService",
+      "target": "paperless",
+      "label": "Will return text and archive PDF",
+      "relations": [
+        "pmqc7x"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'callback / queue (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "callback / queue (TBD)"
       },
-      points: [
+      "points": [
         [
           1346,
-          721,
+          721
         ],
         [
           1370,
-          666,
+          666
         ],
         [
           1397,
-          600,
+          600
         ],
         [
           1421,
-          543,
-        ],
+          543
+        ]
       ],
-      labelBBox: {
-        x: 1323,
-        y: 534,
-        width: 202,
-        height: 18,
+      "labelBBox": {
+        "x": 1323,
+        "y": 534,
+        "width": 202,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1391,
-          y: 613,
-        },
+          "x": 1391,
+          "y": 613
+        }
       ],
-      isLabelCustomized: true,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": true,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: 'byjbmu',
-      parent: null,
-      source: 'searchService',
-      target: 'paperless',
-      label: 'Returns matching document ids',
-      relations: [
-        'vo4y2g',
+      "id": "byjbmu",
+      "parent": null,
+      "source": "searchService",
+      "target": "paperless",
+      "label": "Returns matching document ids",
+      "relations": [
+        "vo4y2g"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'REST (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "REST (TBD)"
       },
-      points: [
+      "points": [
         [
           2400,
-          1203,
+          1203
         ],
         [
           2412,
-          1185,
+          1185
         ],
         [
           2422,
-          1165,
+          1165
         ],
         [
           2429,
-          1145,
+          1145
         ],
         [
           2499,
-          904,
+          904
         ],
         [
           2510,
-          773,
+          773
         ],
         [
           2310,
-          589,
+          589
         ],
         [
           2224,
-          511,
+          511
         ],
         [
           1897,
-          459,
+          459
         ],
         [
           1679,
-          433,
-        ],
+          433
+        ]
       ],
-      labelBBox: {
-        x: 2215,
-        y: 640,
-        width: 201,
-        height: 18,
+      "labelBBox": {
+        "x": 2215,
+        "y": 640,
+        "width": 201,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 2415,
-          y: 1175,
+          "x": 2415,
+          "y": 1175
         },
         {
-          x: 2374,
-          y: 900,
+          "x": 2374,
+          "y": 900
         },
         {
-          x: 2044,
-          y: 491,
-        },
+          "x": 2044,
+          "y": 491
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '1coesgt',
-      parent: null,
-      source: 'eventBus',
-      target: 'paperless',
-      label: 'Delivers OCR result',
-      relations: [
-        '1decz00',
+      "id": "1coesgt",
+      "parent": null,
+      "source": "eventBus",
+      "target": "paperless",
+      "label": "Delivers OCR result",
+      "relations": [
+        "1decz00"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'AMQP / Redis Streams (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "AMQP / Redis Streams (TBD)"
       },
-      points: [
+      "points": [
         [
           2031,
-          865,
+          865
         ],
         [
           2010,
-          835,
+          835
         ],
         [
           1980,
-          803,
+          803
         ],
         [
           1943,
-          782,
+          782
         ],
         [
           1883,
-          746,
+          746
         ],
         [
           1836,
-          784,
+          784
         ],
         [
           1780,
-          745,
+          745
         ],
         [
           1680,
-          673,
+          673
         ],
         [
           1747,
-          609,
+          609
         ],
         [
           1666,
-          526,
+          526
         ],
         [
           1651,
-          510,
+          510
         ],
         [
           1633,
-          495,
+          495
         ],
         [
           1614,
-          483,
-        ],
+          483
+        ]
       ],
-      labelBBox: {
-        x: 1618,
-        y: 517,
-        width: 128,
-        height: 18,
+      "labelBBox": {
+        "x": 1618,
+        "y": 517,
+        "width": 128,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1817,
-          y: 712,
+          "x": 1817,
+          "y": 712
         },
         {
-          x: 1738,
-          y: 642,
-        },
+          "x": 1738,
+          "y": 642
+        }
       ],
-      isLabelCustomized: true,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": true,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '2lhv78',
-      parent: null,
-      source: 'ocrService',
-      target: 'idp',
-      label: 'Validates tokens',
-      relations: [
-        'nz4ts0',
+      "id": "2lhv78",
+      "parent": null,
+      "source": "ocrService",
+      "target": "idp",
+      "label": "Validates tokens",
+      "relations": [
+        "nz4ts0"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      points: [
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "points": [
         [
           1291,
-          907,
+          907
         ],
         [
           1281,
-          975,
+          975
         ],
         [
           1259,
-          1079,
+          1079
         ],
         [
           1203,
-          1151,
+          1151
         ],
         [
           1105,
-          1277,
+          1277
         ],
         [
           928,
-          1377,
+          1377
         ],
         [
           810,
-          1435,
-        ],
+          1435
+        ]
       ],
-      labelBBox: {
-        x: 1168,
-        y: 1191,
-        width: 107,
-        height: 18,
+      "labelBBox": {
+        "x": 1168,
+        "y": 1191,
+        "width": 107,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1265,
-          y: 1027,
+          "x": 1265,
+          "y": 1027
         },
         {
-          x: 1014,
-          y: 1318,
-        },
+          "x": 1014,
+          "y": 1318
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: 'p6y5ms',
-      parent: null,
-      source: 'searchService',
-      target: 'idp',
-      label: 'Validates tokens',
-      relations: [
-        '6eo9x3',
+      "id": "p6y5ms",
+      "parent": null,
+      "source": "searchService",
+      "target": "idp",
+      "label": "Validates tokens",
+      "relations": [
+        "6eo9x3"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      points: [
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "points": [
         [
           2144,
-          1311,
+          1311
         ],
         [
           1841,
-          1348,
+          1348
         ],
         [
           1220,
-          1423,
+          1423
         ],
         [
           897,
-          1462,
-        ],
+          1462
+        ]
       ],
-      labelBBox: {
-        x: 1523,
-        y: 1475,
-        width: 107,
-        height: 18,
+      "labelBBox": {
+        "x": 1523,
+        "y": 1475,
+        "width": 107,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1476,
-          y: 1481,
-        },
+          "x": 1476,
+          "y": 1481
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '16lqqa8',
-      parent: null,
-      source: 'ocrService',
-      target: 'storage',
-      label: 'Reads originals, writes archive PDF \n(shared volume, TBD)',
-      relations: [
-        'nt0zrc',
+      "id": "16lqqa8",
+      "parent": null,
+      "source": "ocrService",
+      "target": "storage",
+      "label": "Reads originals, writes archive PDF \n(shared volume, TBD)",
+      "relations": [
+        "nt0zrc"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'File I/O',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "File I/O"
       },
-      points: [
+      "points": [
         [
           1109,
-          872,
+          872
         ],
         [
           1056,
-          889,
+          889
         ],
         [
           1003,
-          913,
+          913
         ],
         [
           969,
-          949,
+          949
         ],
         [
           948,
-          970,
+          970
         ],
         [
           938,
-          997,
+          997
         ],
         [
           933,
-          1024,
-        ],
+          1024
+        ]
       ],
-      labelBBox: {
-        x: 955,
-        y: 971,
-        width: 226,
-        height: 34,
+      "labelBBox": {
+        "x": 955,
+        "y": 971,
+        "width": 226,
+        "height": 34
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1033,
-          y: 904,
+          "x": 1033,
+          "y": 904
         },
         {
-          x: 945,
-          y: 984,
-        },
+          "x": 945,
+          "y": 984
+        }
       ],
-      isLabelCustomized: true,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": true,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: 'zijvz5',
-      parent: null,
-      source: 'ocrService',
-      target: 'eventBus',
-      label: '[...]',
-      relations: [
-        '16utbjn',
-        '1dqrdzp',
+      "id": "zijvz5",
+      "parent": null,
+      "source": "ocrService",
+      "target": "eventBus",
+      "label": "[...]",
+      "relations": [
+        "16utbjn",
+        "1dqrdzp"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'AMQP / Redis Streams (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "AMQP / Redis Streams (TBD)"
       },
-      points: [
+      "points": [
         [
           1504,
-          837,
+          837
         ],
         [
           1647,
-          836,
+          836
         ],
         [
           1814,
-          835,
+          835
         ],
         [
           1816,
-          836,
+          836
         ],
         [
           1870,
-          844,
+          844
         ],
         [
           1922,
-          864,
+          864
         ],
         [
           1965,
-          880,
-        ],
+          880
+        ]
       ],
-      labelBBox: {
-        x: 1884,
-        y: 822,
-        width: 25,
-        height: 18,
+      "labelBBox": {
+        "x": 1884,
+        "y": 822,
+        "width": 25,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1712,
-          y: 836,
+          "x": 1712,
+          "y": 836
         },
         {
-          x: 1892,
-          y: 855,
-        },
+          "x": 1892,
+          "y": 855
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '1l0vfo4',
-      parent: null,
-      source: 'ocrService',
-      target: 'observability',
-      label: 'Emits metrics, logs and traces',
-      relations: [
-        '1k10r65',
+      "id": "1l0vfo4",
+      "parent": null,
+      "source": "ocrService",
+      "target": "observability",
+      "label": "Emits metrics, logs and traces",
+      "relations": [
+        "1k10r65"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'OpenTelemetry (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "OpenTelemetry (TBD)"
       },
-      points: [
+      "points": [
         [
           1333,
-          880,
+          880
         ],
         [
           1392,
-          943,
+          943
         ],
         [
           1511,
-          1067,
+          1067
         ],
         [
           1616,
-          1168,
+          1168
         ],
         [
           1636,
-          1188,
+          1188
         ],
         [
           1658,
-          1208,
+          1208
         ],
         [
           1678,
-          1226,
-        ],
+          1226
+        ]
       ],
-      labelBBox: {
-        x: 1514,
-        y: 1049,
-        width: 191,
-        height: 18,
+      "labelBBox": {
+        "x": 1514,
+        "y": 1049,
+        "width": 191,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1457,
-          y: 1009,
+          "x": 1457,
+          "y": 1009
         },
         {
-          x: 1647,
-          y: 1198,
-        },
+          "x": 1647,
+          "y": 1198
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '58qc8x',
-      parent: null,
-      source: 'eventBus',
-      target: 'ocrService',
-      label: 'Delivers OCR job',
-      relations: [
-        'mo57m8',
+      "id": "58qc8x",
+      "parent": null,
+      "source": "eventBus",
+      "target": "ocrService",
+      "label": "Delivers OCR job",
+      "relations": [
+        "mo57m8"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'AMQP / Redis Streams (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "AMQP / Redis Streams (TBD)"
       },
-      points: [
+      "points": [
         [
           1841,
-          929,
+          929
         ],
         [
           1777,
-          927,
+          927
         ],
         [
           1707,
-          923,
+          923
         ],
         [
           1646,
-          914,
+          914
         ],
         [
           1582,
-          907,
+          907
         ],
         [
           1516,
-          895,
+          895
         ],
         [
           1455,
-          880,
-        ],
+          880
+        ]
       ],
-      labelBBox: {
-        x: 1739,
-        y: 943,
-        width: 112,
-        height: 18,
+      "labelBBox": {
+        "x": 1739,
+        "y": 943,
+        "width": 112,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 1741,
-          y: 926,
+          "x": 1741,
+          "y": 926
         },
         {
-          x: 1550,
-          y: 899,
-        },
+          "x": 1550,
+          "y": 899
+        }
       ],
-      isLabelCustomized: true,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": true,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: '1o7hsdg',
-      parent: null,
-      source: 'searchService',
-      target: 'observability',
-      label: 'Emits metrics, logs and traces',
-      relations: [
-        'bi2ly4',
+      "id": "1o7hsdg",
+      "parent": null,
+      "source": "searchService",
+      "target": "observability",
+      "label": "Emits metrics, logs and traces",
+      "relations": [
+        "bi2ly4"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'OpenTelemetry (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "OpenTelemetry (TBD)"
       },
-      points: [
+      "points": [
         [
           2154,
-          1284,
+          1284
         ],
         [
           2078,
-          1281,
+          1281
         ],
         [
           1987,
-          1277,
+          1277
         ],
         [
           1909,
-          1275,
-        ],
+          1275
+        ]
       ],
-      labelBBox: {
-        x: 2041,
-        y: 1280,
-        width: 191,
-        height: 18,
+      "labelBBox": {
+        "x": 2041,
+        "y": 1280,
+        "width": 191,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 2034,
-          y: 1279,
-        },
+          "x": 2034,
+          "y": 1279
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
     {
-      id: 't5lyp',
-      parent: null,
-      source: 'eventBus',
-      target: 'searchService',
-      label: 'Delivers IndexRequested (async)',
-      relations: [
-        '5lgyqs',
+      "id": "t5lyp",
+      "parent": null,
+      "source": "eventBus",
+      "target": "searchService",
+      "label": "Delivers IndexRequested (async)",
+      "relations": [
+        "5lgyqs"
       ],
-      color: 'gray',
-      line: 'dashed',
-      head: 'normal',
-      description: {
-        txt: 'AMQP / Redis Streams (TBD)',
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal",
+      "description": {
+        "txt": "AMQP / Redis Streams (TBD)"
       },
-      points: [
+      "points": [
         [
           2136,
-          1029,
+          1029
         ],
         [
           2157,
-          1059,
+          1059
         ],
         [
           2181,
-          1093,
+          1093
         ],
         [
           2202,
-          1125,
+          1125
         ],
         [
           2215,
-          1143,
+          1143
         ],
         [
           2229,
-          1162,
+          1162
         ],
         [
           2242,
-          1181,
-        ],
+          1181
+        ]
       ],
-      labelBBox: {
-        x: 2202,
-        y: 1102,
-        width: 210,
-        height: 18,
+      "labelBBox": {
+        "x": 2202,
+        "y": 1102,
+        "width": 210,
+        "height": 18
       },
-      controlPoints: [
+      "controlPoints": [
         {
-          x: 2168,
-          y: 1076,
+          "x": 2168,
+          "y": 1076
         },
         {
-          x: 2223,
-          y: 1152,
-        },
+          "x": 2223,
+          "y": 1152
+        }
       ],
-      isLabelCustomized: false,
-      navigateTo: null,
-      tags: null,
+      "isLabelCustomized": false,
+      "navigateTo": null,
+      "tags": null
     },
+    {
+      "id": "orkocl",
+      "source": "paperless",
+      "target": "imapServer",
+      "label": "Pulls attachments",
+      "description": {
+        "txt": "IMAP"
+      },
+      "points": [
+        [
+          1655,
+          403.8
+        ],
+        [
+          1907.7,
+          390.8
+        ],
+        [
+          2160.3,
+          377.8
+        ],
+        [
+          2413,
+          364.8
+        ]
+      ],
+      "labelBBox": {
+        "x": 1976.5,
+        "y": 375.3,
+        "width": 115,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "r4hval"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "5g7bvu",
+      "source": "paperless",
+      "target": "smtpServer",
+      "label": "[...]",
+      "description": {
+        "txt": "SMTP"
+      },
+      "points": [
+        [
+          1655,
+          439.4
+        ],
+        [
+          1907.7,
+          476.8
+        ],
+        [
+          2160.3,
+          514.3
+        ],
+        [
+          2413,
+          551.7
+        ]
+      ],
+      "labelBBox": {
+        "x": 2021.5,
+        "y": 486.6,
+        "width": 25,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1jl7sel",
+        "oq8fwi"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "59cpmj",
+      "source": "paperless",
+      "target": "googleOAuth",
+      "label": "Exchanges Gmail OAuth tokens",
+      "description": {
+        "txt": "OAuth2 / HTTPS"
+      },
+      "points": [
+        [
+          1655,
+          406.3
+        ],
+        [
+          2043.3,
+          391.7
+        ],
+        [
+          2431.7,
+          377.2
+        ],
+        [
+          2820,
+          362.6
+        ]
+      ],
+      "labelBBox": {
+        "x": 2136.5,
+        "y": 375.5,
+        "width": 202,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "jswq0t"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1ekr6cs",
+      "source": "paperless",
+      "target": "msOAuth",
+      "label": "Exchanges Outlook OAuth tokens",
+      "description": {
+        "txt": "OAuth2 / HTTPS"
+      },
+      "points": [
+        [
+          1655,
+          432.2
+        ],
+        [
+          2043.3,
+          474.1
+        ],
+        [
+          2431.7,
+          516.1
+        ],
+        [
+          2820,
+          558
+        ]
+      ],
+      "labelBBox": {
+        "x": 2130.5,
+        "y": 486.1,
+        "width": 214,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "w0q54b"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "rjskuq",
+      "source": "paperless",
+      "target": "azureOcr",
+      "label": "Sends documents for remote OCR",
+      "description": {
+        "txt": "HTTPS"
+      },
+      "points": [
+        [
+          1438.1,
+          503
+        ],
+        [
+          1330.5,
+          752
+        ],
+        [
+          1223,
+          1001
+        ],
+        [
+          1115.4,
+          1250
+        ]
+      ],
+      "labelBBox": {
+        "x": 1167.2,
+        "y": 867.5,
+        "width": 219,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1tndf8f"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1evzr09",
+      "source": "paperless",
+      "target": "llmProvider",
+      "label": "[...]",
+      "description": {
+        "txt": "HTTP"
+      },
+      "points": [
+        [
+          1477.2,
+          503
+        ],
+        [
+          1477.9,
+          825.3
+        ],
+        [
+          1478.6,
+          1147.7
+        ],
+        [
+          1479.3,
+          1470
+        ]
+      ],
+      "labelBBox": {
+        "x": 1465.8,
+        "y": 977.5,
+        "width": 25,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1w0v309",
+        "5ouseu"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "15o8wh3",
+      "source": "paperless",
+      "target": "embeddingService",
+      "label": "Computes embeddings",
+      "description": {
+        "txt": "HTTP"
+      },
+      "points": [
+        [
+          1512.8,
+          503
+        ],
+        [
+          1641.1,
+          825.3
+        ],
+        [
+          1769.4,
+          1147.7
+        ],
+        [
+          1897.7,
+          1470
+        ]
+      ],
+      "labelBBox": {
+        "x": 1631.2,
+        "y": 977.5,
+        "width": 148,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "1xphq7b"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "863q1w",
+      "source": "paperless",
+      "target": "webhookTargets",
+      "label": "POSTs workflow events",
+      "description": {
+        "txt": "HTTPS"
+      },
+      "points": [
+        [
+          1547.9,
+          503
+        ],
+        [
+          1801.6,
+          825.3
+        ],
+        [
+          2055.4,
+          1147.7
+        ],
+        [
+          2309.1,
+          1470
+        ]
+      ],
+      "labelBBox": {
+        "x": 1852,
+        "y": 977.5,
+        "width": 153,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "10c18h1"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "5teofc",
+      "source": "paperless",
+      "target": "githubApi",
+      "label": "Checks latest release",
+      "description": {
+        "txt": "HTTPS"
+      },
+      "points": [
+        [
+          1579.2,
+          503
+        ],
+        [
+          1945.4,
+          825.3
+        ],
+        [
+          2311.6,
+          1147.7
+        ],
+        [
+          2677.8,
+          1470
+        ]
+      ],
+      "labelBBox": {
+        "x": 2059.5,
+        "y": 977.5,
+        "width": 138,
+        "height": 18
+      },
+      "parent": null,
+      "relations": [
+        "ayg7v3"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    }
   ],
-  tags: null,
-  links: null,
-  _layout: 'manual',
+  "_layout": "manual"
 }

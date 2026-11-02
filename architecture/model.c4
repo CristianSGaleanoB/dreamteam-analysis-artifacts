@@ -210,6 +210,15 @@ model {
       technology "Local filesystem"
       description "Temporary upload staging directory before the Celery consumer processes the document."
     }
+    // Optional sidecars, deployed with the system in the -tika compose variants.
+    serverApp tika "Apache Tika" {
+      technology "Apache Tika 3.x (sidecar container)"
+      description "Extracts text from Office documents and HTML."
+    }
+    serverApp gotenberg "Gotenberg" {
+      technology "Gotenberg 8.x (sidecar container)"
+      description "Converts Office documents and HTML to PDF."
+    }
 
     // 2.4 Future microservices and platform services (TO-BE)
     futureService ocrService "Future OCR Microservice (mock)" {
@@ -265,13 +274,19 @@ model {
     }
   }
 
-  // 3. Current External Systems
-  externalSystem idp "IAM (Keycloak)" "Target identity and access management: self-hosted Keycloak using OIDC/OAuth 2.0. It authenticates users and issues short-lived JWTs. Django/Guardian remains the source of truth for per-document permissions."
-  externalSystem mailServer "Mail Servers" "IMAP mailboxes that Paperless pulls attachments from, and the SMTP server it sends notifications through."
+  // 3. External Systems (all verified against backend code; optional ones noted)
+  externalSystem idp "SSO / OIDC Provider" "Optional external identity provider for SSO login via django-allauth (any OIDC/OAuth2 provider; self-hosted Keycloak is the target). Local login and API tokens keep working."
+  externalSystem imapServer "IMAP Mail Server" "External mailbox that Paperless pulls attachments from (any IMAP server, Gmail or Outlook)."
+  externalSystem smtpServer "SMTP Mail Server" "External mail relay Paperless uses for notifications, password resets and workflow emails."
+  externalSystem googleOAuth "Google OAuth" "Google token endpoint used to authorize Gmail mail accounts (OAuth2)."
+  externalSystem msOAuth "Microsoft OAuth" "Microsoft identity endpoint used to authorize Outlook mail accounts (OAuth2)."
   externalSystem scanners "Scanners / Network Shares" "Devices and shares that drop files into the consume folder."
   externalSystem storage "File Storage" "Local or network volumes holding originals, archive PDFs, thumbnails and exports. No object storage is used today."
-  externalSystem tika "Apache Tika" "Optional external service for extracting text from Office documents and HTML."
-  externalSystem gotenberg "Gotenberg" "Optional external service for converting Office documents and HTML to PDF."
+  externalSystem azureOcr "Remote OCR Service" "Optional Azure AI Document Intelligence endpoint for remote OCR, opt-in per document."
+  externalSystem llmProvider "LLM Provider" "Optional Ollama or OpenAI-compatible endpoint for AI classification and chat."
+  externalSystem embeddingService "Embedding Service" "Embedding backend for semantic search (remote Ollama/OpenAI-compatible or local model)."
+  externalSystem webhookTargets "Webhook Targets" "User-defined HTTP endpoints notified by workflows."
+  externalSystem githubApi "GitHub API" "api.github.com, queried for the latest release to show update availability."
 
   // 5. Relationships - users to containers
   endUser -> paperless.spa "Uses the web interface" "HTTPS"
@@ -295,15 +310,23 @@ model {
   paperless.api -> paperless.searchIndex "Queries the index" "File I/O"
 
   // 7. Relationships - external systems (kept from Level 1)
-  endUser -> idp "Authenticates with OIDC authorization code + PKCE"
-  apiClient -> idp "Obtains an OAuth 2.0 access token"
-  paperless.api -> idp "OIDC login; validates JWT issuer, audience and signature through discovery/JWKS" "OIDC / OAuth2"
+  paperless.api -> idp "SSO login when configured; validates tokens through discovery/JWKS" "OIDC / OAuth2"
   paperless.ocrService -> idp "Validates audience-constrained service JWTs through JWKS" "OAuth2 / JWT"
   paperless.searchService -> idp "Validates audience-constrained delegated JWTs through JWKS" "OAuth2 / JWT"
-  paperless.worker -> mailServer "Pulls attachments; sends notifications" "IMAP, SMTP"
+  paperless.worker -> imapServer "Pulls attachments" "IMAP"
+  paperless.worker -> smtpServer "Sends notifications" "SMTP"
+  paperless.api -> smtpServer "Sends password resets" "SMTP"
+  paperless.api -> googleOAuth "Exchanges Gmail OAuth tokens" "OAuth2 / HTTPS"
+  paperless.api -> msOAuth "Exchanges Outlook OAuth tokens" "OAuth2 / HTTPS"
   scanners -> paperless.consumer "Drop files to be consumed" "Filesystem"
-  paperless.worker -> tika "Extracts text from Office files" "REST / HTTP"
-  paperless.worker -> gotenberg "Converts Office files to PDF" "REST / HTTP"
+  paperless.worker -> paperless.tika "Extracts text from Office files" "REST / HTTP"
+  paperless.worker -> paperless.gotenberg "Converts Office files to PDF" "REST / HTTP"
+  paperless.worker -> azureOcr "Sends documents for remote OCR" "HTTPS"
+  paperless.api -> llmProvider "Streams chat completions" "HTTP"
+  paperless.worker -> llmProvider "Requests AI classifications" "HTTP"
+  paperless.worker -> embeddingService "Computes embeddings" "HTTP"
+  paperless.worker -> webhookTargets "POSTs workflow events" "HTTPS"
+  paperless.api -> githubApi "Checks latest release" "HTTPS"
 
   // 8. Future Migration Paths - Phase 1: OCR. OcrAcl is an internal worker component; physical packaging remains TBD.
   paperless.worker -> paperless.eventBus "Publishes DocumentReceived via internal OcrAcl" "AMQP / Redis Streams (TBD)"
@@ -385,8 +408,9 @@ model {
 
 views {
   view context_view {
-    title "C4 Level 1 - System Context Diagram (Paperless-ngx)"
+    title "C4 Level 1 - System Context Diagram (Paperless-ngx, AS-IS)"
     include *
+    exclude element.kind = futureService, element.kind = futureQueue, element.kind = futureFileStorage
   }
 
   // As-Is: only what exists today (pure legacy)
@@ -484,6 +508,74 @@ views {
       else "parse/OCR fails" {
         paperless.worker.localParserOcr -> paperless.worker.consumeFilePlugins "Returns parse failure"
         paperless.worker.consumeFilePlugins -> paperless.worker.progressManager "Reports failure status"
+        paperless.worker.progressManager -> paperless.api.channelsWebSocket "group_send('status_updates')"
+        paperless.api.channelsWebSocket -> paperless.spa "Pushes failure"
+        paperless.spa -> endUser "Displays failure status"
+      }
+    }
+  }
+
+  dynamic view modernized_upload_sequence {
+    variant sequence
+
+    title "Modernized upload sequence: Paperless-ngx + OCR microservice (target)"
+    description "To-be Web UI upload: monolith keeps ingestion control and permissions; OCR runs in external service via DocumentReceived/OcrCompleted on event broker with claim-check in MinIO. Django signals stay internal. Search excluded (Phase 2)."
+
+    endUser -> paperless.spa "Selects a document to upload"
+    paperless.spa -> paperless.api.postDocumentView "POST /api/documents/post_document/ (multipart FormData)"
+    paperless.api.postDocumentView -> paperless.scratchDir "Writes sanitized upload to local staging"
+    paperless.api.postDocumentView -> paperless.broker "consume_file.apply_async"
+    paperless.api.postDocumentView -> paperless.spa "Returns Celery task id"
+    paperless.broker -> paperless.worker.taskCoordinator "Dispatches consume_file"
+    paperless.worker.taskCoordinator -> paperless.worker.progressManager "Creates status manager for task"
+    paperless.worker.taskCoordinator -> paperless.worker.parserDispatcher "Triggers parser selection"
+
+    paperless.worker.parserDispatcher -> paperless.worker.ocrAcl.aclAdapter "Delegates OCR via Strangler Fig (flag on)"
+    paperless.worker.ocrAcl.aclAdapter -> paperless.worker.ocrAcl.jobStore "Registers jobId + correlationId"
+    paperless.worker.ocrAcl.aclAdapter -> paperless.worker.ocrAcl.s3Client "Uploads input (Claim Check)"
+    paperless.worker.ocrAcl.s3Client -> paperless.minio "Writes jobs/{jobId}/input"
+    paperless.worker.ocrAcl.aclAdapter -> paperless.worker.ocrAcl.eventPublisher "Dispatches event"
+    paperless.worker.ocrAcl.eventPublisher -> paperless.eventBus "Publishes DocumentReceived v1 (async, jobId/correlation)"
+    paperless.eventBus -> paperless.ocrService.eventConsumer "Delivers DocumentReceived v1"
+    paperless.ocrService.eventConsumer -> paperless.ocrService.jobCoordinator "Validated event"
+    paperless.ocrService.jobCoordinator -> paperless.ocrService.jobState "Registers and deduplicates jobId"
+    paperless.ocrService.jobCoordinator -> paperless.ocrService.storageAdapter "Reads input by objectKey"
+    paperless.ocrService.storageAdapter -> paperless.minio "Fetches jobs/{jobId}/input"
+    paperless.ocrService.jobCoordinator -> paperless.ocrService.engineAdapter "Executes raster OCR (timeout)"
+    paperless.ocrService.engineAdapter -> paperless.ocrService.jobCoordinator "Text + archive metadata"
+
+    opt "Live status while the browser keeps a WebSocket connection" {
+      paperless.worker.taskCoordinator -> paperless.worker.progressManager "Reports OCR delegated"
+      paperless.worker.progressManager -> paperless.api.channelsWebSocket "group_send('status_updates')"
+      paperless.api.channelsWebSocket -> paperless.spa "Pushes task progress"
+    }
+
+    paperless.ocrService.jobCoordinator -> paperless.ocrService.completionPublisher "Completion envelope"
+    paperless.ocrService.completionPublisher -> paperless.eventBus "Publishes OcrCompleted v1 (async, claim-check ref)"
+    paperless.eventBus -> paperless.worker.ocrAcl.eventConsumer "Delivers OcrCompleted v1"
+    paperless.worker.ocrAcl.eventConsumer -> paperless.worker.ocrAcl.jobStore "Validates state and deduplicates"
+    paperless.worker.ocrAcl.eventConsumer -> paperless.worker.ocrAcl.s3Client "Fetches jobs/{jobId}/output ref"
+    paperless.worker.ocrAcl.eventConsumer -> paperless.worker.ocrAcl.contractMapper "Maps to legacy text and metadata"
+    paperless.worker.ocrAcl.contractMapper -> paperless.worker.ocrAcl.aclAdapter "Returns processed outcome"
+    paperless.worker.ocrAcl.aclAdapter -> paperless.worker.parserDispatcher "Returns text + archive PDF ref"
+
+    alt "Consumption outcome" {
+      when "OCR succeeds" {
+        paperless.worker.parserDispatcher -> paperless.worker.taskCoordinator "Returns OCR result"
+        paperless.worker.taskCoordinator -> paperless.worker.documentService "Saves document, text, tags"
+        paperless.worker.documentService -> paperless.db "Persists metadata and permissions (SQL)"
+        paperless.worker.taskCoordinator -> paperless.worker.consumptionFinishedSignal "Sends document_consumption_finished (internal Django signal)"
+        paperless.worker.consumptionFinishedSignal -> paperless.worker.indexNotifier "Invokes registered signal handler"
+        paperless.worker.indexNotifier -> paperless.searchIndex "Adds or updates the Tantivy index"
+        paperless.worker.taskCoordinator -> paperless.worker.progressManager "Reports success"
+        paperless.worker.progressManager -> paperless.api.channelsWebSocket "group_send('status_updates')"
+        paperless.api.channelsWebSocket -> paperless.spa "Pushes success"
+        paperless.spa -> endUser "Displays document ready"
+      }
+      else "OCR fails or times out" {
+        paperless.worker.ocrAcl.aclAdapter -> paperless.worker.ocrAcl.statusClient "Queries health/status on timeout"
+        paperless.worker.ocrAcl.statusClient -> paperless.ocrService.statusApi "GET /jobs/{id}/status"
+        paperless.worker.taskCoordinator -> paperless.worker.progressManager "Reports failure status"
         paperless.worker.progressManager -> paperless.api.channelsWebSocket "group_send('status_updates')"
         paperless.api.channelsWebSocket -> paperless.spa "Pushes failure"
         paperless.spa -> endUser "Displays failure status"

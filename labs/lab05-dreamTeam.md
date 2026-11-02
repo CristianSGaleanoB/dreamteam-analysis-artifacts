@@ -2,14 +2,7 @@
 
 Este laboratorio separa el flujo legado verificable de la arquitectura objetivo: el upload actual está coordinado por el monolito; la coreografía propuesta requiere mensajería asíncrona que la PoC todavía no demuestra.
 
-## Estructura de entrega
-
-| Parte | Alcance documentado |
-| --- | --- |
-| P1 | Análisis de orquestación frente a coreografía y secuencia dinámica del upload legado. |
-| P2 | Criterios de representación para la secuencia modernizada. |
-
-## P1: Análisis y diagrama del flujo legado
+## Análisis y diagrama del flujo legado
 
 ### Conclusión arquitectónica
 
@@ -56,15 +49,17 @@ No se representa MinIO, Keycloak, un servicio OCR, un broker nuevo ni un servici
 
 La documentación vigente también describe el [endpoint de carga multipart](https://docs.paperless-ngx.com/api/#posting-documents) y el [broker Redis-compatible, incluido Valkey](https://docs.paperless-ngx.com/configuration/#message-broker).
 
-## P2: Criterios para la secuencia modernizada
+## Secuencia modernizada del upload
 
-El diagrama modernizado deberá permitir verificar estos criterios:
+![Secuencia modernizada del upload](../architecture/images/modernized_upload_sequence.png)
 
-- Diferenciar el control de la ingesta del monolito y el control del job dentro del límite OCR.
-- Expresar los eventos `DocumentReceived` y `OcrCompleted` como comunicación asíncrona del broker, incluyendo correlación e idempotencia cuando correspondan.
-- Mostrar que las señales Django siguen siendo efectos internos y que la aplicación final de datos y permisos permanece en Paperless-ngx.
-- Distinguir la arquitectura objetivo de la evidencia disponible de la PoC síncrona contra `MockOcrService`.
-- Mantener Search desacoplado fuera de esta secuencia; su extracción corresponde a una fase posterior.
+La vista LikeC4 [`modernized_upload_sequence`](../architecture/model.c4) muestra el flujo objetivo: el usuario y Angular usan el mismo `POST /api/documents/post_document/`; el monolito conserva el gobierno de la ingesta (`TaskCoordinator` / `consume_file`, permisos y persistencia final en PostgreSQL) y delega solo el paso OCR mediante el Strangler Fig (`Parser Dispatcher` → `OcrAcl`).
+
+- **Orquestación conservada en el límite:** `TaskCoordinator` ordena la ingesta; el `OCR Job Coordinator` gobierna solo su job interno (registro, timeout, reintento).
+- **Coreografía entre servicios:** `DocumentReceived v1` y `OcrCompleted v1` via `Event Broker` (async, `AMQP / Redis Streams TBD`), con `jobId` / correlación e idempotencia en `Job Store` de ambos lados; intercambio de bytes por Claim Check en MinIO (`jobs/{jobId}/input|output`).
+- **Señales Django como efectos internos:** `document_consumption_finished` → Tantivy sigue siendo local; la aplicación final de datos y permisos queda en Paperless-ngx.
+- **Objetivo vs PoC:** la PoC actual llama de forma síncrona a `MockOcrService` y no prueba broker, MinIO, Keycloak ni OCR real; el diagrama representa el objetivo, no la evidencia.
+- **Search fuera de alcance:** `search-service` no participa en esta secuencia; su extracción es fase posterior.
 
 ## Referencias
 
