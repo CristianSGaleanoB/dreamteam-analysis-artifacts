@@ -1,0 +1,223 @@
+openapi: 3.1.1
+info:
+  title: Search Service API
+  version: 0.1.0-lab06
+  description: |
+    Technology-neutral API baseline for the Laboratory 6 search PoCs.
+    Both implementations must conform to this contract. Authentication and
+    production document authorization remain outside this laboratory scope.
+servers:
+  - url: http://localhost:8080
+    description: Local PoC server
+security:
+  - bearerAuth: []
+paths:
+  /search:
+    get:
+      operationId: searchDocuments
+      summary: Search indexed document projections
+      parameters:
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/Mode'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Tag'
+        - $ref: '#/components/parameters/Correspondent'
+        - $ref: '#/components/parameters/MimeType'
+        - $ref: '#/components/parameters/CreatedFrom'
+        - $ref: '#/components/parameters/CreatedTo'
+        - $ref: '#/components/parameters/Highlight'
+      responses:
+        '200':
+          description: Page of document projections permitted to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /suggest:
+    get:
+      operationId: suggestValues
+      summary: Return prefix suggestions for a supported search field
+      parameters:
+        - name: prefix
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: field
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [title, tag, correspondent]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 10
+      responses:
+        '200':
+          description: Ordered, unique suggestions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Query:
+      name: q
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 500
+    Mode:
+      name: mode
+      in: query
+      schema:
+        type: string
+        enum: [fulltext, semantic, hybrid]
+        default: hybrid
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Tag:
+      name: tag
+      in: query
+      schema:
+        type: string
+        maxLength: 100
+    Correspondent:
+      name: correspondent
+      in: query
+      schema:
+        type: string
+        maxLength: 100
+    MimeType:
+      name: mimeType
+      in: query
+      schema:
+        type: string
+        maxLength: 255
+    CreatedFrom:
+      name: createdFrom
+      in: query
+      schema:
+        type: string
+        format: date-time
+    CreatedTo:
+      name: createdTo
+      in: query
+      schema:
+        type: string
+        format: date-time
+    Highlight:
+      name: highlight
+      in: query
+      schema:
+        type: boolean
+        default: true
+  schemas:
+    SearchResponse:
+      type: object
+      required: [page, pageSize, total, items]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchDocument'
+    SearchDocument:
+      type: object
+      required: [documentId, title, score, createdAt, mimeType]
+      properties:
+        documentId:
+          type: string
+          description: Stable identifier from the authoritative document.
+        title:
+          type: string
+        score:
+          type: number
+          format: double
+        tags:
+          type: array
+          items:
+            type: string
+        correspondent:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        mimeType:
+          type: string
+        highlights:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    Problem:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+  responses:
+    BadRequest:
+      description: Invalid query parameter or unsupported filter combination.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Missing or invalid authentication context.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
