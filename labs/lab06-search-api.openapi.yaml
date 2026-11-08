@@ -22,6 +22,7 @@ paths:
         - $ref: '#/components/parameters/Ordering'
         - $ref: '#/components/parameters/Tag'
         - $ref: '#/components/parameters/Correspondent'
+        - $ref: '#/components/parameters/DocumentType'
         - $ref: '#/components/parameters/CreatedAfter'
         - $ref: '#/components/parameters/CreatedBefore'
         - $ref: '#/components/parameters/Highlight'
@@ -36,6 +37,15 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '501':
           description: The selected search mode needs an embedding provider that is not configured.
+        '503':
+          description: >-
+            The selected search mode needs an embedding provider (semantic and
+            hybrid) and it is unreachable. Full-text, phrase and suggest are
+            not affected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /suggest:
     get:
       operationId: suggestValues
@@ -98,6 +108,8 @@ components:
     Page:
       name: page
       in: query
+      description: >-
+        One based page number. page * pageSize must not exceed 10000.
       schema:
         type: integer
         minimum: 1
@@ -120,11 +132,24 @@ components:
     Tag:
       name: tag
       in: query
+      description: >-
+        Repeat the parameter to filter by several tags; a document matches when
+        it has any of them. A single value is valid.
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+          maxLength: 100
+    Correspondent:
+      name: correspondent
+      in: query
       schema:
         type: string
         maxLength: 100
-    Correspondent:
-      name: correspondent
+    DocumentType:
+      name: documentType
       in: query
       schema:
         type: string
@@ -206,7 +231,9 @@ components:
           type: string
   responses:
     BadRequest:
-      description: Invalid query parameter or unsupported filter combination.
+      description: >-
+        Invalid query parameter or unsupported filter combination. The code is
+        always invalid_request.
       content:
         application/json:
           schema:

@@ -43,13 +43,34 @@ Este documento organiza el trabajo del laboratorio. No contiene una decisión te
 
 **Responsable:** Cristian
 
-- [ ] Preparar entorno aislado.
-- [ ] Indexar entre 50 y 100 registros.
-- [ ] Probar full-text y filtros básicos.
-- [ ] Probar búsqueda semántica si aplica.
-- [ ] Registrar comandos, resultados y limitaciones.
+- [x] Preparar entorno aislado.
+- [x] Indexar entre 50 y 100 registros.
+- [x] Probar full-text y filtros básicos.
+- [x] Probar búsqueda semántica si aplica.
+- [x] Registrar comandos, resultados y limitaciones.
 
-**Evidencia y resultados:** Pendiente.
+**Evidencia y resultados:**
+
+- Código y documentación: repositorio `search-service`, rama `feature/lab06-elasticsearch-poc` (commit final pendiente de push y merge). Guía de ejecución, mapeo, consultas enviadas a Elasticsearch y limitaciones en `docs/lab06-elasticsearch-poc.md`.
+- Entorno: Docker Compose con Elasticsearch 8.19.0 y Ollama 0.40.12 (versiones fijas), modelo de embeddings `all-minilm` (384 dimensiones, digest `1b226e2802db`).
+- Datos: 80 documentos deterministas en 8 categorías, indexados con su embedding real mediante `--seed-elasticsearch`.
+- Resultado: el script `scripts/lab06-elasticsearch-evidence.sh` ejecutó 33 comprobaciones contra los servicios reales, 33 correctas. Informe y respuestas crudas en `docs/lab06-evidence/`.
+
+| Capacidad | Comprobación observada |
+| --- | --- |
+| Full-text y highlights | `expense report` devuelve los 10 documentos de la categoría financiera con `<em>` en título y contenido. |
+| Frase | `expense report` como frase devuelve 10; `report expense` como frase devuelve 0; como full-text devuelve 10. |
+| Filtros | Por tag, correspondent y document type, combinados con AND (finance + Globex devuelve 0), varios tags con OR y rango de fechas (ids 41 a 32). |
+| Paginación | Páginas de 10 con orden por fecha: ids 80 a 71, 70 a 61, `rank` 1 a 20 y página 9 vacía con `totalHits` 80. |
+| Suggest | `exp` (title), `fin` (tag), `acm` (correspondent), insensible a mayúsculas, sin coincidencias devuelve `[]`. |
+| Semántica | `reimburse my doctor visit` devuelve 0 por full-text y los 5 primeros son documentos médicos con semantic y con hybrid. Igual para electricidad (servicios) y contratos (legal). |
+| Degradación | Con Ollama detenido, semantic y hybrid responden 503 `embedding_provider_unavailable`; full-text y suggest siguen en 200. |
+
+**Defectos encontrados al ejecutar contra los servicios reales y corregidos:** `ordering=createdDescending` respondía 500 (`_score` nulo); semantic con filtro devolvía 0 resultados porque el filtro se aplicaba después del top k del kNN; `page*pageSize` mayor que `num_candidates` respondía 500; el seed no esperaba al refresh del índice; los errores 400 no seguían el cuerpo `{code, message}` del contrato.
+
+**Cambios al contrato OpenAPI (aditivos):** parámetro `documentType`, `tag` repetible (un solo valor sigue siendo válido), límite `page * pageSize <= 10000`, respuesta `503`. Cato debe conocerlos antes de alinear su PoC.
+
+**Limitaciones:** `totalHits` en semantic e hybrid queda acotado por `k` (con `pageSize=5` informa 10); semantic siempre devuelve los vecinos más cercanos, sin umbral de similitud; `/suggest` no puede filtrarse por permisos porque no devuelve ids de documento; sin seguridad en Elasticsearch ni clúster, es un PoC local.
 
 ### 3.3 PoC segunda tecnología
 
