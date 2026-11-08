@@ -1,0 +1,213 @@
+openapi: 3.1.1
+info:
+  title: Search Service API
+  version: 0.1.0-lab06
+  description: >-
+    Preliminary technology-neutral API for the Laboratory 6 search proofs of
+    concept. The ACL applies document authorization before returning search
+    candidates to the caller; it is not specified here.
+servers:
+  - url: http://localhost:8080
+    description: Local proof of concept
+paths:
+  /search:
+    get:
+      operationId: searchDocuments
+      summary: Search indexed document candidates
+      parameters:
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/Mode'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Ordering'
+        - $ref: '#/components/parameters/Tag'
+        - $ref: '#/components/parameters/Correspondent'
+        - $ref: '#/components/parameters/CreatedAfter'
+        - $ref: '#/components/parameters/CreatedBefore'
+        - $ref: '#/components/parameters/Highlight'
+      responses:
+        '200':
+          description: A page of matching document candidates, or an empty page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '501':
+          description: The selected search mode needs an embedding provider that is not configured.
+  /suggest:
+    get:
+      operationId: suggestValues
+      summary: Suggest values matching a prefix
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Prefix to match.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: field
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [title, tag, correspondent]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 10
+      responses:
+        '200':
+          description: Ordered, unique suggestions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+components:
+  parameters:
+    Query:
+      name: q
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 500
+    Mode:
+      name: mode
+      in: query
+      description: Search behavior selected by the implementation.
+      schema:
+        type: string
+        enum: [fulltext, phrase, semantic, hybrid]
+        default: fulltext
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Ordering:
+      name: ordering
+      in: query
+      schema:
+        type: string
+        enum: [relevance, createdDescending]
+        default: relevance
+    Tag:
+      name: tag
+      in: query
+      schema:
+        type: string
+        maxLength: 100
+    Correspondent:
+      name: correspondent
+      in: query
+      schema:
+        type: string
+        maxLength: 100
+    CreatedAfter:
+      name: createdAfter
+      in: query
+      schema:
+        type: string
+        format: date-time
+    CreatedBefore:
+      name: createdBefore
+      in: query
+      schema:
+        type: string
+        format: date-time
+    Highlight:
+      name: highlight
+      in: query
+      schema:
+        type: boolean
+        default: false
+  schemas:
+    SearchResponse:
+      type: object
+      required: [queryId, page, pageSize, totalHits, ordering, hits]
+      properties:
+        queryId:
+          type: string
+          format: uuid
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+        totalHits:
+          type: integer
+          minimum: 0
+        ordering:
+          type: string
+          enum: [relevance, createdDescending]
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchDocument'
+    SearchDocument:
+      type: object
+      required: [documentId, score, rank, highlights]
+      properties:
+        documentId:
+          type: string
+          description: Candidate document identifier for later ACL filtering.
+        score:
+          type: number
+          format: double
+        rank:
+          type: integer
+          minimum: 1
+        highlights:
+          type: object
+          required: [title, content]
+          properties:
+            title:
+              type: array
+              items:
+                type: string
+            content:
+              type: array
+              items:
+                type: string
+    Problem:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+  responses:
+    BadRequest:
+      description: Invalid query parameter or unsupported filter combination.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'

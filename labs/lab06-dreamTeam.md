@@ -88,7 +88,9 @@ Este documento organiza el trabajo del laboratorio. No contiene una decisión te
 - [ ] Agregar paginación y filtros básicos.
 - [ ] Publicar una única especificación OpenAPI cuando esté lista.
 
-**Enlace a la especificación:** Pendiente.
+**Enlace a la especificación:** [`lab06-search-api.openapi.yaml`](lab06-search-api.openapi.yaml).
+
+La especificación es neutral a Elasticsearch y a la segunda tecnología. Define consultas, filtros, paginación, resaltado y respuesta; no define la sintaxis interna del motor ni reemplaza la autorización que permanece en el límite del monolito y su ACL.
 
 ### 3.6 Modelado, indexación y consistencia
 
