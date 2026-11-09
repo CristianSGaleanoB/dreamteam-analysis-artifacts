@@ -36,7 +36,7 @@ Este documento organiza el trabajo del laboratorio. No contiene una decisión te
 
 | Tecnología | Responsable | Ventajas | Desventajas | CAP y ajuste al Capstone | Estado |
 | --- | --- | --- | --- | --- | --- |
-| Elasticsearch | Cristian | Pendiente | Pendiente | Pendiente | Pendiente |
+| Elasticsearch | Cristian | Un solo motor cubre full-text, frase, filtros, highlights, suggest (completion) y búsqueda vectorial kNN con `dense_vector`; búsqueda híbrida con una sola consulta `bool`; paginación y orden nativos; API HTTP sencilla de consumir desde C#. | Operación pesada para un servicio pequeño (JVM, memoria, volumen de datos); `totalHits` en semantic e hybrid queda acotado por `k`; sin umbral de similitud, siempre devuelve vecinos; la búsqueda es casi en tiempo real (el documento es visible tras el refresh); `/suggest` no puede filtrarse por permisos porque no lleva ids; requiere un proveedor de embeddings aparte (Ollama en el PoC). | Es un índice derivado del monolito, no la fuente de verdad: con consistencia eventual y reindexación se tolera, y ante particiones favorece disponibilidad de lectura. El PoC no probó clústeres ni particiones (un solo nodo, índice en estado `yellow`). Encaja con el Capstone si la ACL filtra candidatos y se acepta reindexar desde el monolito. | Evidenciado en PoC local (borrador a revisar) |
 | Segunda tecnología | Cato | Pendiente | Pendiente | Pendiente | Pendiente |
 
 ### 3.2 PoC Elasticsearch
@@ -104,10 +104,10 @@ Este documento organiza el trabajo del laboratorio. No contiene una decisión te
 
 **Responsable:** Cristian
 
-- [ ] Definir `/search`.
-- [ ] Definir `/suggest`.
-- [ ] Agregar paginación y filtros básicos.
-- [ ] Publicar una única especificación OpenAPI cuando esté lista.
+- [x] Definir `/search`.
+- [x] Definir `/suggest`.
+- [x] Agregar paginación y filtros básicos.
+- [x] Publicar una única especificación OpenAPI cuando esté lista.
 
 **Enlace a la especificación:** [`lab06-search-api.openapi.yaml`](lab06-search-api.openapi.yaml).
 
