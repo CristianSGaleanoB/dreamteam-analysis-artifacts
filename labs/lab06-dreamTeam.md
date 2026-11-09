@@ -51,7 +51,7 @@ Este documento organiza el trabajo del laboratorio. No contiene una decisión te
 
 **Evidencia y resultados:**
 
-- Código y documentación: repositorio `search-service`, rama `feature/lab06-elasticsearch-poc` (commit final pendiente de push y merge). Guía de ejecución, mapeo, consultas enviadas a Elasticsearch y limitaciones en `docs/lab06-elasticsearch-poc.md`.
+- Código y documentación: repositorio [`search-service`](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service), rama `feature/lab06-elasticsearch-poc`, commit [`bc8f726`](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service/-/commit/bc8f72639cab4fbcb04abc25a73950a2669e8160). Guía de ejecución, mapeo, consultas enviadas a Elasticsearch y limitaciones en `docs/lab06-elasticsearch-poc.md`.
 - Entorno: Docker Compose con Elasticsearch 8.19.0 y Ollama 0.40.12 (versiones fijas), modelo de embeddings `all-minilm` (384 dimensiones, digest `1b226e2802db`).
 - Datos: 80 documentos deterministas en 8 categorías, indexados con su embedding real mediante `--seed-elasticsearch`.
 - Resultado: el script `scripts/lab06-elasticsearch-evidence.sh` ejecutó 33 comprobaciones contra los servicios reales, 33 correctas. Informe y respuestas crudas en `docs/lab06-evidence/`; capturas en la subsección Evidencia visual.
