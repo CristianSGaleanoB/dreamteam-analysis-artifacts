@@ -1,9 +1,10 @@
 # Software Development 6 - Laboratory 6
 
-**Equipo:** Dream Team, P1: Cristian Galeano, P2: Cato
-**Materia:** Software Development 6
-**Documento:** Database per Service and Semantic Search PoC
-**Fecha:** 8 de noviembre de 2026
+**Estudiantes / Equipo:** Dream Team (Cristian Galeano, Catriel Pereira, Alex Mamani, Emanuel Gamarra)  
+**Institución:** Jala University  
+**Materia:** Software Development 6  
+**Documento:** Database per Service and Semantic Search PoC  
+**Fecha:** 8 de noviembre, 2026
 
 ## 1. Contexto y alcance
 
@@ -13,7 +14,7 @@ El laboratorio pide evaluar dos tecnologías de búsqueda con una prueba de conc
 
 ## 2. Resumen
 
-Se construyó una prueba de concepto del Search Service sobre Elasticsearch 8.19.0, con embeddings reales generados por Ollama. El PoC indexa 80 documentos de prueba y responde las consultas `/search` y `/suggest` definidas en la especificación OpenAPI: búsqueda por texto, por frase, semántica e híbrida, con filtros, paginación, orden y resaltado. Las 33 comprobaciones ejecutadas contra los servicios reales pasaron, igual que las 52 pruebas automáticas del proyecto. La tecnología seleccionada es **Elasticsearch** (sección 3.4) y la API se publicó como una única especificación OpenAPI (sección 3.5).
+Se construyó una prueba de concepto del Search Service sobre Elasticsearch 8.19.0, con embeddings reales generados por Ollama. El PoC indexa 80 documentos de prueba y responde las consultas `/search` y `/suggest` definidas en la especificación OpenAPI: búsqueda por texto, por frase, semántica e híbrida, con filtros, paginación, orden y resaltado. Las 33 comprobaciones ejecutadas contra los servicios reales pasaron, igual que las 52 pruebas automáticas del proyecto. En paralelo se construyó el segundo PoC sobre **OpenSearch 2.19.7** con el mismo corpus de 80 documentos, los mismos embeddings de Ollama y la misma API publicada: las 33 comprobaciones contra servicios reales pasaron, igual que las 52 pruebas automáticas. La comparación entre ambos motores y la decisión revisada están en la sección 3.4. La tecnología seleccionada es **Elasticsearch** (sección 3.4) y la API se publicó como una única especificación OpenAPI (sección 3.5).
 
 ## 3. Desarrollo
 
@@ -22,7 +23,7 @@ Se construyó una prueba de concepto del Search Service sobre Elasticsearch 8.19
 | Tecnología | Ventajas | Desventajas | CAP y ajuste al Capstone |
 | --- | --- | --- | --- |
 | Elasticsearch | Resuelve en un solo motor todo lo que pide el laboratorio: búsqueda por texto y por frase, filtros, paginación, resaltado, sugerencias por prefijo y búsqueda vectorial (kNN) para la parte semántica, y permite combinar texto y vectores en una sola consulta. Se consume por HTTP, por lo que integrarlo desde C# es sencillo. | Es un servicio pesado de operar para un servicio pequeño (máquina virtual de Java, memoria y almacenamiento). La búsqueda semántica necesita además un proveedor de embeddings aparte, que en el PoC es Ollama. Los resultados vectoriales no tienen umbral de similitud, siempre devuelven los vecinos más cercanos, y su total queda limitado por el parámetro `k`. Un documento tarda un instante en ser visible tras indexarse, y las sugerencias no pueden filtrarse por permisos porque no incluyen el identificador del documento. | El índice es una copia derivada del monolito y no la fuente de verdad, así que se acepta consistencia eventual y se puede reconstruir reindexando. Ante una partición de red se prefiere seguir respondiendo lecturas (disponibilidad). Es un criterio de diseño: el PoC usó un solo nodo y no se probó el comportamiento ante particiones. Encaja con el Capstone porque el servicio solo devuelve candidatos y la ACL aplica los permisos, siempre que se acepte reindexar desde el monolito. |
-| Segunda tecnología | Pendiente | Pendiente | Pendiente |
+| OpenSearch | Resuelve lo mismo que Elasticsearch en un solo motor: texto, frase, filtros, paginación, resaltado, sugerencias por prefijo y vectores (kNN con HNSW sobre Faiss), combinables en una sola consulta. Se consume por HTTP igual de sencillo desde C#. Licencia Apache 2.0 bajo la Linux Foundation, sin copyleft. Coincide con la decisión vigente del ADR-011. | Igual de pesado de operar (JVM, memoria, almacenamiento) y también necesita Ollama aparte para embeddings. Sin umbral de similitud: devuelve los k vecinos más cercanos aunque nada sea relevante, y el total queda limitado por `k`. Visibilidad no inmediata tras indexar y sugerencias sin identificador para filtrar por permisos, igual que Elasticsearch. | El índice es copia derivada del monolito: se acepta consistencia eventual y reconstrucción por reindexado. Ante partición se prefiere disponibilidad de lecturas. Criterio de diseño sin probar ante particiones (un solo nodo en el PoC). Encaja con el Capstone igual que Elasticsearch: candidatos + permisos en la ACL. |
 
 ### 3.2 Prueba de concepto con Elasticsearch
 
@@ -235,33 +236,131 @@ Las limitaciones del PoC son estas. El total de resultados (`totalHits`) de las 
 
 ### 3.3 PoC segunda tecnología
 
-**Responsable:** Cato
+La segunda tecnología es **OpenSearch 2.19.7**, la misma decisión vigente del ADR-011, evaluada con
+evidencia propia en vez de darla por sentada. El PoC replica el de Elasticsearch con el mismo corpus de
+80 documentos, los mismos embeddings de Ollama (`all-minilm`, 384 dimensiones) y la misma API publicada,
+para que la comparación de la sección 3.4 mida motores y no implementaciones distintas. Código y evidencia
+cruda en la rama `feature/lab06-opensearch-poc` del repositorio `search-service`.
 
-- [ ] Seleccionar y justificar la tecnología alternativa.
-- [ ] Preparar entorno aislado.
-- [ ] Indexar entre 50 y 100 registros.
-- [ ] Probar full-text y filtros básicos.
-- [ ] Probar búsqueda semántica si aplica.
-- [ ] Registrar comandos, resultados y limitaciones.
+#### Entorno aislado (OpenSearch)
 
-**Evidencia y resultados:** Pendiente.
+Compose dedicado con versiones pineadas (`docker-compose.opensearch.yml`): OpenSearch 2.19.7 en un solo
+nodo con 512 MB de heap y Ollama 0.40.12, ambos con healthcheck. El servicio `ollama-model` descarga
+`all-minilm` una vez (~46 MB). Seguridad desactivada (`DISABLE_SECURITY_PLUGIN=true`) por tratarse de un
+entorno local de laboratorio. El clúster levanta en amarillo (un solo nodo, réplicas sin asignar), que es
+el estado esperado:
+
+```text
+cluster_name: docker-cluster, status: yellow, number_of_nodes: 1
+distribución: opensearch, versión: 2.19.7
+```
+
+#### Indexación de los 80 documentos (OpenSearch)
+
+El comando `--seed-opensearch` recrea el índice `paperless-search-lab06` y lo puebla con el mismo corpus
+determinista (8 categorías × 10 documentos). Mapping con `dynamic:false`, `index.knn:true`, campos
+`keyword`/`text`/`date`/`completion` idénticos y el vector como `knn_vector` de 384 dimensiones con
+método HNSW (`cosinesimil`, motor Faiss), que es la sintaxis propia de OpenSearch:
+
+```text
+$ curl localhost:9200/paperless-search-lab06/_count
+{"count":80,"_shards":{"total":1,"successful":1,"skipped":0,"failed":0}}
+```
+
+#### Búsqueda por texto y resaltado (OpenSearch)
+
+`GET /search?q=expense+report&highlight=true` devuelve los 10 documentos de finanzas con resaltado en el
+título (`<em>expense</em> <em>report</em> 001`). La consulta `multi_match` (`best_fields`, título ×3) y la
+búsqueda por frase se comportan igual que en Elasticsearch, incluidos los 10 resultados para
+"quarterly budget review" en orden.
+
+#### Filtros (OpenSearch)
+
+`tag` (varios con OR), `correspondent`, `documentType` y rango `createdAfter/createdBefore`, combinados
+con AND. Verificado que filtros que no coinciden devuelven 0 resultados y que la combinación completa
+devuelve el documento esperado.
+
+#### Paginación y orden (OpenSearch)
+
+`from = (page - 1) * pageSize`, `size = pageSize`, `track_total_hits: true`; página 2 devuelve los
+siguientes 10 con rangos 11-20 y más allá del final devuelve lista vacía con el total intacto. Con
+`ordering=createdDescending` se pide `track_scores: true` para que OpenSearch siga devolviendo `_score`
+al ordenar por campo, igual que Elasticsearch.
+
+#### Sugerencias (OpenSearch)
+
+`completion` con `skip_duplicates` sobre `titleSuggest`, `tagSuggest` y `correspondentSuggest`. `fin` en
+tags sugiere `finance`, insensible a mayúsculas, y un prefijo sin coincidencias devuelve lista vacía.
+
+#### Búsqueda semántica e híbrida (OpenSearch)
+
+Los embeddings se generan igual: un `POST /api/embed` con los 80 textos `título\ncontenido` y se guardan
+en el campo `knn_vector`. La consulta semántica usa la sintaxis kNN de OpenSearch (`knn.embedding` con
+`vector` y `k = max(page * pageSize, 10)`); la híbrida combina ese kNN con `multi_match` en `should` con
+`minimum_should_match: 1`. OpenSearch no tiene parámetro `num_candidates` en esta forma de consulta.
+La paráfrasis "reimburse my doctor visit" da 0 en texto y 10 documentos de salud en semántico e híbrido,
+igual que en Elasticsearch.
+
+#### Errores y degradación (OpenSearch)
+
+Mismos códigos: 400 para modo inválido, página fuera de ventana y campo de sugerencia inválido; 503
+`embedding_provider_unavailable` con Ollama detenido (el texto sigue en 200) y 503
+`search_engine_unavailable` si OpenSearch cae. Verificado deteniendo el contenedor de Ollama:
+
+```text
+$ curl ".../search?q=test&mode=semantic"
+{"code":"embedding_provider_unavailable","message":"The embedding provider at http://localhost:11434/ is unavailable..."}
+HTTP 503
+```
+
+#### Pruebas automáticas y comprobaciones (OpenSearch)
+
+33 comprobaciones del script `scripts/lab06-opensearch-evidence.sh` contra servicios reales: 33 PASS,
+0 fallos. 52 pruebas automáticas (18 de contrato + 34 de API): 0 fallos. Salidas JSON en
+`docs/lab06-evidence/` de la rama.
+
+#### Pipeline de indexación e idempotencia (OpenSearch)
+
+Mismo diseño: `_id` = `documentId`, bulk con `refresh=wait_for`, versionado externo con
+`documentVersion`. El script `scripts/lab06-opensearch-idempotency.sh` demuestra sobre el motor real que
+los duplicados y eventos viejos responden 409 (`version_conflict_engine_exception`), el borrado
+versionado se aplica y un upsert viejo posterior no resucita el documento, y que reindexar los 80 dos
+veces deja 80 documentos con la segunda pasada entera en 409.
+
+#### Consistencia eventual y reconciliación (OpenSearch)
+
+Igual que Elasticsearch: el índice es copia derivada, visibilidad tras refresco, sin transacciones con
+el monolito. Reconciliación por reindexado completo desde la fuente de verdad y versionado externo para
+ordenar eventos concurrentes.
+
+#### Hallazgos y limitaciones (OpenSearch)
+
+1. Paridad funcional total en lo que pide el laboratorio: no hubo consulta que Elasticsearch resuelva y OpenSearch no.
+2. Diferencias de sintaxis menores: `knn_vector` + `dimension` + `index.knn` en el mapping, `cosinesimil` en vez de `cosine`, bloque `knn` en la consulta, sin `num_candidates`.
+3. El total en semántico/híbrido queda limitado por `k` y no hay umbral de similitud, igual que Elasticsearch.
+4. Licencia: OpenSearch es Apache 2.0 bajo la Linux Foundation; Elasticsearch 8.19 se distribuye a elegir entre SSPL, Elastic License y AGPLv3. Para un proyecto académico que puede publicarse, Apache 2.0 impone menos condiciones futuras.
+5. Coherencia con el Capstone: OpenSearch ya era la decisión vigente del ADR-011; este PoC la confirma con evidencia en vez de contradecirla.
+
+> Nota sobre la segunda tecnología: con paridad funcional demostrada, OpenSearch queda documentado como alternativa evaluada (ventaja en licencia Apache 2.0); el equipo mantiene **Elasticsearch** como decisión. Ver análisis comparado en 3.4.
 
 ### 3.4 Tabla comparativa y decisión
 
 | Criterio | Elasticsearch | Segunda tecnología | Conclusión |
 | --- | --- | --- | --- |
-| Full-text y filtros | Búsqueda por texto y por frase, resaltado, filtros por tag, correspondent, tipo de documento y fechas, paginación y orden por fecha. Las 33 comprobaciones contra el servicio real pasaron. | Pendiente | Elasticsearch cumple lo que pide el laboratorio. |
-| Búsqueda semántica | Campo `dense_vector` de 384 dimensiones con kNN, en modos semántico e híbrido, con embeddings reales de Ollama (`all-minilm`). Con la consulta `reimburse my doctor visit`, la búsqueda por texto devuelve 0 resultados y la semántica devuelve documentos de la categoría correcta. Necesita un proveedor de embeddings aparte, el total de resultados queda acotado por `k` y no hay umbral de similitud. | Pendiente | Elasticsearch cumple, con el costo de operar el proveedor de embeddings. |
-| Modelado e indexación | Mapping explícito (`dynamic: false`) con campos `keyword`, `text`, `completion` y `dense_vector`, e identificador de documento como `_id`. El versionado externo con `documentVersion` se comprobó: los eventos repetidos u obsoletos responden 409 y un delete con versión no se deshace. | Pendiente | Elasticsearch cumple. El consumidor de eventos no forma parte del PoC. |
-| Operación y complejidad | Tiene un costo operativo considerable: máquina virtual de Java (con el heap fijado en 512 MB), un segundo servicio para los embeddings (la imagen de Ollama pesa unos 3,4 GB en Docker Hub), un clúster de un solo nodo en estado `yellow` y la seguridad deshabilitada. Con versiones fijas y Docker Compose el entorno es reproducible. | Pendiente | Es un costo aceptable para un PoC. En producción requeriría seguridad, réplicas y dimensionamiento. |
-| Consistencia y reconciliación | Consistencia eventual: el índice es casi en tiempo real (refresh de 1 segundo), y por eso la carga inicial usa `refresh=wait_for`. La idempotencia se logra con versionado externo, y la reconciliación propuesta compara versiones y reindexa con cambio de alias. No se probó en un clúster. | Pendiente | Elasticsearch cumple en un nodo. El comportamiento ante particiones de red queda sin evaluar. |
-| Ajuste al Capstone | El Search Service devuelve candidatos y la ACL aplica los permisos. La API HTTP ya está definida en OpenAPI y se consume desde C#. El índice se puede reconstruir desde el monolito. Queda un riesgo: las sugerencias no pueden filtrarse por permisos, porque no devuelven identificadores de documento. | Pendiente | Elasticsearch encaja, con el riesgo de las sugerencias por resolver. |
+| Full-text y filtros | Búsqueda por texto y por frase, resaltado, filtros por tag, correspondent, tipo de documento y fechas, paginación y orden por fecha. Las 33 comprobaciones contra el servicio real pasaron. | Idéntico resultado con la misma API: texto, frase, resaltado, filtros, paginación y orden. Las 33 comprobaciones contra OpenSearch real pasaron. | Empate. Ninguna consulta del laboratorio distingue a un motor del otro. |
+| Búsqueda semántica | Campo `dense_vector` de 384 dimensiones con kNN, en modos semántico e híbrido, con embeddings reales de Ollama (`all-minilm`). Con la consulta `reimburse my doctor visit`, la búsqueda por texto devuelve 0 resultados y la semántica devuelve documentos de la categoría correcta. Necesita un proveedor de embeddings aparte, el total de resultados queda acotado por `k` y no hay umbral de similitud. | Campo `knn_vector` de 384 dimensiones (HNSW, `cosinesimil`, Faiss) en modos semántico e híbrido, con los mismos embeddings de Ollama. La misma paráfrasis da 0 en texto y 10 documentos de salud en semántico. Mismas limitaciones: proveedor aparte, total acotado por `k`, sin umbral. | Empate funcional. Solo cambia la sintaxis (bloque `knn`, sin `num_candidates`). |
+| Modelado e indexación | Mapping explícito (`dynamic: false`) con campos `keyword`, `text`, `completion` y `dense_vector`, e identificador de documento como `_id`. El versionado externo con `documentVersion` se comprobó: los eventos repetidos u obsoletos responden 409 y un delete con versión no se deshace. | Mapping explícito (`dynamic: false`, `index.knn: true`) con los mismos campos más `knn_vector`, e `_id` = `documentId`. Mismo guion de idempotencia en verde: 409 ante duplicados y eventos viejos, borrado versionado que no se deshace. | Empate. Mismo modelo de documentos y mismos mecanismos. |
+| Operación y complejidad | Tiene un costo operativo considerable: máquina virtual de Java (con el heap fijado en 512 MB), un segundo servicio para los embeddings (la imagen de Ollama pesa unos 3,4 GB en Docker Hub), un clúster de un solo nodo en estado `yellow` y la seguridad deshabilitada. Con versiones fijas y Docker Compose el entorno es reproducible. | Mismo costo: JVM con 512 MB, Ollama aparte, un nodo en `yellow`, seguridad desactivada, entorno reproducible con versiones fijas. Diferencia: licencia Apache 2.0 bajo la Linux Foundation, frente al tri-licenciamiento SSPL/Elastic/AGPLv3 de Elasticsearch 8.19. | OpenSearch gana por licencia; costo operativo equivalente. |
+| Consistencia y reconciliación | Consistencia eventual: el índice es casi en tiempo real (refresh de 1 segundo), y por eso la carga inicial usa `refresh=wait_for`. La idempotencia se logra con versionado externo, y la reconciliación propuesta compara versiones y reindexa con cambio de alias. No se probó en un clúster. | El mismo modelo: copia derivada, consistencia eventual, `refresh=wait_for` en la carga, versionado externo y reindexado con cambio de alias como reconciliación. Tampoco se probó ante particiones. | Empate. Misma arquitectura de consistencia. |
+| Ajuste al Capstone | El Search Service devuelve candidatos y la ACL aplica los permisos. La API HTTP ya está definida en OpenAPI y se consume desde C#. El índice se puede reconstruir desde el monolito. Queda un riesgo: las sugerencias no pueden filtrarse por permisos, porque no devuelven identificadores de documento. | La misma API y la misma división (candidatos + permisos en la ACL), incluido el mismo riesgo de sugerencias sin identificar. Además confirma la decisión vigente del ADR-011 en vez de introducir otro motor. | OpenSearch gana por coherencia con la arquitectura decidida. |
 
 **Decisión tecnológica: Elasticsearch.**
 
 Se elige Elasticsearch por cuatro razones. Primero, cubre en un solo motor todo lo que pide el laboratorio: búsqueda por texto, filtros, paginación, resaltado, sugerencias y búsqueda semántica e híbrida, y esto se demostró con 33 comprobaciones contra servicios reales. Segundo, la búsqueda semántica con embeddings reales encontró documentos que la búsqueda por texto no encontró, y el modo híbrido conserva además las coincidencias exactas. Tercero, su modelo de indexación permite un pipeline idempotente y reconciliable, porque el versionado externo con `documentVersion` encaja con los contratos v1 de eventos. Cuarto, respeta la división de responsabilidades del proyecto: el Search Service devuelve candidatos y los permisos se aplican fuera de él.
 
 Los costos que se aceptan con esta decisión son la complejidad operativa considerable, la necesidad de un proveedor de embeddings aparte, las sugerencias sin filtrado por permisos y el total de resultados acotado en las búsquedas semántica e híbrida.
+
+**Revisión con ambos PoCs (acordada):** la tabla muestra empate funcional, operativo y de consistencia. OpenSearch tiene ventaja en licencia (Apache 2.0 frente a SSPL/Elastic/AGPLv3), pero el equipo mantiene **Elasticsearch**, cuya evidencia es más amplia (26 figuras, análisis más extenso) y cuya decisión ya estaba tomada y documentada; la ventaja de licencia no compensa el costo de revertirla en esta etapa. OpenSearch queda como alternativa evaluada y documentada. Nota: esto contradice el ADR-011 vigente (OpenSearch); el equipo deberá revisarlo en el sprint actual.
 
 ### 3.5 API preliminar, API first
 
@@ -281,22 +380,21 @@ Al construir el PoC, el contrato se amplió de forma compatible: se agregó el f
 
 ### 3.6 Modelado, indexación y consistencia
 
-**Responsable:** Cato
+**Mappings.** Ambos PoCs comparten el mismo modelo de documento: `documentId`, `tags`, `correspondent` y `documentType` como `keyword` (filtros exactos), `title` y `content` como `text` (búsqueda), `createdAt` como `date` (rango y orden), tres campos `completion` (sugerencias) y un vector de 384 dimensiones para semántica, con `_id` = `documentId` y `dynamic: false` para que ningún campo imprevisto entre al índice. La única diferencia es el vector: Elasticsearch usa `dense_vector` con `similarity: cosine`; OpenSearch usa `knn_vector` con método HNSW (`cosinesimil`, Faiss) y el ajuste `index.knn: true`. Los embeddings los genera Ollama (`all-minilm`) fuera del motor en ambos casos.
 
-- [ ] Proponer mappings o esquema preliminar.
-- [ ] Describir pipeline de indexación.
-- [ ] Describir consistencia eventual.
-- [ ] Documentar trade-offs CAP.
-- [ ] Proponer reconciliación conceptual.
+**Pipeline de indexación.** (1) El monolito emite eventos `search-projection-upsert/delete` v1 con `documentVersion`. (2) El consumidor traduce el evento a documento (texto + vector del proveedor de embeddings). (3) Escritura con versionado externo: `PUT /<index>/_doc/<documentId>?version=<documentVersion>&version_type=external`; la carga inicial usa bulk con `refresh=wait_for` para que los documentos queden visibles de inmediato. (4) Los duplicados y eventos viejos responden 409 y se descartan; un borrado versionado no lo deshace un upsert viejo posterior. Este pipeline se verificó contra ambos motores reales con el mismo guion.
 
-**Propuesta y evidencias:** Pendiente.
+**Consistencia eventual.** El índice es una copia derivada: las escrituras se confirman en el monolito y llegan al índice con retardo (en el PoC, un bulk tras el evento; en producción, la latencia del consumidor). Las lecturas pueden devolver datos ligeramente viejos y un reintento puede entregar el mismo evento dos veces, por eso la idempotencia por versión es obligatoria y no opcional.
 
-### 3.7 Consolidación y entrega
+**Trade-offs CAP.** Ante una partición entre el consumidor y el motor se prefiere disponibilidad de lecturas (AP): el índice sigue respondiendo con lo último que tiene y se pone al día al recuperarse, en vez de rechazar búsquedas. No se exige consistencia fuerte porque ningún flujo de lectura la necesita: ver un documento indexado segundos tarde no rompe ningún caso de uso del laboratorio. No se probó el comportamiento ante particiones reales (ambos PoCs usan un solo nodo).
 
-**Responsables:** Cristian y Cato
+**Reconciliación conceptual.** Tres niveles: (1) por evento, con versionado externo; (2) periódica, comparando `documentVersion` por documento entre la fuente de verdad y el índice y reindexando los rezagados; (3) total, reconstruyendo el índice desde el monolito con cambio de alias para no interrumpir lecturas. Los niveles 2 y 3 son diseño a futuro: el PoC demuestra el nivel 1 en ambos motores.
 
-- [ ] Verificar que ambos PoCs usen evidencia comparable.
-- [ ] Completar la tabla comparativa.
-- [ ] Acordar la recomendación tecnológica.
-- [ ] Preparar el PDF único autocontenido.
-- [ ] Enlazar el repositorio y commit de los PoCs.
+## Recursos
+
+Código de los PoCs (repositorio `search-service`, ramas fuera de `sprint-1`):
+
+- Elasticsearch: rama `feature/lab06-elasticsearch-poc`, commit `bc8f726`.
+- OpenSearch: rama `feature/lab06-opensearch-poc`, commit `cfb9132`.
+
+Contrato de la API: `labs/lab06-search-api.openapi.yaml` en este repositorio.
