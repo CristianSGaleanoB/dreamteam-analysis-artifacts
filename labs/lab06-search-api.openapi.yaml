@@ -39,9 +39,11 @@ paths:
           description: The selected search mode needs an embedding provider that is not configured.
         '503':
           description: >-
-            The selected search mode needs an embedding provider (semantic and
-            hybrid) and it is unreachable. Full-text, phrase and suggest are
-            not affected.
+            A dependency is unreachable: the search engine (code
+            search_engine_unavailable, on /search and /suggest) or, for semantic
+            and hybrid modes, the embedding provider (code
+            embedding_provider_unavailable). Full-text, phrase and suggest do
+            not need the embedding provider.
           content:
             application/json:
               schema:
@@ -87,6 +89,12 @@ paths:
                       type: string
         '400':
           $ref: '#/components/responses/BadRequest'
+        '503':
+          description: The search engine is unreachable (code search_engine_unavailable).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   parameters:
     Query:

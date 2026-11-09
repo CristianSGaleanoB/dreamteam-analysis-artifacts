@@ -64,9 +64,9 @@ Este documento organiza el trabajo del laboratorio. No contiene una decisión te
 | Paginación | Páginas de 10 con orden por fecha: ids 80 a 71, 70 a 61, `rank` 1 a 20 y página 9 vacía con `totalHits` 80. |
 | Suggest | `exp` (title), `fin` (tag), `acm` (correspondent), insensible a mayúsculas, sin coincidencias devuelve `[]`. |
 | Semántica | `reimburse my doctor visit` devuelve 0 por full-text y los 5 primeros son documentos médicos con semantic y con hybrid. Igual para electricidad (servicios) y contratos (legal). |
-| Degradación | Con Ollama detenido, semantic y hybrid responden 503 `embedding_provider_unavailable`; full-text y suggest siguen en 200. |
+| Degradación | Con Ollama detenido, semantic y hybrid responden 503 `embedding_provider_unavailable`; full-text y suggest siguen en 200. Con Elasticsearch detenido, `/search` y `/suggest` responden 503 `search_engine_unavailable`, `/health` sigue en 200 y al reiniciar los 80 documentos siguen disponibles. |
 
-**Defectos encontrados al ejecutar contra los servicios reales y corregidos:** `ordering=createdDescending` respondía 500 (`_score` nulo); semantic con filtro devolvía 0 resultados porque el filtro se aplicaba después del top k del kNN; `page*pageSize` mayor que `num_candidates` respondía 500; el seed no esperaba al refresh del índice; los errores 400 no seguían el cuerpo `{code, message}` del contrato.
+**Defectos encontrados al ejecutar contra los servicios reales y corregidos:** `ordering=createdDescending` respondía 500 (`_score` nulo); semantic con filtro devolvía 0 resultados porque el filtro se aplicaba después del top k del kNN; `page*pageSize` mayor que `num_candidates` respondía 500; el seed no esperaba al refresh del índice; los errores 400 no seguían el cuerpo `{code, message}` del contrato; y, detectado por la revisión de Gentle AI, una caída de Elasticsearch producía un 500 sin estructura en lugar de un 503 con el cuerpo del contrato.
 
 **Cambios al contrato OpenAPI (aditivos):** parámetro `documentType`, `tag` repetible (un solo valor sigue siendo válido), límite `page * pageSize <= 10000`, respuesta `503`. Cato debe conocerlos antes de alinear su PoC.
 
