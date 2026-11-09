@@ -26,7 +26,9 @@ Se construyó una prueba de concepto del Search Service sobre Elasticsearch 8.19
 
 ### 3.2 Prueba de concepto con Elasticsearch
 
-El PoC es el propio Search Service, escrito en C# con tres capas: la API HTTP, los contratos de la aplicación y los adaptadores hacia Elasticsearch y Ollama. El código, los scripts de verificación y la guía técnica están en el repositorio [search-service](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service), commit [bc8f726](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service/-/commit/bc8f72639cab4fbcb04abc25a73950a2669e8160), en las carpetas `src`, `tests`, `scripts` y `docs`.
+El PoC es el propio Search Service, escrito en C# con tres capas: la API HTTP, los contratos de la aplicación y los adaptadores hacia Elasticsearch y Ollama. El código, los scripts de verificación y la guía técnica están en el repositorio [search-service](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service), en la rama de prueba de concepto [feature/lab06-elasticsearch-poc](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service/-/tree/feature/lab06-elasticsearch-poc), commit [bc8f726](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service/-/commit/bc8f72639cab4fbcb04abc25a73950a2669e8160), en las carpetas `src`, `tests`, `scripts` y `docs`.
+
+El PoC se mantiene en esa rama aparte y no se integra a la rama de desarrollo del servicio (`sprint-1`), porque es un experimento: modifica el arranque del servicio (`Program.cs`), su configuración y el proyecto de pruebas para conectar Elasticsearch y Ollama, y compite con la prueba de la segunda tecnología. Quien quiera reproducirlo solo necesita clonar el repositorio y situarse en esa rama.
 
 Todo se ejecuta en un entorno aislado con Docker Compose y versiones fijas: Elasticsearch 8.19.0 y Ollama 0.40.12, con el modelo de embeddings `all-minilm`, que produce vectores de 384 dimensiones.
 
