@@ -54,7 +54,7 @@ Este documento organiza el trabajo del laboratorio. No contiene una decisión te
 - Código y documentación: repositorio `search-service`, rama `feature/lab06-elasticsearch-poc` (commit final pendiente de push y merge). Guía de ejecución, mapeo, consultas enviadas a Elasticsearch y limitaciones en `docs/lab06-elasticsearch-poc.md`.
 - Entorno: Docker Compose con Elasticsearch 8.19.0 y Ollama 0.40.12 (versiones fijas), modelo de embeddings `all-minilm` (384 dimensiones, digest `1b226e2802db`).
 - Datos: 80 documentos deterministas en 8 categorías, indexados con su embedding real mediante `--seed-elasticsearch`.
-- Resultado: el script `scripts/lab06-elasticsearch-evidence.sh` ejecutó 33 comprobaciones contra los servicios reales, 33 correctas. Informe y respuestas crudas en `docs/lab06-evidence/`.
+- Resultado: el script `scripts/lab06-elasticsearch-evidence.sh` ejecutó 33 comprobaciones contra los servicios reales, 33 correctas. Informe y respuestas crudas en `docs/lab06-evidence/`; capturas en la subsección Evidencia visual.
 
 | Capacidad | Comprobación observada |
 | --- | --- |
@@ -70,7 +70,123 @@ Este documento organiza el trabajo del laboratorio. No contiene una decisión te
 
 **Cambios al contrato OpenAPI (aditivos):** parámetro `documentType`, `tag` repetible (un solo valor sigue siendo válido), límite `page * pageSize <= 10000`, respuesta `503`. Cato debe conocerlos antes de alinear su PoC.
 
-**Limitaciones:** `totalHits` en semantic e hybrid queda acotado por `k` (con `pageSize=5` informa 10); semantic siempre devuelve los vecinos más cercanos, sin umbral de similitud; `/suggest` no puede filtrarse por permisos porque no devuelve ids de documento; sin seguridad en Elasticsearch ni clúster, es un PoC local.
+**Limitaciones:** `totalHits` en semantic e hybrid queda acotado por `k` (con `pageSize=5` informa 10); semantic siempre devuelve los vecinos más cercanos, sin umbral de similitud y sin highlights porque no hay coincidencia léxica; `/suggest` no puede filtrarse por permisos porque no devuelve ids de documento; sin seguridad en Elasticsearch ni clúster, es un PoC local.
+
+#### Evidencia visual
+
+Capturas tomadas contra los servicios reales (Elasticsearch 8.19.0, Ollama 0.40.12 y la API en `localhost:8080`). En las respuestas JSON, la barra superior muestra la URL y el estado HTTP reales; el cuerpo se formatea solo para que sea legible. Las capturas de terminal muestran la salida real de cada comando en una ventana de texto. Los ids de documento se asocian a su categoría con `id % 8`: 1 finanzas, 2 legal, 3 propiedad, 4 salud, 5 impuestos, 6 proyectos, 7 seguros, 0 servicios.
+
+**Contrato OpenAPI** (Swagger UI v5.33.0 sirviendo `lab06-search-api.openapi.yaml`)
+
+![Contrato OpenAPI: endpoints /search y /suggest](images/lab06/01-openapi-swagger-overview.png)
+
+![Contrato OpenAPI: parámetros de /search (mode, page, pageSize, ordering, tag, correspondent, documentType, createdAfter, createdBefore, highlight) y respuestas 200, 400, 501 y 503](images/lab06/02-openapi-search-endpoint.png)
+
+**Entorno aislado y versiones fijas**
+
+![docker compose ps: Elasticsearch y Ollama sanos, y compose config válido](images/lab06/18-terminal-docker-compose-ps-and-config.png)
+
+![Versiones: Elasticsearch 8.19.0, Ollama 0.40.12 y modelo all-minilm](images/lab06/19-terminal-versions-elasticsearch-ollama-model.png)
+
+![Estado del clúster de Elasticsearch (un nodo, yellow porque la réplica no tiene otro nodo donde asignarse)](images/lab06/13-elasticsearch-cluster-health.png)
+
+![Ollama con el modelo de embeddings all-minilm](images/lab06/15-ollama-embedding-model.png)
+
+**Mapping real del índice**
+
+![Mapping: text, keyword, date, completion y dense_vector de 384 dimensiones con similitud coseno](images/lab06/14-elasticsearch-index-mapping.png)
+
+**Full-text, resaltado, filtros, paginación y suggest**
+
+![Full-text con highlights en el título](images/lab06/03-search-fulltext-highlights.png)
+
+![Filtros combinados por tag, correspondent y documentType](images/lab06/04-search-filters-tag-correspondent-type.png)
+
+![Paginación: página 2 con tamaño 5 y orden por fecha descendente (ids 75 a 71, rank 6 a 10)](images/lab06/05-search-pagination-page2.png)
+
+![Suggest por título](images/lab06/09-suggest-title.png)
+
+![Suggest por tag](images/lab06/10-suggest-tag.png)
+
+![Suggest por correspondent](images/lab06/11-suggest-correspondent.png)
+
+**Búsqueda semántica con embeddings reales: la misma consulta en tres modos**
+
+La consulta `reimburse my doctor visit` no comparte palabras con los documentos de reembolso médico (`medical reimbursement`).
+
+![Full-text: 0 resultados, no hay coincidencia léxica](images/lab06/06-search-fulltext-misses-paraphrase.png)
+
+![Semantic: los documentos 20, 28 y 60 son de la categoría salud (id % 8 = 4)](images/lab06/07-search-semantic-finds-paraphrase.png)
+
+![Hybrid: combina coincidencia léxica y vectorial](images/lab06/08-search-hybrid-highlights.png)
+
+**Errores y degradación**
+
+![Error 400 con el cuerpo code y message del contrato](images/lab06/12-error-400-problem-body.png)
+
+![Ollama detenido: semantic responde 503 embedding_provider_unavailable](images/lab06/16-degraded-semantic-ollama-down-503.png)
+
+![Elasticsearch detenido: /search responde 503 search_engine_unavailable](images/lab06/17-degraded-elasticsearch-down-503.png)
+
+**Verificaciones automáticas y comprobaciones contra contenedores**
+
+![dotnet format sin diferencias](images/lab06/20-terminal-dotnet-format.png)
+
+![dotnet test: 18 pruebas de contrato y 34 pruebas de la API en verde](images/lab06/21-terminal-dotnet-test.png)
+
+![33 comprobaciones contra Elasticsearch y Ollama reales, todas correctas](images/lab06/22-terminal-evidence-33-checks.png)
+
+#### Modelado de índices e indexación (Elasticsearch)
+
+**Mapping** (`dynamic: false`, un shard, una réplica):
+
+| Campo | Tipo | Uso |
+| --- | --- | --- |
+| `documentId` | `keyword` | Identidad del documento; también es el `_id` en Elasticsearch. |
+| `title`, `content` | `text` (analizador estándar) | Relevancia full-text y frase; `title` pesa 3 veces más que `content`; highlights. |
+| `tags` | `keyword` (arreglo) | Filtro exacto; varios tags se combinan con OR. |
+| `correspondent`, `documentType` | `keyword` | Filtros exactos. |
+| `createdAt` | `date` | Filtro por rango y orden por fecha. |
+| `titleSuggest`, `tagSuggest`, `correspondentSuggest` | `completion` (analizador simple) | `/suggest` por prefijo, insensible a mayúsculas. |
+| `embedding` | `dense_vector`, 384 dimensiones, coseno | Búsqueda semántica con kNN; Elasticsearch 8.19 lo indexa por defecto como `int8_hnsw` (HNSW cuantizado, `m` 16, `ef_construction` 100). |
+
+Decisiones: `keyword` para lo que se filtra de forma exacta y `text` para lo que se rankea; `dynamic: false` para rechazar campos no previstos; los campos de sugerencia son separados para no mezclar el análisis de texto con el de prefijo. El mapping del PoC no incluye todavía `modifiedAt` ni `archiveSerialNumber` del contrato de evento; `documentVersion` no necesita campo porque viaja como versión de la operación.
+
+**Pipeline de indexación.** Los eventos `search.projection-upsert` y `search.projection-delete` ya están definidos como contratos v1 (con `idempotencyKey` y `documentVersion`) y validados por las pruebas de contrato. El flujo propuesto y el estado de cada paso:
+
+| Paso | Qué hace | Estado |
+| --- | --- | --- |
+| 1 | El monolito publica upsert o delete tras un cambio de documento u OCR. | Contrato definido y validado; productor no implementado. |
+| 2 | El consumidor valida el evento contra el esquema v1. | Conceptual. |
+| 3 | Construye el texto `title` + `content` y obtiene su embedding con Ollama (`all-minilm`). | Implementado para la carga inicial (`--seed-elasticsearch`). |
+| 4 | Indexa con `_id = documentId` y versionado externo (`version = documentVersion`, `version_type = external`). | Mecanismo probado contra Elasticsearch real (abajo). El PoC en C# indexa por `_id` en la carga inicial, sin enviar versión. |
+| 5 | Si Elasticsearch responde 409 (duplicado u obsoleto), el evento se da por procesado. | Conceptual. |
+| 6 | Un delete se aplica con su `documentVersion`. | Mecanismo probado contra Elasticsearch real. |
+| 7 | Ante fallos transitorios (Ollama o Elasticsearch caídos) se reintenta con espera creciente y los eventos que fallan van a una cola de errores para reprocesarlos. | Conceptual; la API ya distingue ambos fallos con 503. |
+
+**Idempotencia demostrada** con `scripts/lab06-elasticsearch-idempotency.sh` (índices desechables, no toca el índice del laboratorio):
+
+| Caso | Resultado observado |
+| --- | --- |
+| Primer upsert del documento 42, versión 7 | `created`, versión 7 |
+| Mismo evento reentregado (versión 7) | 409 `version_conflict_engine_exception`, sin cambios |
+| Evento obsoleto que llega tarde (versión 6) | 409, rechazado |
+| Evento más nuevo (versión 8) | `updated`, versión 8 |
+| Delete con versión 9 | `deleted`, versión 9 |
+| Upsert obsoleto (versión 8) después del delete | 409, el documento no resucita |
+| Bulk de los mismos 80 ids dos veces | Primera ejecución: 201 en todos; segunda: 409 en todos; 80 documentos, sin duplicados |
+
+![Idempotencia y versionado externo sobre Elasticsearch real](images/lab06/23-terminal-idempotency-versioning.png)
+
+Límite conocido: Elasticsearch conserva la versión de un documento borrado durante `index.gc_deletes` (60 s por defecto). Pasado ese tiempo, un upsert obsoleto podría reintroducirlo; la reconciliación periódica (abajo) cubre ese caso. No se probó en el PoC.
+
+#### Consistencia eventual y reconciliación (aporte de Elasticsearch)
+
+- **Fuente de verdad:** el monolito Paperless. El índice de Elasticsearch es una proyección derivada que puede reconstruirse.
+- **Ventanas de inconsistencia observadas o esperadas:** (1) entre el cambio en el monolito y el evento procesado; (2) entre la indexación y el refresh del índice, que es casi en tiempo real (`refresh_interval` de 1 s por defecto): antes de corregir el seed, `_count` dio 0 justo después del bulk y 80 poco después; el seed ahora usa `refresh=wait_for`.
+- **Efecto en las lecturas:** el servicio puede devolver candidatos obsoletos o ya borrados. Por contrato, el monolito y la ACL filtran los ids inexistentes o sin permiso antes de responder.
+- **Reconciliación (diseño conceptual, no implementado en el PoC):** (1) un proceso periódico compara los pares `documentId` y `documentVersion` del monolito con los del índice, reemite el upsert de los que faltan o están desactualizados y el delete de los huérfanos; (2) para cambios de mapping o del modelo de embeddings, reindexación completa en un índice nuevo y cambio de alias sin interrupción; (3) reproceso de la cola de errores.
+- **Decisión de CAP (propuesta):** para las lecturas de búsqueda se prioriza disponibilidad con consistencia eventual respecto del monolito, que conserva la consistencia fuerte de escritura y permisos. En el PoC hay un solo nodo, por lo que no se evaluó el comportamiento ante particiones de red.
 
 ### 3.3 PoC segunda tecnología
 
