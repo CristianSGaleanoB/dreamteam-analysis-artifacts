@@ -250,7 +250,7 @@ Justificación:
 3. Su modelo de indexación permite un pipeline idempotente y reconciliable: el versionado externo con `documentVersion` ya encaja con los contratos v1 de eventos.
 4. Respeta el límite de responsabilidades del proyecto: el Search Service devuelve candidatos y los permisos se aplican fuera de él.
 
-Costos aceptados: mayor complejidad operativa, un proveedor de embeddings aparte, `/suggest` sin filtrado por permisos y `totalHits` acotado en semantic e hybrid.
+Costos aceptados: complejidad operativa considerable, un proveedor de embeddings aparte, `/suggest` sin filtrado por permisos y `totalHits` acotado en semantic e hybrid.
 
 **Pendiente de Cato:** la columna "Segunda tecnología" de la tabla.
 
