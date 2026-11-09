@@ -76,6 +76,25 @@ Este documento organiza el trabajo del laboratorio. No contiene una decisión te
 
 Capturas tomadas contra los servicios reales (Elasticsearch 8.19.0, Ollama 0.40.12 y la API en `localhost:8080`). En las respuestas JSON, la barra superior muestra la URL y el estado HTTP reales; el cuerpo se formatea solo para que sea legible. Las capturas de terminal muestran la salida real de cada comando en una ventana de texto. Los ids de documento se asocian a su categoría con `id % 8`: 1 finanzas, 2 legal, 3 propiedad, 4 salud, 5 impuestos, 6 proyectos, 7 seguros, 0 servicios.
 
+**Qué requisito del laboratorio demuestra cada captura**
+
+| Requisito | Capturas |
+| --- | --- |
+| Entorno aislado y versiones fijas | 18, 19, 13, 15 |
+| Indexar entre 50 y 100 registros (80) | 24, 14 |
+| Full-text | 03, 25 |
+| Filtros básicos (tag, correspondent, documentType, fechas) | 04, 26 |
+| Paginación | 05 |
+| Resaltado | 03, 25 |
+| Búsqueda semántica y híbrida | 06, 07, 08 |
+| `/suggest` | 09, 10, 11 |
+| API first, OpenAPI actualizado | 01, 02 |
+| Manejo de errores y degradación | 12, 16, 17 |
+| Pruebas y verificaciones | 20, 21, 22 |
+| Pipeline idempotente | 23 |
+
+La tabla comparativa con la segunda tecnología, la decisión tecnológica y el PDF son entregables de texto y no tienen captura propia.
+
 **Contrato OpenAPI** (Swagger UI v5.33.0 sirviendo `lab06-search-api.openapi.yaml`)
 
 ![Contrato OpenAPI: endpoints /search y /suggest](images/lab06/01-openapi-swagger-overview.png)
@@ -96,11 +115,19 @@ Capturas tomadas contra los servicios reales (Elasticsearch 8.19.0, Ollama 0.40.
 
 ![Mapping: text, keyword, date, completion y dense_vector de 384 dimensiones con similitud coseno](images/lab06/14-elasticsearch-index-mapping.png)
 
+**Indexación de 80 registros con embeddings reales**
+
+![Carga con --seed-elasticsearch: recrea el índice, pide los embeddings a Ollama y hace un bulk; el índice queda con 80 documentos, 10 por tipo, y cada uno con un embedding de 384 valores](images/lab06/24-terminal-seed-80-documents-indexed.png)
+
 **Full-text, resaltado, filtros, paginación y suggest**
 
 ![Full-text con highlights en el título](images/lab06/03-search-fulltext-highlights.png)
 
+![Highlights en el título y en el contenido (`highlights.title` y `highlights.content`)](images/lab06/25-search-highlights-title-and-content.png)
+
 ![Filtros combinados por tag, correspondent y documentType](images/lab06/04-search-filters-tag-correspondent-type.png)
+
+![Filtro por rango de fechas (createdAfter y createdBefore) con orden por fecha descendente: 10 resultados, ids 41, 40 y 39](images/lab06/26-search-filter-created-date-range.png)
 
 ![Paginación: página 2 con tamaño 5 y orden por fecha descendente (ids 75 a 71, rank 6 a 10)](images/lab06/05-search-pagination-page2.png)
 
