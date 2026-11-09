@@ -234,14 +234,25 @@ Límite conocido: Elasticsearch conserva la versión de un documento borrado dur
 
 | Criterio | Elasticsearch | Segunda tecnología | Conclusión |
 | --- | --- | --- | --- |
-| Full-text y filtros | Pendiente | Pendiente | Pendiente |
-| Búsqueda semántica | Pendiente | Pendiente | Pendiente |
-| Modelado e indexación | Pendiente | Pendiente | Pendiente |
-| Operación y complejidad | Pendiente | Pendiente | Pendiente |
-| Consistencia y reconciliación | Pendiente | Pendiente | Pendiente |
-| Ajuste al Capstone | Pendiente | Pendiente | Pendiente |
+| Full-text y filtros | Full-text, frase, resaltado, filtros por tag, correspondent, documentType y fechas, paginación y orden por fecha. 33 comprobaciones contra el servicio real, todas correctas. | Pendiente (Cato) | Elasticsearch cumple lo que pide el laboratorio. |
+| Búsqueda semántica | `dense_vector` de 384 dimensiones con kNN; modos semantic e hybrid con embeddings reales (Ollama, `all-minilm`). Para `reimburse my doctor visit`, full-text devuelve 0 y semantic devuelve documentos de la categoría correcta. Requiere un proveedor de embeddings aparte; `totalHits` queda acotado por `k` y no hay umbral de similitud. | Pendiente (Cato) | Elasticsearch cumple, con el costo de operar el proveedor de embeddings. |
+| Modelado e indexación | Mapping explícito (`dynamic: false`) con `keyword`, `text`, `completion` y `dense_vector`; `_id = documentId`; versionado externo con `documentVersion` probado: los duplicados y los eventos obsoletos responden 409 y un delete con versión no se deshace. | Pendiente (Cato) | Elasticsearch cumple; el consumidor de eventos aún no está implementado. |
+| Operación y complejidad | Es la opción de mayor costo operativo del PoC: JVM (heap fijado en 512 MB), un segundo servicio para los embeddings (imagen de Ollama de unos 3,4 GB en Docker Hub), clúster de un nodo en estado `yellow` y seguridad deshabilitada. Con versiones fijas y Docker Compose el entorno es reproducible. | Pendiente (Cato) | Costo aceptado para el PoC; en producción requiere seguridad, réplicas y dimensionamiento. |
+| Consistencia y reconciliación | Consistencia eventual: el índice es casi en tiempo real (refresh de 1 s; `_count` dio 0 justo después del bulk, por eso el seed usa `refresh=wait_for`). Idempotencia por versionado externo; reconciliación conceptual con comparación de versiones y reindexación con cambio de alias. No se probó en un clúster. | Pendiente (Cato) | Elasticsearch cumple en un nodo; el comportamiento ante particiones queda sin evaluar. |
+| Ajuste al Capstone | El Search Service devuelve candidatos y la ACL aplica los permisos; la API HTTP ya está definida en OpenAPI y se consume desde C#. El índice se puede reconstruir desde el monolito. Riesgo abierto: `/suggest` no puede filtrarse por permisos porque no devuelve ids de documento. | Pendiente (Cato) | Elasticsearch encaja, con el riesgo de `/suggest` por resolver. |
 
-**Decisión tecnológica:** Pendiente de ambos PoCs.
+**Decisión tecnológica:** Elasticsearch.
+
+Justificación:
+
+1. En un solo motor cubre todo lo que pide el laboratorio: full-text, filtros, paginación, resaltado, `/suggest` y búsqueda semántica e híbrida, demostrado con 33 comprobaciones contra servicios reales.
+2. La búsqueda semántica con embeddings reales encontró documentos que la búsqueda léxica no encontró, y el modo híbrido conserva las coincidencias exactas.
+3. Su modelo de indexación permite un pipeline idempotente y reconciliable: el versionado externo con `documentVersion` ya encaja con los contratos v1 de eventos.
+4. Respeta el límite de responsabilidades del proyecto: el Search Service devuelve candidatos y los permisos se aplican fuera de él.
+
+Costos aceptados: mayor complejidad operativa, un proveedor de embeddings aparte, `/suggest` sin filtrado por permisos y `totalHits` acotado en semantic e hybrid.
+
+**Pendiente de Cato:** la columna "Segunda tecnología" de la tabla.
 
 ### 3.5 API preliminar, API first
 
