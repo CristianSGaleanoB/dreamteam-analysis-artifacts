@@ -7,7 +7,7 @@
 ## summary (Linux container)
 Passed!  - Failed:     0, Passed:   330, Skipped:     0, Total:   330, Duration: 5 s - PaperlessAcl.Tests.dll (net10.0)
 
-## tests per class (inventory from --list-tests: 330 discovered = 330 passed, 0 failed)
+## tests per class (hand-compiled counts from the output of `dotnet test --list-tests`, run separately in the same container image; 330 discovered = 330 passed, 0 failed)
 ConfigurationStartupTests: 2
 ConfigurationTests: 106
 ContractTests: 2

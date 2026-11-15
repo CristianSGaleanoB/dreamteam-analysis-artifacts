@@ -22,7 +22,7 @@ Se descartó una captura de E2E-03 (documento inexistente) porque la interfaz so
 
 ## Registros de texto (`logs/`)
 
-Cada registro es la salida real del comando indicado en su encabezado.
+Cada registro es la salida real del comando indicado en su encabezado. Excepción declarada: en `logs/11-acl-dotnet-tests.log` el listado de pruebas por clase se compiló a mano a partir de la salida de `dotnet test --list-tests` y así lo indica el propio registro.
 
 | Archivo | Comando y entorno | Qué contiene | SHA-256 |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ Cada registro es la salida real del comando indicado en su encabezado.
 | `logs/08-acl-wide-non-live.log` | `pytest documents/tests paperless/tests/ocr_contracts -m "not live" -k ocr -q` | 1641 pasaron, 14 omitidas, 1 fallida (explicada en la sección 5.3) | `d2182b71543c792b724b302561ba0b198c2c2399111ef61f18fb182aa3ad74f5` |
 | `logs/09-acl-real-valkey-broker.log` | `pytest documents/tests/test_ocr_real_broker_lab7.py -v` (WSL2 y Docker, Valkey 9 con TLS) | Actividad 1.2: 7 pasaron contra un broker real; el servicio OCR se simula | `53811940d557f5af75b0d8d64131375f6eee7c2eceb35b88650c3a6e03e915dc` |
 | `logs/10-docker-stack-state.txt` | `docker ps`, `docker inspect` (solo banderas) y `docker logs` (una línea) sobre el stack `sd6-ocr-local` | Estado real: Paperless responde; el servicio OCR no arranca y la ACL tiene G5 apagado | `e4b76578455dfee38d8880b1bdb2c48ccc39ece81615bd241d82cf8d83730094` |
-| `logs/11-acl-dotnet-tests.log` | `dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filter "FullyQualifiedName!~Integration"` (contenedor Linux .NET SDK 10) | Actividad 1.2: 330 de 330 pasaron (mapeo, contrato, duplicados, fallas) | `c515e39e664d29a685326dc8538121be8f4b48308f7b1d664c92b5ca547de830` |
+| `logs/11-acl-dotnet-tests.log` | `dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filter "FullyQualifiedName!~Integration"` (contenedor Linux .NET SDK 10) | Actividad 1.2: 330 de 330 pasaron (mapeo, contrato, duplicados, fallas) | `2d400c264e7b4dcebddc158613bc6767fab69ad92ac003f76b4f3ed581f211bf` |
 
 Los SHA-256 permiten comprobar que un archivo no cambió desde que se documentó. Si se vuelve a ejecutar una prueba y se regenera el archivo, el hash cambia y debe actualizarse aquí.
 
