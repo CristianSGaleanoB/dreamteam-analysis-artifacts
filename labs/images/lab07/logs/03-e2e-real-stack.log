@@ -1,0 +1,23 @@
+﻿# Lab 7 / Activity 1.1 / REAL frontend + REAL backend (Chromium -> Angular dev server -> Django disposable instance)
+# date: 2026-11-15T14:52:23
+# repo: paperless-ngx  branch: sprint-1  base commit: 1397ba0  (tests are uncommitted local files)
+# frontend: Windows 11, Node v22.23.5, ng serve --configuration=e2e (http://localhost:4200)
+# backend: WSL2 Ubuntu, Python 3.12, src-ui/e2e/backend.py (http://localhost:8001, disposable SQLite, seeded data)
+# cwd: paperless-ngx/src-ui
+# command: pnpm exec playwright test --config playwright.integration.config.ts
+
+Running 5 tests using 1 worker
+[E2E-01] GET /api/documents/ -> 200
+  ok 1 [chromium] › e2e\api-contract\frontend-backend.spec.ts:73:5 › E2E-01 document list: UI request is answered 200 with documents (2.4s)
+[E2E-02] GET /api/documents/1/ -> 200
+  ok 2 [chromium] › e2e\api-contract\frontend-backend.spec.ts:91:5 › E2E-02 document detail: UI request is answered 200 with the document (2.0s)
+[E2E-03] GET /api/documents/999999/ -> 404
+  ok 3 [chromium] › e2e\api-contract\frontend-backend.spec.ts:105:5 › E2E-03 unknown document: backend answers 404 with a detail message (1.7s)
+[E2E-04a] GET /api/documents/ -> 401
+[E2E-04b] GET /api/documents/ -> 200
+  ok 4 [chromium] › e2e\api-contract\frontend-backend.spec.ts:123:5 › E2E-04 anonymous API call is answered 401, UI origin is auto-authenticated (DEBUG only) (428ms)
+[E2E-05a] POST /api/tags/ -> 201
+[E2E-05b] DELETE /api/tags/4/ -> 204
+  ok 5 [chromium] › e2e\api-contract\frontend-backend.spec.ts:145:5 › E2E-05 tag created from the UI (201) and deleted from the UI (204) (3.3s)
+  5 passed (32.3s)
+# playwright exit code: 0

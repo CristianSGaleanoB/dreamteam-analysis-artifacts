@@ -1,0 +1,19 @@
+# Lab 7 / Activity 2 / OCR data migration rehearsal (real schema migrations + real OCR application path, synthetic outcomes)
+# date: 2026-11-15T15:04:07-05:00
+# repo: paperless-ngx  branch: sprint-1  base commit: 1397ba0  (tests are uncommitted local files)
+# python: Python 3.12.16  os: WSL2 Ubuntu
+# cwd: paperless-ngx/src
+# command: pytest -o addopts= -p no:cacheprovider documents/tests/test_ocr_data_migration_rehearsal.py -v --no-header -W ignore
+
+============================= test session starts ==============================
+collecting ... collected 5 items
+
+documents/tests/test_ocr_data_migration_rehearsal.py::test_expand_is_additive_and_its_rollback_restores_the_legacy_schema PASSED [ 20%]
+documents/tests/test_ocr_data_migration_rehearsal.py::test_backfill_applies_the_outcome_once_and_a_rerun_changes_nothing PASSED [ 40%]
+documents/tests/test_ocr_data_migration_rehearsal.py::test_failure_mid_batch_is_isolated_held_for_the_operator_and_not_retried_blindly PASSED [ 60%]
+documents/tests/test_ocr_data_migration_rehearsal.py::test_freeze_stops_new_admission_and_unfreeze_restores_it PASSED [ 80%]
+documents/tests/test_ocr_data_migration_rehearsal.py::test_rollback_restores_content_and_archive_and_a_rerun_does_not_reapply PASSED [100%]
+
+============================== 5 passed in 12.77s ==============================
+
+# pytest exit code: 0

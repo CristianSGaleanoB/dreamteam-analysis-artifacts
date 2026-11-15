@@ -1,0 +1,28 @@
+﻿# Lab 7 / Activity 1.1 / Angular tier (SIMULATED backend, HttpTestingController)
+# date: 2026-11-15T14:29:24
+# repo: paperless-ngx  branch: sprint-1  base commit: 1397ba0  (tests are uncommitted local files)
+# node: v22.23.5  os: Windows 11
+# cwd: paperless-ngx/src-ui
+# command: pnpm exec jest --coverage=false --verbose src/app/services/upload-documents
+
+PASS src/app/services/upload-documents.service.spec.ts
+  UploadDocumentsService
+    √ calls post_document api endpoint on upload (47 ms)
+    √ updates progress during upload and failure (12 ms)
+    √ updates progress on failure (13 ms)
+PASS src/app/services/upload-documents.http-status.spec.ts
+  UploadDocumentsService HTTP status handling (simulated backend)
+    √ sends a multipart POST with the document and from_webui fields (52 ms)
+    √ 200: stores the bare string body as the task id (upload answers 200, not 201) (16 ms)
+    √ 200: also accepts an object body carrying task_id (12 ms)
+    √ reports upload progress events before the final response (11 ms)
+    √ 400: surfaces the field errors returned for the document field (15 ms)
+    √ 401: marks the upload as failed with a generic HTTP error message (9 ms)
+    √ 403: marks the upload as failed with a generic HTTP error message (8 ms)
+    √ 500: marks the upload as failed with a generic HTTP error message (10 ms)
+Test Suites: 2 passed, 2 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+Time:        5.164 s
+Ran all test suites matching src/app/services/upload-documents.
+# jest exit code: 0

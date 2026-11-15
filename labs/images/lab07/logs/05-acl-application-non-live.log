@@ -1,0 +1,78 @@
+# Lab 7 / Activity 1.2 / ACL result application to Paperless document (non-live: real Django DB and local search index, no broker)
+# date: 2026-11-15T14:31:49-05:00
+# repo: paperless-ngx  branch: sprint-1  base commit: 1397ba0  (tests are uncommitted local files)
+# python: Python 3.12.16  os: WSL2 Ubuntu
+# cwd: paperless-ngx/src
+# command: pytest -o addopts= -p no:cacheprovider documents/tests/test_ocr_canonical_application.py documents/tests/test_ocr_application_process.py documents/tests/test_ocr_application_recovery.py -m not live -v --no-header -W ignore
+
+============================= test session starts ==============================
+collecting ... collected 72 items / 8 deselected / 64 selected
+
+documents/tests/test_ocr_canonical_application.py::test_checked_result_reaches_original_writer_once_and_restart_does_not_repeat PASSED [  1%]
+documents/tests/test_ocr_canonical_application.py::test_real_local_index_receives_the_canonical_text PASSED [  3%]
+documents/tests/test_ocr_canonical_application.py::test_revocation_before_claim_does_not_reenter_original_parser_or_writer PASSED [  4%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_uses_frozen_scope_and_original_writer_once PASSED [  6%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[missing_scope] PASSED [  7%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[missing_runtime] PASSED [  9%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[protocol] PASSED [ 10%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[pin] PASSED [ 12%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[root] PASSED [ 14%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[source] PASSED [ 15%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[intent] PASSED [ 17%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[scope_type] PASSED [ 18%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[route] PASSED [ 20%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[scope_extra] PASSED [ 21%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[source_bytes] PASSED [ 23%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[application_generation] PASSED [ 25%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[target] PASSED [ 26%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[body_json] PASSED [ 28%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[context_missing] PASSED [ 29%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[request_id] PASSED [ 31%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[event_id] PASSED [ 32%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[correlation_id] PASSED [ 34%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[document_id] PASSED [ 35%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[purpose] PASSED [ 37%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[attempt_generation] PASSED [ 39%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[boolean_generation] PASSED [ 40%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[input_digest] PASSED [ 42%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[snapshot_missing] PASSED [ 43%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[snapshot_type] PASSED [ 45%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_fails_closed_for_inconsistent_evidence[snapshot_unicode] PASSED [ 46%]
+documents/tests/test_ocr_canonical_application.py::test_unscoped_runtime_options_guard_retains_original_rejection PASSED [ 48%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_preserves_changed_archive_policy PASSED [ 50%]
+documents/tests/test_ocr_canonical_application.py::test_scoped_claim_preserves_original_revocation_disposition PASSED [ 51%]
+documents/tests/test_ocr_canonical_application.py::test_manual_writer_fences_a_prepared_result_without_rebasing_it PASSED [ 53%]
+documents/tests/test_ocr_canonical_application.py::test_index_failure_holds_committed_canonical_effects_without_replay PASSED [ 54%]
+documents/tests/test_ocr_canonical_application.py::test_deferred_index_is_not_mistaken_for_completed_application PASSED [ 56%]
+documents/tests/test_ocr_canonical_application.py::test_disabling_application_does_not_trigger_legacy_replay_of_queued_work PASSED [ 57%]
+documents/tests/test_ocr_canonical_application.py::test_parser_cleanup_failure_cannot_commit_applied PASSED [ 59%]
+documents/tests/test_ocr_canonical_application.py::test_conflicting_receipt_blocks_a_prepared_application PASSED [ 60%]
+documents/tests/test_ocr_canonical_application.py::test_claim_revalidates_durable_application_binding[target] PASSED [ 62%]
+documents/tests/test_ocr_canonical_application.py::test_claim_revalidates_durable_application_binding[receipt] PASSED [ 64%]
+documents/tests/test_ocr_canonical_application.py::test_claim_revalidates_durable_application_binding[materialization] PASSED [ 65%]
+documents/tests/test_ocr_canonical_application.py::test_working_archive_is_rechecked_after_thumbnail_preparation PASSED [ 67%]
+documents/tests/test_ocr_application_recovery.py::test_scoped_continuation_survives_public_and_consent_disable PASSED [ 68%]
+documents/tests/test_ocr_application_recovery.py::test_corrupt_process_identity_never_proves_a_live_owner_stopped[missing_boot] PASSED [ 70%]
+documents/tests/test_ocr_application_recovery.py::test_corrupt_process_identity_never_proves_a_live_owner_stopped[bad_boot] PASSED [ 71%]
+documents/tests/test_ocr_application_recovery.py::test_corrupt_process_identity_never_proves_a_live_owner_stopped[missing_start] PASSED [ 73%]
+documents/tests/test_ocr_application_recovery.py::test_corrupt_process_identity_never_proves_a_live_owner_stopped[bad_start] PASSED [ 75%]
+documents/tests/test_ocr_application_recovery.py::test_corrupt_process_identity_never_proves_a_live_owner_stopped[zero_pid] PASSED [ 76%]
+documents/tests/test_ocr_application_recovery.py::test_corrupt_process_identity_never_proves_a_live_owner_stopped[negative_pid] PASSED [ 78%]
+documents/tests/test_ocr_application_recovery.py::test_corrupt_process_identity_never_proves_a_live_owner_stopped[boolean_pid] PASSED [ 79%]
+documents/tests/test_ocr_application_recovery.py::test_applied_rejects_an_uncheckpointed_completion_flag PASSED [ 81%]
+documents/tests/test_ocr_application_recovery.py::test_receipt_does_not_authorize_cleanup_while_application_is_outstanding PASSED [ 82%]
+documents/tests/test_ocr_application_recovery.py::test_reconcile_can_inspect_freeze_and_hold_without_releasing_ownership PASSED [ 84%]
+documents/tests/test_ocr_application_recovery.py::test_interruption_after_original_cleanup_retains_durable_completion_checkpoint PASSED [ 85%]
+documents/tests/test_ocr_application_recovery.py::test_operator_confirms_stopped_completed_owner_without_repeating_effects PASSED [ 87%]
+documents/tests/test_ocr_application_recovery.py::test_operator_cannot_release_unverifiable_completion[archive] PASSED [ 89%]
+documents/tests/test_ocr_application_recovery.py::test_operator_cannot_release_unverifiable_completion[thumbnail] PASSED [ 90%]
+documents/tests/test_ocr_application_recovery.py::test_operator_cannot_release_unverifiable_completion[receipt] PASSED [ 92%]
+documents/tests/test_ocr_application_recovery.py::test_operator_cannot_release_unverifiable_completion[revoked] PASSED [ 93%]
+documents/tests/test_ocr_application_recovery.py::test_operator_cannot_release_unverifiable_completion[namespace] PASSED [ 95%]
+documents/tests/test_ocr_application_recovery.py::test_operator_cannot_release_unverifiable_completion[old_protocol] PASSED [ 96%]
+documents/tests/test_ocr_application_recovery.py::test_no_effects_disposition_requires_a_durable_prewrite_boundary[False] PASSED [ 98%]
+documents/tests/test_ocr_application_recovery.py::test_no_effects_disposition_requires_a_durable_prewrite_boundary[True] PASSED [100%]
+
+====================== 64 passed, 8 deselected in 22.25s =======================
+
+# pytest exit code: 0

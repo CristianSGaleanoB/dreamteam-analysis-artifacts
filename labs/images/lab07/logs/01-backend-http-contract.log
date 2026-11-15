@@ -1,0 +1,33 @@
+# Lab 7 / Activity 1.1 / HTTP tier: Django real + OpenAPI schema validation
+# date: 2026-11-15T15:03:37-05:00
+# repo: paperless-ngx  branch: sprint-1  base commit: 1397ba0  (tests are uncommitted local files)
+# python: Python 3.12.16  os: WSL2 Ubuntu
+# cwd: paperless-ngx/src
+# command: pytest -o addopts= -p no:cacheprovider documents/tests/test_api_frontend_backend_contract.py -v --no-header -W ignore
+
+============================= test session starts ==============================
+collecting ... collected 19 items
+
+documents/tests/test_api_frontend_backend_contract.py::test_fb01_list_documents_returns_200_and_paginated_schema PASSED [  5%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb02_retrieve_document_returns_200_and_document_schema PASSED [ 10%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb03_create_tag_returns_201_and_tag_schema PASSED [ 15%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb04_upload_document_answers_200_with_task_id_not_201 PASSED [ 21%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb05_delete_tag_returns_204_without_body PASSED [ 26%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb06_delete_document_returns_204_then_resource_is_404 PASSED [ 31%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb07_create_tag_without_name_returns_400_field_errors PASSED [ 36%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb08_upload_without_file_returns_400_and_queues_nothing PASSED [ 42%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb09_anonymous_access_returns_401_with_detail[list-documents] PASSED [ 47%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb09_anonymous_access_returns_401_with_detail[retrieve-document] PASSED [ 52%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb09_anonymous_access_returns_401_with_detail[upload] PASSED [ 57%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb09_anonymous_access_returns_401_with_detail[create-tag] PASSED [ 63%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb09_anonymous_access_returns_401_with_detail[delete-tag] PASSED [ 68%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb09b_invalid_token_returns_401 PASSED [ 73%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb10_unknown_resource_returns_404_with_detail[document] PASSED [ 78%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb10_unknown_resource_returns_404_with_detail[tag] PASSED [ 84%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb11_authenticated_user_without_permission_gets_403_on_upload PASSED [ 89%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb12_induced_server_error_returns_safe_500 PASSED [ 94%]
+documents/tests/test_api_frontend_backend_contract.py::test_fb13_validator_detects_missing_fields_wrong_types_and_bad_formats PASSED [100%]
+
+============================= 19 passed in 20.54s ==============================
+
+# pytest exit code: 0

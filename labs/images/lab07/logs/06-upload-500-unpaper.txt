@@ -1,0 +1,8 @@
+# Lab 7 / Activity 1.1 / manual upload attempt against the disposable e2e backend (excerpt, sanitized)
+# command: curl -F document=@simple.pdf -F from_webui=true http://localhost:8001/api/documents/post_document/ (Referer: http://localhost:4200/)
+# observed: HTTP 500 (Django DEBUG error page, first lines only)
+
+ConsumerError at /api/documents/post_document/
+simple.pdf: Error occurred while consuming document simple.pdf: MissingDependencyError: Could not find program 'unpaper' on the PATH
+
+Request Method: POST

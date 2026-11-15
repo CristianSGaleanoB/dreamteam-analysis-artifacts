@@ -1,0 +1,63 @@
+# Lab 7 / Activity 1.2 / All non-live OCR tests plus contract parity (catalog rebuilt locally from ocr-service/contracts/catalog)
+# date: 2026-11-15T14:48:04-05:00
+# repo: paperless-ngx  branch: sprint-1  base commit: 1397ba0  (tests are uncommitted local files)
+# python: Python 3.12.16  os: WSL2 Ubuntu
+# cwd: paperless-ngx/src
+# command: pytest -o addopts= -p no:cacheprovider documents/tests paperless/tests/ocr_contracts -m not live -k ocr -q --no-header -W ignore
+
+........................................................................ [  4%]
+........................................................................ [  8%]
+........................................................................ [ 13%]
+........................................................................ [ 17%]
+...........................................................sssssssssssss [ 21%]
+s....................................................................... [ 26%]
+........................................................................ [ 30%]
+........................................................................ [ 34%]
+........................................................................ [ 39%]
+........................................................................ [ 43%]
+........................................................................ [ 47%]
+............................................F........................... [ 52%]
+........................................................................ [ 56%]
+........................................................................ [ 60%]
+........................................................................ [ 65%]
+........................................................................ [ 69%]
+........................................................................ [ 73%]
+........................................................................ [ 78%]
+........................................................................ [ 82%]
+........................................................................ [ 86%]
+........................................................................ [ 91%]
+........................................................................ [ 95%]
+........................................................................ [100%]
+=================================== FAILURES ===================================
+_________________ test_source_revision_matches_the_service_pin _________________
+
+    def test_source_revision_matches_the_service_pin() -> None:
+        """The monolith source and the service's vendored copy pin one revision.
+    
+        Rebuilds ``ocr-service/contracts/manifest.sha256`` from this repository's
+        canonical catalog and validator sources and compares it with the service pin.
+        """
+        entries = [
+            (f"catalog/{path.relative_to(CATALOG).as_posix()}", path)
+            for path in CATALOG.rglob("*.json")
+        ]
+        entries += [
+            (f"runtime/{path.name}", path)
+            for path in VALIDATORS.iterdir()
+            if path.suffix in {".cs", ".csproj"}
+        ]
+        manifest = "".join(
+            f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {name}\n"
+            for name, path in sorted(entries, key=lambda entry: entry[0].encode())
+        )
+    
+>       assert len(entries) == 15
+E       AssertionError: assert 20 == 15
+E        +  where 20 = len([('catalog/definitions.v1.schema.json', PosixPath('<workspace>/paperless-ngx/CAPSTONE/paperless-ngx/specs/ocr-migration-design/contracts/g5.v3.schema.json')), ...])
+
+paperless/tests/ocr_contracts/test_ocr_contract_parity.py:88: AssertionError
+=========================== short test summary info ============================
+FAILED paperless/tests/ocr_contracts/test_ocr_contract_parity.py::test_source_revision_matches_the_service_pin
+1 failed, 1641 passed, 14 skipped, 2557 deselected in 137.25s (0:02:17)
+
+# pytest exit code: 1
