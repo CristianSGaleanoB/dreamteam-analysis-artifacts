@@ -6,7 +6,7 @@ Este directorio contiene la evidencia de las Actividades 1 y 2 de Cristian (docu
 
 Todo archivo de esta carpeta es **original**: salida real de un comando o captura real de una aplicación en ejecución. No hay imágenes simuladas, generadas, compuestas ni editadas. Los registros solo se modificaron para sustituir rutas y nombres de usuario locales por marcadores (`<home>`, `<winhome>`, `<workspace>`) y para añadir un encabezado de reproducibilidad. No se guardó ninguna contraseña, token ni documento privado. Las instancias usadas eran desechables y con datos sintéticos.
 
-Código probado en todos los casos: repositorio `paperless-ngx`, rama `sprint-1`, commit base `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44`, más los archivos de prueba nuevos, que se ejecutaron antes de hacer commit y que ahora están en la rama `lab-7` (commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`). Fecha de toda la evidencia: 15 de noviembre de 2026.
+Código probado en todos los casos: repositorio `paperless-ngx`, rama `sprint-1`, commit base `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44`, más los archivos de prueba nuevos, que se ejecutaron antes de hacer commit y que ahora están en la rama `lab-7-integration-test` (commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`). Fecha de toda la evidencia: 15 de noviembre de 2026.
 
 ## Capturas de pantalla (3)
 
@@ -36,7 +36,8 @@ Cada registro es la salida real del comando indicado en su encabezado.
 | `logs/07-activity2-rehearsal.log` | `pytest documents/tests/test_ocr_data_migration_rehearsal.py -v` | Actividad 2: 5 pasaron | `536e72c11fe547c15f8f1302fd07e0a2c1e909fbcbf4fac0cddf527e637cf64b` |
 | `logs/08-acl-wide-non-live.log` | `pytest documents/tests paperless/tests/ocr_contracts -m "not live" -k ocr -q` | 1641 pasaron, 14 omitidas, 1 fallida (explicada en la sección 5.3) | `d2182b71543c792b724b302561ba0b198c2c2399111ef61f18fb182aa3ad74f5` |
 | `logs/09-acl-real-valkey-broker.log` | `pytest documents/tests/test_ocr_real_broker_lab7.py -v` (WSL2 y Docker, Valkey 9 con TLS) | Actividad 1.2: 7 pasaron contra un broker real; el servicio OCR se simula | `53811940d557f5af75b0d8d64131375f6eee7c2eceb35b88650c3a6e03e915dc` |
-| `logs/10-docker-stack-state.txt` | `docker ps`, `docker inspect` (solo banderas) y `docker logs` (una línea) sobre el stack `sd6-ocr-local` | Estado real: Paperless responde; el servicio OCR no arranca y la ACL tiene G5 apagado | `e44bafd4ef0ba10ed02adb45313cec6c6c1286f15883f1c7d744e272672f6ae5` |
+| `logs/10-docker-stack-state.txt` | `docker ps`, `docker inspect` (solo banderas) y `docker logs` (una línea) sobre el stack `sd6-ocr-local` | Estado real: Paperless responde; el servicio OCR no arranca y la ACL tiene G5 apagado | `e4b76578455dfee38d8880b1bdb2c48ccc39ece81615bd241d82cf8d83730094` |
+| `logs/11-acl-dotnet-tests.log` | `dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filter "FullyQualifiedName!~Integration"` (contenedor Linux .NET SDK 10) | Actividad 1.2: 330 de 330 pasaron (mapeo, contrato, duplicados, fallas) | `c515e39e664d29a685326dc8538121be8f4b48308f7b1d664c92b5ca547de830` |
 
 Los SHA-256 permiten comprobar que un archivo no cambió desde que se documentó. Si se vuelve a ejecutar una prueba y se regenera el archivo, el hash cambia y debe actualizarse aquí.
 

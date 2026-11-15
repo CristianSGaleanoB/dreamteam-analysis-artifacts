@@ -1,36 +1,36 @@
-# Lab 7 / Activity 1.2 / state of the local OCR integration stack (project sd6-ocr-local)
-# date: 2026-11-15T15:11:11-05:00
-# commands: docker ps; docker inspect <container> (activation flags only); docker logs --tail (exception line only)
-# started with: ocr-service/docker/local-compose.sh start (existing containers, no recreation, no rebuild)
+# Lab 7 / Activity 1.2 / state of the local OCR integration stack (project sd6-ocr-local) after enabling G5
+# date: 2026-11-15T16:18:39-05:00
+# commands: docker ps; docker inspect <container> (activation flags only); docker logs (exception line only); directory listing (file names only)
+# 1) started with ocr-service/docker/local-compose.sh start (no recreation); 2) with the owner's approval, ocr-service and acl were recreated with the overlay ocr-service/docker/compose/compose.ocr-enabled.local.yaml (up -d --no-deps --no-build --pull never --force-recreate)
 
 ## containers
-sd6-ocr-local-acl-1 | Up 10 minutes
-sd6-ocr-local-django-1 | Up 10 minutes (healthy)
-sd6-ocr-local-django-db-1 | Up 10 minutes (healthy)
-sd6-ocr-local-g5-broker-1 | Up 10 minutes
-sd6-ocr-local-keycloak-1 | Up 10 minutes (healthy)
-sd6-ocr-local-legacy-broker-1 | Up 10 minutes
-sd6-ocr-local-ocr-db-1 | Up 10 minutes (healthy)
-sd6-ocr-local-ocr-service-1 | Exited (134) 10 minutes ago
-sd6-ocr-local-postgres-1 | Up 10 minutes (healthy)
+sd6-ocr-local-acl-1 | Up 5 minutes
+sd6-ocr-local-django-1 | Up About an hour (healthy)
+sd6-ocr-local-django-db-1 | Up About an hour (healthy)
+sd6-ocr-local-g5-broker-1 | Up About an hour
+sd6-ocr-local-keycloak-1 | Up About an hour (healthy)
+sd6-ocr-local-legacy-broker-1 | Up About an hour
+sd6-ocr-local-ocr-db-1 | Up About an hour (healthy)
+sd6-ocr-local-ocr-service-1 | Exited (134) About a minute ago
+sd6-ocr-local-postgres-1 | Up About an hour (healthy)
 
 ## activation flags: ocr-service
-Artifacts__Enabled=false
-Broker__Enabled=false
+Artifacts__Enabled=true
+Broker__Enabled=true
 Broker__IsolatedGeneral=true
 Broker__IsolatedSynthetic=false
 Database__IsolatedGeneral=true
 Database__IsolatedSynthetic=false
 Engine__Profile=General
-G5__AuthoritativeEnabled=false
-G5__Enabled=false
-G5__IntakeEnabled=false
-Trust__Enabled=false
+G5__AuthoritativeEnabled=true
+G5__Enabled=true
+G5__IntakeEnabled=true
+Trust__Enabled=true
 
 ## activation flags: acl
 Acl__G5__Comparison__Enabled=false
-Acl__G5__Enabled=false
-Acl__G5__Intake__Enabled=false
+Acl__G5__Enabled=true
+Acl__G5__Intake__Enabled=true
 Acl__G5__Reprocess__Enabled=false
 Acl__Historical__Enabled=false
 
@@ -42,8 +42,18 @@ PAPERLESS_OCR_G5_CONNECTOR_ENABLED=true
 PAPERLESS_OCR_I8_INTAKE_ENABLED=true
 PAPERLESS_OCR_SERVICE_PROFILE=general-pdf
 
+## acl startup
+Now listening on: https://[::]:8443
+Application started. Press Ctrl+C to shut down.
+
 ## ocr-service startup failure (exception message only)
-Unhandled exception. System.InvalidOperationException: General isolated processing requires matching broker/database policy, G5 and the general engine.
+Unhandled exception. Microsoft.Extensions.Options.OptionsValidationException: Invalid G3 trust configuration.
+
+## trust key files expected by the worker (names only; contents never read)
+worker expects: /run/ocr-worker/event-signing.pem
+files in inputs/worker: broker-password 
+files in inputs/acl: broker-password server.crt server.key 
+files in inputs/public: ca.pem trust-registry.json 
 
 ## paperless http
 GET /accounts/login/ -> 200

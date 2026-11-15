@@ -1,0 +1,34 @@
+# Lab 7 / Activity 1.2 / ACL (.NET) unit and contract tests: legacy <-> modern mapping, schemas, idempotency, failures
+# date: 2026-11-15T16:23:59-05:00
+# repo: paperless-ngx (PaperlessAcl) branch: lab-7-integration-test base commit: 1397ba0; sources of ocr-service sibling project mounted read-only
+# environment: Docker image mcr.microsoft.com/dotnet/sdk:10.0.402 (Linux), working on a copy of the sources
+# command: dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filter "FullyQualifiedName!~Integration"
+
+## summary (Linux container)
+Passed!  - Failed:     0, Passed:   330, Skipped:     0, Total:   330, Duration: 5 s - PaperlessAcl.Tests.dll (net10.0)
+
+## tests per class (inventory from --list-tests: 330 discovered = 330 passed, 0 failed)
+ConfigurationStartupTests: 2
+ConfigurationTests: 106
+ContractTests: 2
+FailureAndTimeoutTests: 4
+G4IntakeTests: 12
+G5ComparisonRuntimeTests: 6
+G5ComparisonTests: 24
+G5ConnectorAuthenticationTests: 21
+G5ConnectorTests: 43
+G5EndpointTests: 2
+G5FileArtifactsTests: 13
+G5ReprocessTests: 14
+G5RequestPreparationTests: 34
+G5ResultMaterializerTests: 29
+HappyPathTests: 2
+HistoricalHostingTests: 4
+IdempotencyTests: 2
+MappingTests: 10
+
+## first run on Windows (informational)
+Pruebas totales: 330
+Correcto: 326
+Incorrecto: 4
+The 4 Windows failures are environment-specific (a test starts /usr/bin/false); the Linux container run is the reference.
