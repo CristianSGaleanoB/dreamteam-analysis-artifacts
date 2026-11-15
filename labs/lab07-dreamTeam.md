@@ -1,56 +1,72 @@
-# Software Development 6 - Laboratorio 7
+# Software Development 6 - Laboratory 7
 
-**Equipo:** Dream Team  
-**Documento:** Pruebas de integración, migración de datos y rollback  
-**Estado:** En preparación. Cristian ejecutó el 15 de noviembre de 2026 la Actividad 1 (secciones 4 y 5) y el diseño y ensayo de la Actividad 2 con datos sintéticos (secciones 6 y 7); la matriz está en la sección 8. La revisión del equipo, la participación y reflexión de cada integrante y la consolidación del PDF siguen pendientes.  
-**Fecha de inicio:** 15 de noviembre de 2026
+**Estudiantes / Equipo:** Dream Team (Cristian Galeano, Catriel Pereira, Alex Mamani, Emanuel Gamarra)
+**Institución:** Jala University
+**Materia:** Software Development 6
+**Documento:** Pruebas de integración, migración de datos y rollback
+**Fecha:** 15 de noviembre, 2026
 
-## 1. Objetivos y alcance
+## 1. Contexto y alcance
 
-- Diseñar y ejecutar pruebas de integración entre frontend, backend y ACL.
-- Definir una estrategia de migración de datos, su verificación, punto de corte y reversión.
-- Consolidar los resultados y las evidencias en un PDF autocontenido.
+Los laboratorios 3 a 5 definieron cómo se extrae el módulo OCR de Paperless-ngx: una capa anticorrupción (ACL) entre el monolito y un microservicio, contratos de eventos versionados y un enrutamiento gradual de tipo Strangler Fig. El laboratorio 6 hizo lo propio con el servicio de búsqueda. Este laboratorio comprueba que esas piezas se integran y define cómo se mueven los datos hacia el nuevo servicio sin perderlos y con una vía de vuelta.
 
-El alcance concreto, los endpoints críticos y los datos que se migrarán deben acordarse a partir de las ramas usadas para el laboratorio. No se debe presentar un diseño propuesto como una integración ejecutada.
+El laboratorio pide dos actividades:
 
-## 2. Distribución de trabajo
-
-La distribución permite avanzar en paralelo. La selección de versiones y del flujo de referencia se acuerda al comienzo; la integración y revisión final se hacen entre todos.
-
-| Persona | Responsabilidad principal | Entregable y límite |
+| Actividad | Qué pide | Dónde se aborda |
 | --- | --- | --- |
-| Persona 1: Cristian | **Actividad 1 completa.** 1.1 (prioridad obligatoria): pruebas de integración frontend ↔ backend, con códigos HTTP 200, 201, 204, 400, 401, 404 y 500 y validación automática de esquemas. 1.2 (si el tiempo y el estado del proyecto lo permiten): pruebas de integración backend moderno ↔ ACL. **Además, la Actividad 2** (estrategia de migración de datos del OCR, runbook y ensayo de rollback), asumida a petición de Cristian. | Casos, esquemas, ejecución y evidencia en la sección 4 (1.1) y la sección 5 (1.2); estrategia en la sección 6; runbook y ensayo en la sección 7; sus filas en la matriz de la sección 8. Solo consta el trabajo realmente alcanzado. |
-| Personas 2, 3 y 4 | Asignación pendiente de confirmación del equipo. Trabajo posible: revisar y completar las secciones 6 y 7 (por ejemplo, aportar la parte del servicio OCR y de PostgreSQL), entorno de rollback con infraestructura real, consolidación de la matriz y del PDF. | Consolidación de la sección 8. Cada persona registra su propia participación y reflexión; este documento no la completa por ellas. |
+| **#1 - Test de integración, frontend ↔ backend** | Pruebas para respuestas HTTP positivas (200, 201, 204) y negativas (400, 401, 404, 500), y validación del esquema de las respuestas (campos, tipos y formatos) en los endpoints críticos. | Sección 4 |
+| **#1 - Test de integración, backend moderno ↔ ACL** | Pruebas de eventos de entrada y salida y, según el enfoque, de llamadas HTTP; validación del esquema y del mapeo de payloads entre el sistema moderno y el legado. | Sección 5 |
+| **#2 - Migración de datos, riesgo y rollback** | Elegir una estrategia principal (expand-migrate-contract o dual-write con backfill) y describir alcance, riesgos, plan de verificación, runbook, ventanas y reversión, con estructuras temporales, trabajos de backfill y chequeos de consistencia cuando apliquen. | Secciones 6 y 7 |
 
-Cada persona registra rama, commit, comandos, resultado y evidencia. Para evitar conflictos al editar, se recomienda que cada persona trabaje en su sección y que una persona consolide la matriz y el PDF.
+**Entrega:** un PDF único con objetivos, tareas detalladas, criterios de aceptación, ejemplos de tests (códigos HTTP y esquemas), matriz de pruebas ejecutadas y evidencias (capturas o registros), el enlace al código de las pruebas, la estrategia de migración y las listas de verificación de consistencia. La sección 8 reúne la matriz y las evidencias; la sección 9, la reflexión.
 
-## 3. Punto de partida y decisiones pendientes
+**Criterios de evaluación y dónde se cubren:**
 
-| Hallazgo | Estado y evidencia | Implicación |
+| Criterio | Qué exige el nivel más alto | Cobertura |
 | --- | --- | --- |
-| Paperless | La copia local de `sprint-1` está en `1397ba0` e incluye la integración ACL examinada. | Verificar la compatibilidad de este commit con los demás repositorios y registrar el commit usado al ejecutar las pruebas. Las pruebas de la Actividad 1 se ejecutaron sobre este commit más archivos nuevos sin commit (sección 4.2). |
-| OCR | La copia local de `sprint-1` está en `970524d` y contiene pruebas de contratos y de integración. | Seleccionar casos reutilizables y ejecutarlos con sus dependencias. La copia vendorizada del catálogo de contratos (`ocr-service/contracts/catalog`) se usó para ejecutar las pruebas ACL de Paperless (sección 5). |
-| Search | La copia local de `sprint-1` está en `101788f` y contiene pruebas y contratos de API e indexación. | Revisar los casos existentes y decidir si Search forma parte del flujo elegido para el laboratorio. La Actividad 1 de Cristian no incluyó Search. |
-| Pruebas ACL | En la rama de integración de Paperless existen pruebas de Streams, almacenamiento y mapeo. | Se ejecutaron 448 + 64 pruebas de Paperless no `live` en dos grupos, 330 pruebas .NET de la ACL y 7 pruebas nuevas con un broker real (sección 5). Las 16 pruebas `live` del puente de eventos y las 8 de `test_ocr_application_process.py` no se ejecutaron. |
-| Estrategia previa | El [laboratorio 3](lab03-dreamTeam.md) plantea migración incremental y rollback como parte del diseño OCR. | Reutilizar lo que siga vigente y separar decisiones aprobadas de hipótesis por validar. |
+| Tests frontend ↔ backend | Endpoints críticos cubiertos; códigos 200, 201, 204, 400, 401, 404 y 500 probados; esquemas validados automáticamente; ejemplos claros. | Sección 4 |
+| Tests backend moderno ↔ ACL | Eventos de entrada y salida y HTTP probados; mapeo verificado con ejemplos reales; fallos inducidos manejados; broker real o Testcontainers. | Sección 5 |
+| Migración de datos | Estrategia bien definida; backfill e idempotencia; plan claro de cutover. | Secciones 6 y 7 |
+| Documentación y organización | PDF completo con las evidencias incluidas. | Secciones 4 a 8 y `images/lab07/` |
+| Participación y reflexión | Todos participan; reflexiones consistentes. | Sección 9 |
 
-**Decisiones tomadas para la Actividad 1 (Cristian):**
+**Alcance de este documento.** Se presenta lo ejecutado y verificado, con una distinción explícita entre lo real y lo simulado en cada prueba. Lo que no se pudo ejecutar se declara en cada sección y se resume en la sección 9; no se presenta un diseño como si fuera una integración ejecutada.
 
-- Flujo crítico: carga y consulta de documentos, más creación y eliminación de recursos reales de la API REST v10 de Paperless (sección 4.3).
-- Versiones: Paperless `sprint-1` en `1397ba0`; OCR `sprint-1` en `970524d` (solo su catálogo de contratos).
-- Entorno de prueba: aislado y desechable (bases de datos temporales, directorios temporales, sin datos reales). Detalle en la sección 4.2.
-- Herramienta de validación de esquemas: `jsonschema` 4.26.0, que ya es dependencia transitiva de `drf-spectacular` en `uv.lock`. No se añadió ninguna dependencia al proyecto.
+## 2. Resumen
 
-**Decisiones tomadas para la Actividad 2 (Cristian, propuestas para validar con el equipo):**
+Se construyó una suite de pruebas de integración en tres niveles para el flujo frontend ↔ backend, se probó la integración backend ↔ ACL contra un broker Valkey real en Docker y con las pruebas .NET de la propia ACL, y se diseñó y ensayó con datos sintéticos una estrategia de migración de los resultados OCR. La validación de esquemas es automática: cada respuesta se compara con el esquema OpenAPI que publica el backend, y esa comparación ya reveló tres diferencias reales entre el esquema publicado y las respuestas (sección 4.6).
 
-- Datos a migrar: el resultado OCR de documentos ya existentes (texto, PDF de archivo y su checksum), más las estructuras nuevas del libro de registro OCR de Paperless (sección 6.1).
-- Estrategia principal: expand-migrate-contract sobre el enrutamiento Strangler Fig del laboratorio 3. No se usa dual-write (justificación en 6.1).
-- Criterios de aceptación: sección 6.5.
-- Ensayo: sobre datos sintéticos desechables, con los resultados del servicio OCR simulados (sección 7.5).
+| Componente | Pruebas | Resultado | Dependencias reales y simuladas |
+| --- | --- | --- | --- |
+| Frontend ↔ backend, HTTP con esquema (nivel B) | 19 | 19 pasaron | Django, DRF y base de datos reales; broker de Celery simulado |
+| Cliente Angular (nivel A) | 11 | 11 pasaron | Respuestas HTTP simuladas |
+| Interfaz y backend reales (nivel C) | 5 | 5 pasaron | Chromium, Angular y Django reales; sin carga de documentos |
+| ACL .NET: mapeo, esquema, duplicados y fallas | 330 | 330 pasaron (Linux) | ACL real; servicio OCR y almacén de trabajos simulados |
+| Puente de Paperless con **broker real** (Valkey en Docker, TLS y ACL) | 7 | 7 pasaron, con 2 caídas reales del broker | Broker, publicador y consumidor reales; servicio OCR simulado |
+| Pruebas OCR y ACL existentes de Paperless, sin infraestructura externa | 448 + 64 | Pasaron; 14 omitidas (PostgreSQL) | Base de datos y contratos reales; cliente del broker simulado |
+| Ensayo de migración (expand, backfill, falla, rollback) | 5 | 5 pasaron | Migraciones y ruta de aplicación OCR reales; resultado del servicio sintético |
 
-**Decisiones por tomar (equipo):** responsable de consolidación, validación de la estrategia por el equipo, ventana real de cutover y ejecución con el servicio OCR real y PostgreSQL.
+**¿Pasan todas las pruebas de integración ejecutadas?** Sí, con tres excepciones declaradas: una prueba de paridad de contratos falla en la corrida amplia (1 de 1642) porque el catálogo de contratos se reconstruyó localmente (sección 5.3); cuatro pruebas .NET fallan en Windows por una dependencia de Linux y pasan en el contenedor Linux (sección 5.7); y la carga de un documento de extremo a extremo con el servicio OCR real **no se ejecutó**, porque el servicio no arranca en el stack local (sección 5.6). Tampoco se ejecutaron las 16 pruebas `live` del puente con servicio .NET real ni las 8 de recuperación tras `SIGKILL` (sección 5.4).
 
-## 4. Actividad 1: frontend ↔ backend
+**Evidencias.** Tres capturas originales de la aplicación real y once registros de ejecución, con su comando, fecha y SHA-256, en `images/lab07/` (sección 8.1).
+
+## 3. Punto de partida
+
+| Repositorio | Rama y commit | Uso en el laboratorio |
+| --- | --- | --- |
+| Paperless-ngx (`paperless-ngx`) | `sprint-1` en `1397ba0`; las pruebas están en la rama `lab-7-integration-test` | Código bajo prueba y pruebas nuevas (sección 4.2) |
+| OCR (`ocr-service`) | `sprint-1` en `970524d` | Catálogo de contratos de eventos (`contracts/catalog`) y stack Docker local |
+| Search (`search-service`) | `sprint-1` en `101788f` | Fuera del alcance de este laboratorio |
+| Estrategia previa | [Laboratorio 3](lab03-dreamTeam.md), Strangler Fig y rollback del OCR | Base de la estrategia de migración (sección 6) |
+
+**Decisiones de alcance.**
+
+- Flujo crítico de la Actividad #1: carga y consulta de documentos, más la creación y eliminación de recursos reales de la API REST v10 de Paperless (sección 4.3).
+- Entorno de prueba aislado y desechable (bases de datos y directorios temporales, datos sintéticos). Detalle en la sección 4.2.
+- Validación de esquemas con `jsonschema` 4.26.0, que ya es dependencia transitiva de `drf-spectacular` en `uv.lock`; no se añadió ninguna dependencia al proyecto.
+- Actividad #2: estrategia principal expand-migrate-contract sobre el enrutamiento Strangler Fig del laboratorio 3, ensayada con datos sintéticos (secciones 6 y 7). Es una propuesta que el equipo debe validar.
+
+## 4. Actividad #1 - Test de integración: frontend ↔ backend
 
 ### 4.1 Alcance y enfoque
 
@@ -333,7 +349,7 @@ Running 5 tests using 1 worker
 
 La prueba E2E-05 elimina por la API la etiqueta que creó si falla algún paso posterior, para no dejar datos en la instancia desechable.
 
-### 4.9 Limitaciones y pendiente de la Actividad 1.1
+### 4.9 Limitaciones y pendientes
 
 - **Subida real de documentos con frontend y backend reales:** no ejecutada (H5). Requiere instalar la cadena OCR del sistema (`unpaper`, `tesseract`, `ghostscript`) o ejecutar `e2e/backend.py` dentro del contenedor de Paperless. La subida está cubierta por el nivel A (cliente Angular, respuestas simuladas) y el nivel B (backend real, broker simulado).
 - **500 real en el navegador:** el 500 se prueba en el nivel B con un fallo inducido en el proceso de prueba. No se indujo un 500 en el nivel C para no alterar una instancia ni depender de un fallo de infraestructura.
@@ -342,7 +358,7 @@ La prueba E2E-05 elimina por la API la etiqueta que creó si falla algún paso p
 - **Commit:** las pruebas aún no están en un commit; falta registrar el hash final y publicar la rama para que el enlace del repositorio apunte a ellas.
 - **Node:** Angular CLI exigió Node 22.22.3 o superior; se usó una copia portable (22.23.5) sin modificar la instalación global.
 
-## 5. Actividad 1: backend ↔ ACL
+## 5. Actividad #1 - Test de integración: backend moderno ↔ ACL
 
 **Alcance alcanzado:** (1) revisión del flujo y ejecución de las pruebas ACL existentes que no requieren infraestructura externa (no `live`), incluidas las 330 pruebas .NET de la ACL sobre mapeo, esquema, duplicados y fallas (5.7); (2) siete pruebas nuevas del puente de Paperless contra un **broker Valkey real en Docker** con TLS y un usuario ACL, incluidas dos caídas reales del broker (sección 5.5); (3) comprobación del estado real del stack local de integración (sección 5.6). **No se ejecutó el servicio OCR ni la ACL .NET en un flujo completo de carga y OCR**: en las pruebas con broker real el papel del servicio lo simula la propia prueba. No se usó Testcontainers; el contenedor lo gestiona la prueba con la CLI de Docker, sin añadir dependencias. La sección 5.4 detalla lo pendiente.
 
@@ -438,10 +454,10 @@ test_br07_retry_policy_publishes_once_the_broker_comes_back PASSED
 El repositorio `ocr-service` incluye un stack Docker local (`ocr-service/docker/local-compose.sh`, proyecto `sd6-ocr-local`) con Paperless (Django), ACL, servicio OCR, Keycloak, Valkey y PostgreSQL. Registro en `logs/10-docker-stack-state.txt` (solo estados, banderas y nombres de archivo; nunca contenido de claves ni de archivos `.env`).
 
 1. Se levantó con `local-compose.sh start`, que reutiliza los contenedores existentes. Resultado inicial: Paperless respondía, pero el servicio OCR se caía al arrancar (`General isolated processing requires matching broker/database policy, G5 and the general engine`) y la ACL tenía G5 desactivado.
-2. Con la autorización del propietario se recrearon **solo** `ocr-service` y `acl` con la superposición `compose.ocr-enabled.local.yaml` (`up -d --no-deps --no-build --pull never --force-recreate`; sin reconstruir ni descargar imágenes). Resultado:
+2. Con la autorización del responsable del stack se recrearon **solo** `ocr-service` y `acl` con la superposición `compose.ocr-enabled.local.yaml` (`up -d --no-deps --no-build --pull never --force-recreate`; sin reconstruir ni descargar imágenes). Resultado:
    - **La ACL arranca con G5 activo** (escucha en `https://[::]:8443`).
    - **El servicio OCR sigue sin arrancar**, ahora con `Invalid G3 trust configuration`. La causa es verificable: el worker espera `/run/ocr-worker/event-signing.pem` y la carpeta `ocr-env-export/.local/inputs/worker` solo contiene `broker-password`; `inputs/acl` tampoco tiene `event-signing.pem`. El registro público de confianza sí enumera las dos claves (`sd6-local-acl-1` y `sd6-local-worker-1`).
-3. Esas claves de firma son entradas privadas del propietario que no existen en este checkout. No se generaron claves nuevas: exigirían cambiar el registro de confianza y sus huellas en archivos de entorno privados, que no se leen ni se modifican.
+3. Esas claves de firma son entradas privadas del responsable del stack que no existen en este checkout. No se generaron claves nuevas: exigirían cambiar el registro de confianza y sus huellas en archivos de entorno privados, que no se leen ni se modifican.
 
 Conclusión: Paperless y la ACL están levantados, pero el flujo de extremo a extremo carga, OCR y resultado **no se ejecutó** porque falta esa clave. Para este laboratorio la integración backend moderno ↔ ACL se demuestra con las pruebas de 5.2, 5.5 y 5.7; el flujo real completo queda como pendiente documentado.
 
@@ -472,9 +488,9 @@ MappingTests: 10   ContractTests: 2   IdempotencyTests: 2   FailureAndTimeoutTes
 
 El resto de las 330 pruebas (`Configuration*`, `G5*`, `G4IntakeTests`, `HistoricalHostingTests`) cubren la configuración, el conector G5, la admisión y el hosting histórico, y también pasaron. La carpeta `tests/PaperlessAcl.Tests/Integration` queda fuera de esta ejecución y no se evaluó.
 
-## 6. Actividad 2: estrategia de migración de datos (OCR)
+## 6. Actividad #2 - Estrategia de migración de datos (OCR)
 
-**Estado:** estrategia diseñada por Cristian a partir del código y de los documentos del equipo; sus mecánicas se ensayaron con datos sintéticos desechables (sección 7.5). **No se migró ningún dato real y no se ejecutó el servicio OCR real.** Las partes de la estrategia que dependen de él están marcadas como no ensayadas. La estrategia es una propuesta que el equipo debe validar.
+**Estado:** estrategia diseñada a partir del código y de los documentos del equipo; sus mecánicas se ensayaron con datos sintéticos desechables (sección 7.5). **No se migró ningún dato real y no se ejecutó el servicio OCR real.** Las partes de la estrategia que dependen de él están marcadas como no ensayadas. La estrategia es una propuesta que el equipo debe validar.
 
 ### 6.1 Alcance, datos y estrategia elegida
 
@@ -563,7 +579,7 @@ La migración de una cohorte se acepta solo si se cumplen todos:
 - La cohorte del ensayo es de 5 documentos; no se midieron tiempos, volúmenes ni concurrencia, por lo que el tamaño de lote y la ventana son propuestas a calibrar.
 - Se probó SQLite; PostgreSQL no.
 
-## 7. Runbook, consistencia y rollback
+## 7. Actividad #2 - Runbook, consistencia y rollback
 
 ### 7.1 Roles (por asignar)
 
@@ -655,7 +671,7 @@ No hay capturas de pantalla de este ensayo: se ejecuta por línea de comandos y 
 
 ## 8. Matriz de ejecución y entrega
 
-Las filas siguientes corresponden a las Actividades 1 y 2 ejecutadas por Cristian. Rama y commit de todas: `paperless-ngx`, rama `lab-7-integration-test` (parte de `sprint-1`, commit base `1397ba0`), commits listados en la sección 4.2. Los comandos están en las secciones 4.5, 5.3 y 7.5. Todas las capturas son originales y su procedencia está registrada en `images/lab07/README.md` (ver 8.1). Las filas de lo que ejecuten otras personas las completa quien lo ejecute.
+Las filas siguientes corresponden a las Actividades #1 y #2. Rama y commit de todas: `paperless-ngx`, rama `lab-7-integration-test` (parte de `sprint-1`, commit base `1397ba0`), commits listados en la sección 4.2. Los comandos están en las secciones 4.5, 5.3 y 7.5. Todas las capturas son originales y su procedencia está registrada en `images/lab07/README.md` (ver 8.1). Las filas de lo que ejecuten otras personas las completa quien lo ejecute.
 
 | ID | Caso | Entorno / comando | Resultado real | Evidencia |
 | --- | --- | --- | --- | --- |
@@ -691,7 +707,7 @@ Las filas siguientes corresponden a las Actividades 1 y 2 ejecutadas por Cristia
 | MIG-05 | Rollback de datos desde instantánea y no reaplicación | Igual que MIG-02, **instantánea dentro de la prueba, no respaldo real** | Pasó | `logs/07-activity2-rehearsal.log` |
 | MIG-LIVE | Backfill con el servicio OCR real, `ocr_compare`, PostgreSQL, respaldo real con `document_exporter` o `pg_dump`, rollback tras cutover con escrituras nuevas | No ejecutado | **No ejecutado** | Secciones 6.8 y 7.6 |
 
-- [x] Endpoints críticos y estados HTTP aplicables probados con esquemas automáticos. *(Actividad 1.1 de Cristian: hecho para los seis endpoints de 4.3; falta la confirmación del equipo sobre qué endpoints son "críticos".)*
+- [x] Endpoints críticos y estados HTTP aplicables probados con esquemas automáticos. *(Actividad #1, frontend ↔ backend: hecho para los seis endpoints de 4.3; falta la confirmación del equipo sobre qué endpoints son "críticos".)*
 - [ ] Integración backend ↔ ACL probada en ambos sentidos con fallos inducidos. *(Parcial, a juicio del equipo: eventos de entrada y salida sobre un broker Valkey real con dos caídas reales y recuperación (5.5), y mapeo, esquema, duplicados y fallas con 330 pruebas .NET de la ACL (5.7). En ambas el servicio OCR y el almacén de trabajos son dobles y no hubo ejecución de extremo a extremo, porque el servicio OCR real no arranca (5.6). Marcar la casilla si el equipo acepta este alcance.)*
 - [ ] Estrategia, backfill, consistencia, cutover y riesgos documentados. *(Estrategia, riesgos, backfill y consistencia: documentados y ensayados con datos sintéticos, secciones 6 y 7; cutover real con el servicio: pendiente.)*
 - [ ] Rollback ensayado en datos de prueba y resultado registrado. *(Ensayado con datos sintéticos, MIG-01, MIG-04 y MIG-05; falta el ensayo con respaldo real y tras un cutover con escrituras nuevas. Pendiente de revisión del equipo.)*
@@ -706,12 +722,38 @@ Las filas siguientes corresponden a las Actividades 1 y 2 ejecutadas por Cristia
 
 Las tres capturas son capturas originales hechas por Playwright (`page.screenshot`, opción `screenshot: 'on'` de `playwright.integration.config.ts`) de la aplicación Angular real conectada al backend Django real. No se editaron, recortaron, compusieron ni se generaron a partir de texto. Los registros son la salida real de cada comando con un encabezado de reproducibilidad y con rutas y usuarios locales sustituidos. `images/lab07/README.md` lista, por cada archivo, el comando, la fecha y su SHA-256. No existen capturas de terminal: la evidencia de los comandos son los registros de texto.
 
-## 9. Plan si una persona realiza el laboratorio
+## 9. Reflexión y pendientes
 
-1. Fijar el flujo crítico, las ramas compatibles y un entorno aislado reproducible.
-2. Inventariar las pruebas existentes y seleccionar endpoints y casos de mayor riesgo.
-3. Implementar o adaptar las pruebas HTTP y la validación automática de sus esquemas.
-4. Ejecutar las pruebas backend ↔ ACL con el transporte real aplicable y comprobar mapeos, fallos y duplicados.
-5. Delimitar los datos de migración y escribir la estrategia, las verificaciones y el runbook.
-6. Ejecutar backfill y ensayo de cutover y rollback con datos de prueba.
-7. Completar la matriz con resultados reales, recopilar evidencias y generar el PDF autocontenido.
+### Aprendizajes clave
+
+- **Separar lo real de lo simulado cambia lo que una prueba demuestra.** Una prueba con `HttpTestingController` o con un cliente de broker simulado valida el comportamiento del cliente, no la comunicación. Por eso las pruebas se organizaron por nivel y cada una declara sus dependencias reales y simuladas.
+- **La validación automática de esquemas encuentra diferencias que la lectura no ve.** Al comparar cada respuesta con el esquema OpenAPI que publica el backend aparecieron tres diferencias (`permissions`, `root_document` y `document_count`). Se documentan como desviaciones conocidas y explícitas, y la prueba falla si dejan de ocurrir.
+- **Los códigos HTTP reales no siempre son los esperados.** La carga de documentos responde 200 y no 201, porque el documento aún no existe al responder; el anónimo recibe 401 y el usuario sin permiso, 403.
+- **La idempotencia y la recuperación están en el diseño de la aplicación del resultado OCR.** Una solicitud ya aplicada no se vuelve a aplicar, y una fallida queda retenida para el operador en lugar de reintentarse a ciegas. El broker real confirmó el mismo criterio: tras una caída con un solo envío disponible la publicación queda agotada y no se reenvía.
+- **La activación parcial se rechaza al arrancar.** El servicio OCR no arranca con banderas incoherentes ni sin su clave de firma, lo que evita un estado a medias en el stack.
+
+### Pendientes
+
+| Pendiente | Motivo | Qué haría falta |
+| --- | --- | --- |
+| Carga de un documento de extremo a extremo con el servicio OCR real | El servicio OCR no arranca en el stack local: falta `event-signing.pem` del worker, una entrada privada | Que el responsable del stack aporte esa clave y su entrada en el registro de confianza |
+| Las 16 pruebas `live` del puente y las 8 de recuperación tras `SIGKILL` | Falta el ejecutor `tests/run_ocr_integration.py`, que no existe en el repositorio | Localizarlo o recrearlo, con Valkey con varios usuarios ACL, PostgreSQL y el host .NET sintético |
+| Migración con el servicio OCR real, `ocr_compare`, PostgreSQL y respaldo real | El ensayo usó resultados sintéticos, SQLite y una instantánea dentro de la prueba | Repetir el ensayo con el stack completo |
+| Capturas de terminal | Las capturas incluidas son de la interfaz real; la evidencia de los comandos son registros de texto | Capturar la terminal con el sistema operativo, sin editarla, y registrarla en `images/lab07/README.md` |
+| Publicación de la rama `lab-7-integration-test` | Los commits están solo en el repositorio local | Hacer `push` y comprobar que el enlace del código apunta a ella |
+
+### Participación individual
+
+Cada integrante registra aquí su participación y su reflexión.
+
+- **Cristian Galeano:** pendiente.
+- **Catriel Pereira:** pendiente.
+- **Alex Mamani:** pendiente.
+- **Emanuel Gamarra:** pendiente.
+
+## Recursos
+
+- Código de las pruebas: https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx, rama `lab-7-integration-test` (commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`; pendiente de publicar).
+- Evidencias y su procedencia: [images/lab07/README.md](images/lab07/README.md).
+- Laboratorios previos: [laboratorio 3](lab03-dreamTeam.md) (ACL y Strangler Fig), [laboratorio 4](lab04-dreamTeam.md) (componentes C3), [laboratorio 5](lab05-dreamTeam.md) (interacciones) y [laboratorio 6](lab06-dreamTeam.md) (búsqueda).
+- PDF final: pendiente.

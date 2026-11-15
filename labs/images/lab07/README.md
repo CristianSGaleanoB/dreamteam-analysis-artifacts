@@ -1,6 +1,6 @@
 # Evidencias del laboratorio 7: procedencia
 
-Este directorio contiene la evidencia de las Actividades 1 y 2 de Cristian (documento: [lab07-dreamTeam.md](../../lab07-dreamTeam.md)).
+Este directorio contiene la evidencia de las Actividades #1 y #2 del laboratorio 7 (documento: [lab07-dreamTeam.md](../../lab07-dreamTeam.md)).
 
 ## Regla
 
