@@ -1,0 +1,50 @@
+# Lab 7 / Activity 1.2 / state of the local OCR integration stack (project sd6-ocr-local)
+# date: 2026-11-15T15:11:11-05:00
+# commands: docker ps; docker inspect <container> (activation flags only); docker logs --tail (exception line only)
+# started with: ocr-service/docker/local-compose.sh start (existing containers, no recreation, no rebuild)
+
+## containers
+sd6-ocr-local-acl-1 | Up 10 minutes
+sd6-ocr-local-django-1 | Up 10 minutes (healthy)
+sd6-ocr-local-django-db-1 | Up 10 minutes (healthy)
+sd6-ocr-local-g5-broker-1 | Up 10 minutes
+sd6-ocr-local-keycloak-1 | Up 10 minutes (healthy)
+sd6-ocr-local-legacy-broker-1 | Up 10 minutes
+sd6-ocr-local-ocr-db-1 | Up 10 minutes (healthy)
+sd6-ocr-local-ocr-service-1 | Exited (134) 10 minutes ago
+sd6-ocr-local-postgres-1 | Up 10 minutes (healthy)
+
+## activation flags: ocr-service
+Artifacts__Enabled=false
+Broker__Enabled=false
+Broker__IsolatedGeneral=true
+Broker__IsolatedSynthetic=false
+Database__IsolatedGeneral=true
+Database__IsolatedSynthetic=false
+Engine__Profile=General
+G5__AuthoritativeEnabled=false
+G5__Enabled=false
+G5__IntakeEnabled=false
+Trust__Enabled=false
+
+## activation flags: acl
+Acl__G5__Comparison__Enabled=false
+Acl__G5__Enabled=false
+Acl__G5__Intake__Enabled=false
+Acl__G5__Reprocess__Enabled=false
+Acl__Historical__Enabled=false
+
+## activation flags: django
+OCR_SERVICE_MICROSERVICE=true
+PAPERLESS_OCR_ACL_ENABLED=false
+PAPERLESS_OCR_G1_ENABLED=true
+PAPERLESS_OCR_G5_CONNECTOR_ENABLED=true
+PAPERLESS_OCR_I8_INTAKE_ENABLED=true
+PAPERLESS_OCR_SERVICE_PROFILE=general-pdf
+
+## ocr-service startup failure (exception message only)
+Unhandled exception. System.InvalidOperationException: General isolated processing requires matching broker/database policy, G5 and the general engine.
+
+## paperless http
+GET /accounts/login/ -> 200
+GET /api/documents/ (anonymous) -> 401
