@@ -63,3 +63,16 @@ tables in ocr_service: 4
 ## paperless http
 GET /accounts/login/ -> 200
 GET /api/documents/ (anonymous) -> 401
+
+## upload check through the Paperless API (test user lab7-test, synthetic PDF)
+date: 2026-11-15T16:56:45-05:00
+POST /api/documents/post_document/ -> 200 (task id returned)
+task status: success; related document id: 1; documents in Paperless: 1
+consumer log: parser pdftotext, 'consumption finished' (legacy path)
+acl log lines in the same window: 0; ocr-service log lines about the job: 0 (the OCR service was not invoked)
+
+## why the OCR service was not invoked
+image sd6-ocr-local/django:local created: 2026-11-10T13:29:38.606759583Z
+ocr_* modules in documents/ inside the image: 0
+last migration in the image: 0026_alter_document_archive_checksum_and_more.py
+checked-out code (branch sprint-1, 1397ba0) has ocr_* modules and migrations 0027 to 0029; the running image does not
