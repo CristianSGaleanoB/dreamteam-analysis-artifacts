@@ -25,8 +25,8 @@ El laboratorio pide dos actividades:
 1. Frontend ↔ backend: cada endpoint crítico de la sección 4.3 se prueba con los códigos que le corresponden, y los códigos 200, 201, 204, 400, 401, 404 y 500 quedan cubiertos al menos una vez (sección 4.4).
 2. Frontend ↔ backend: los cuerpos de las respuestas 200 y 201 se validan automáticamente (campos, tipos y formatos) contra el esquema OpenAPI del backend, y el propio validador demuestra que falla ante un contrato roto (caso FB-13; la nomenclatura de los casos está en 4.4).
 3. El 500 se induce solo dentro del proceso de prueba, sin alterar datos y sin que la respuesta revele información interna (caso FB-12).
-4. Cada prueba declara qué dependencias son reales y cuáles simuladas (secciones 4.1, 5.2, 5.5 y 5.7).
-5. Backend ↔ ACL: solicitud válida con su mapeo, resultado válido con su traducción, payload inválido, evento duplicado y falla con recuperación, con al menos una prueba de mensajería contra un broker real y fallas inducidas del broker (secciones 5.5 y 5.7). Lo no ejecutado se declara en 5.4.
+4. Cada prueba indica qué dependencias son reales y cuáles simuladas (secciones 4.1, 5.2, 5.5 y 5.7).
+5. Backend ↔ ACL: solicitud válida con su mapeo, resultado válido con su traducción, payload inválido, evento duplicado y falla con recuperación, con al menos una prueba de mensajería contra un broker real y fallas inducidas del broker (secciones 5.5 y 5.7). Lo que no se ejecutó está en 5.4.
 
 Los criterios de aceptación y de parada de la migración de datos están en la sección 6.5.
 
@@ -43,7 +43,7 @@ Los criterios de aceptación y de parada de la migración de datos están en la 
 
 ## 2. Resumen
 
-Se construyó una suite de pruebas de integración en tres niveles para el flujo frontend ↔ backend, se probó la integración backend ↔ ACL contra un broker Valkey real en Docker y con las pruebas .NET de la propia ACL, y se diseñó y ensayó con datos sintéticos una estrategia de migración de los resultados OCR. La validación de esquemas es automática: cada respuesta se compara con el esquema OpenAPI que publica el backend, y con esa comparación quedaron fijados tres matices del esquema publicado (sección 4.6).
+Se construyó una suite de pruebas de integración en tres niveles para el flujo frontend ↔ backend, se probó la integración backend ↔ ACL contra un broker Valkey real en Docker y con las pruebas .NET de la propia ACL, y se diseñó y probó con datos sintéticos una estrategia de migración de los resultados OCR. La validación de esquemas es automática: cada respuesta se compara con el esquema OpenAPI que publica el backend, y con esa comparación se encontraron tres diferencias menores entre el esquema publicado y las respuestas (sección 4.6).
 
 | Componente                                                             | Pruebas                                   | Resultado                                                                          | Dependencias reales y simuladas                                               |
 | ---------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -53,10 +53,10 @@ Se construyó una suite de pruebas de integración en tres niveles para el flujo
 | ACL .NET: mapeo, esquema, duplicados y fallas                          | 330                                       | 330 pasaron (Linux)                                                                | ACL real; servicio OCR y almacén de trabajos simulados                        |
 | Puente de Paperless con **broker real** (Valkey en Docker, TLS y ACL)  | 7                                         | 7 pasaron, con 2 caídas reales del broker                                          | Broker, publicador y consumidor reales; servicio OCR simulado                 |
 | Pruebas OCR y ACL existentes de Paperless, sin infraestructura externa | 448 + 64                                  | Pasaron; 14 omitidas (PostgreSQL)                                                  | Base de datos y contratos reales; cliente del broker simulado                 |
-| Ensayo de migración (expand, backfill, falla, rollback)                | 5                                         | 5 pasaron                                                                          | Migraciones y ruta de aplicación OCR reales; resultado del servicio sintético |
+| Prueba de migración (expand, backfill, falla, rollback)                | 5                                         | 5 pasaron                                                                          | Migraciones y ruta de aplicación OCR reales; resultado del servicio sintético |
 | Flujo real Paperless, ACL y servicio OCR en el stack local de Docker   | Estado registrado en la base de Paperless | 2 admisiones `applied` y 2 recibos `received`; 2 documentos con contenido extraído | Todo real (sección 5.6)                                                       |
 
-**¿Pasan todas las pruebas de integración ejecutadas?** Sí, con dos salvedades: una prueba de paridad de contratos falla en la corrida amplia (1 de 1642) porque el catálogo de contratos se reconstruyó localmente (sección 5.3), y cuatro pruebas .NET fallan en Windows por una dependencia de Linux y pasan en el contenedor Linux (sección 5.7). No se ejecutaron las 16 pruebas `live` del puente con servicio .NET real ni las 8 de recuperación tras `SIGKILL` (sección 5.4).
+**¿Pasan todas las pruebas de integración ejecutadas?** Sí, salvo dos casos: una prueba de paridad de contratos falla en la corrida amplia (1 de 1642) porque el catálogo de contratos se reconstruyó localmente (sección 5.3), y cuatro pruebas .NET fallan en Windows por una dependencia de Linux y pasan en el contenedor Linux (sección 5.7). No se ejecutaron las 16 pruebas `live` del puente con servicio .NET real ni las 8 de recuperación tras `SIGKILL` (sección 5.4).
 
 **Evidencias.** Son veintidós capturas de la aplicación y de la terminal (Figuras 1 a 22), repartidas por las secciones 4, 5 y 6 junto a cada ejecución, y doce registros de ejecución con su comando, fecha y SHA-256 en `images/lab07/`.
 
@@ -74,7 +74,7 @@ Se construyó una suite de pruebas de integración en tres niveles para el flujo
 - Flujo crítico de la Actividad #1: carga y consulta de documentos, más la creación y eliminación de recursos reales de la API REST v10 de Paperless (sección 4.3).
 - Entorno de prueba aislado y desechable (bases de datos y directorios temporales, datos sintéticos). Detalle en la sección 4.2.
 - Validación de esquemas con `jsonschema` 4.26.0, que ya es dependencia transitiva de `drf-spectacular` en `uv.lock`; no se añadió ninguna dependencia al proyecto.
-- Actividad #2: estrategia principal expand-migrate-contract sobre el enrutamiento Strangler Fig del laboratorio 3, ensayada con datos sintéticos (sección 6).
+- Actividad #2: estrategia principal expand-migrate-contract sobre el enrutamiento Strangler Fig del laboratorio 3, probada con datos sintéticos (sección 6).
 
 ## 4. Actividad #1 - Test de integración: frontend ↔ backend
 
@@ -94,7 +94,7 @@ El frontend Angular de Paperless se comunica con el backend Django REST Framewor
 | --- | --- |
 | Repositorio y rama | `paperless-ngx`, rama `sprint-1` |
 | Commit base | `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44` |
-| Código de las pruebas | Las pruebas se ejecutaron como archivos nuevos sobre el commit base; el encabezado de cada registro de `images/lab07/logs/` indica rama y commit base (el de 5.5 se ejecutó sobre `a9b66b3`, con las pruebas anteriores ya comiteadas). Hoy están en la rama `lab-7-integration-test` de `paperless-ngx`, que parte de `sprint-1` en `1397ba0`, en cuatro commits: `4677424` (pruebas HTTP del nivel B), `732cd89` (niveles A y C), `a9b66b3` (ensayo de la Actividad 2) y `ba3bd16` (pruebas con broker real). |
+| Código de las pruebas | Las pruebas se ejecutaron como archivos nuevos sobre el commit base; el encabezado de cada registro de `images/lab07/logs/` indica rama y commit base (el de 5.5 se ejecutó sobre `a9b66b3`, con las pruebas anteriores ya comiteadas). Hoy están en la rama `lab-7-integration-test` de `paperless-ngx`, que parte de `sprint-1` en `1397ba0`, en cuatro commits: `4677424` (pruebas HTTP del nivel B), `732cd89` (niveles A y C), `a9b66b3` (prueba de migración de la Actividad 2) y `ba3bd16` (pruebas con broker real). |
 | Repositorio | https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx, rama `lab-7-integration-test` |
 | Archivos añadidos | `src/documents/tests/test_api_frontend_backend_contract.py` (nivel B), `src-ui/src/app/services/upload-documents.http-status.spec.ts` (nivel A), `src-ui/e2e/api-contract/frontend-backend.spec.ts` y `src-ui/playwright.integration.config.ts` (nivel C) |
 | Backend (niveles B y C) | WSL2 Ubuntu, Python 3.12.16, Django 5.2.16, entorno virtual creado fuera del repositorio con `uv sync --frozen --python 3.12 --group testing` |
@@ -127,20 +127,20 @@ Cada caso lleva un identificador corto (por ejemplo FB-03 o E2E-05) para seguirl
 | NG-01 a NG-05 | Cliente Angular, nivel A: pruebas del servicio de carga con respuestas simuladas. | 4.4, nivel A |
 | E2E-01 a E2E-05 | Extremo a extremo (*end to end*), nivel C: interfaz Angular y backend reales. | 4.4, nivel C |
 | BR-01 a BR-07 | Broker real: pruebas de la integración con la ACL contra un Valkey real en Docker. | 5.5 |
-| MIG-01 a MIG-05 | Ensayo de migración de datos del OCR (Actividad 2). | 6.2 |
+| MIG-01 a MIG-05 | Prueba de migración de datos del OCR (Actividad 2). | 6.2 |
 | O1 a O6 | Observaciones sobre el comportamiento del contrato. | 4.6 |
 
 "Real" y "simulado" se explican en 4.1; en el nivel B lo real es Django, DRF, la base de datos y el esquema OpenAPI, y lo simulado es solo el broker de Celery (`consume_file.apply_async` se sustituye por un doble) y el sistema de archivos (directorios temporales).
 
 #### Nivel B: HTTP contra el backend (19 ejecuciones, 14 funciones de prueba)
 
-| ID | Endpoint y operación | Escenario y entrada sanitizada | HTTP esperado | HTTP obtenido | Qué se valida | Resultado |
+| ID | Endpoint y operación | Escenario y entrada de ejemplo | HTTP esperado | HTTP obtenido | Qué se valida | Resultado |
 | --- | --- | --- | --- | --- | --- | --- |
 | FB-01 | `GET /api/documents/` | Administrador autenticado; un documento de muestra. | 200 | 200 | Esquema `PaginatedDocumentList`: `count`, `next`, `previous`, `results[]`; cabecera `Content-Type: application/json`; `count == 1`. | Pasó |
-| FB-02 | `GET /api/documents/{id}/` | Administrador; documento `id=1`. | 200 | 200 | Esquema `Document`: 19 campos obligatorios, tipos, `nullable` y formatos `date` y `date-time` (este último con una comprobación tolerante basada en `datetime.fromisoformat`, ver 4.7). | Pasó |
+| FB-02 | `GET /api/documents/{id}/` | Administrador; documento `id=1`. | 200 | 200 | Esquema `Document`: 19 campos obligatorios, tipos, `nullable` y formatos `date` y `date-time` (este último con una comprobación flexible basada en `datetime.fromisoformat`, ver 4.7). | Pasó |
 | FB-03 | `POST /api/tags/` | `{"name": "lab7-contract-tag", "is_inbox_tag": false}` | 201 | 201 | Esquema `Tag`; `name` coincide; la etiqueta existe en la base de datos. | Pasó |
-| FB-04 | `POST /api/documents/post_document/` | multipart: PDF de muestra sintético y `title`. | 200 (no 201) | 200 | Esquema declarado `string`; el cuerpo es un UUID válido (id de tarea); el 201 no está documentado; la tarea se encola una vez. | Pasó |
-| FB-05 | `DELETE /api/tags/{id}/` | Etiqueta creada en la prueba. | 204 | 204 | Cuerpo vacío; el esquema no declara contenido; la fila ya no existe. | Pasó |
+| FB-04 | `POST /api/documents/post_document/` | multipart: PDF de muestra sintético y `title`. | 200 (no 201) | 200 | Esquema definido como `string`; el cuerpo es un UUID válido (id de tarea); el 201 no está documentado; la tarea se encola una vez. | Pasó |
+| FB-05 | `DELETE /api/tags/{id}/` | Etiqueta creada en la prueba. | 204 | 204 | Cuerpo vacío; el esquema no define contenido; la fila ya no existe. | Pasó |
 | FB-06 | `DELETE /api/documents/{id}/` | Documento de muestra con índice de búsqueda temporal. | 204 | 204 | Cuerpo vacío; un `GET` posterior devuelve 404. | Pasó |
 | FB-07 | `POST /api/tags/` | Cuerpo sin `name`. | 400 | 400 | Forma `{campo: [mensajes]}`; contiene `name`; no se crea ninguna etiqueta. | Pasó |
 | FB-08 | `POST /api/documents/post_document/` | multipart sin archivo. | 400 | 400 | Forma `{campo: [mensajes]}` con `document`; no se encola ninguna tarea. | Pasó |
@@ -149,7 +149,7 @@ Cada caso lleva un identificador corto (por ejemplo FB-03 o E2E-05) para seguirl
 | FB-10 | `GET /api/documents/999999/` y `GET /api/tags/999999/` | Identificador inexistente. | 404 | 404 (x2) | Forma del cuerpo `{"detail": <texto>}` sin otras claves. | Pasó |
 | FB-11 | `POST /api/documents/post_document/` | Usuario autenticado sin permiso `add_document`. | 403 (observado) | 403 | Texto `Insufficient permissions`; no se encola tarea. Distinto de 401. | Pasó |
 | FB-12 | `GET /api/documents/` | Error interno inducido dentro de la prueba (ver abajo). | 500 | 500 | El cuerpo no contiene el mensaje de la excepción, ni `Traceback`, ni `RuntimeError`, ni rutas; el número de documentos no cambia. | Pasó |
-| FB-13 | Validador de esquemas | Cargas útiles alteradas a propósito: falta `mime_type`, `id` de tipo incorrecto, `created` (formato `date`) y `modified` (formato `date-time`) con formato incorrecto, `correspondent` de tipo incorrecto, `root_document` con un valor no nulo de tipo incorrecto (no se tolera como excepción declarada). | rechazo | rechazo | Demuestra que el validador sí falla ante un contrato roto, incluida una excepción declarada que deja de ocurrir. | Pasó |
+| FB-13 | Validador de esquemas | Cargas útiles alteradas a propósito: falta `mime_type`, `id` de tipo incorrecto, `created` (formato `date`) y `modified` (formato `date-time`) con formato incorrecto, `correspondent` de tipo incorrecto, `root_document` con un valor no nulo de tipo incorrecto (no se acepta como excepción conocida). | rechazo | rechazo | Demuestra que el validador sí falla ante un contrato roto, incluida una excepción conocida que deja de ocurrir. | Pasó |
 
 **Cómo se induce el 500 (caso FB-12):** se sustituye `DocumentViewSet.get_queryset` por una función que lanza `RuntimeError("lab7-simulated-db-failure-with-secret-marker")`, solo durante esa llamada y dentro del proceso de prueba. El cliente se crea con `raise_request_exception=False`, de modo que se comporta como un cliente HTTP real y recibe la respuesta 500 de Django. La respuesta real fue una página HTML genérica (`Server Error (500)`) sin detalles internos.
 
@@ -190,25 +190,25 @@ Todos los comandos se ejecutaron el 15 de noviembre de 2026 sobre `paperless-ngx
 **Notas de reproducción**
 
 - El nivel B puede ejecutarse con el entorno virtual normal del proyecto en Linux o macOS (`uv sync --group testing`, luego `pytest`).
-- Para registrar los intercambios sanitizados de 4.7 se definió la variable `LAB7_EVIDENCE_FILE`.
+- Para registrar los intercambios de 4.7 sin datos sensibles se definió la variable `LAB7_EVIDENCE_FILE`.
 - `playwright.integration.config.ts` reutiliza un backend ya levantado (`reuseExistingServer: true`): en este equipo el backend corre en WSL y `npm run e2e:backend` usaría el entorno virtual de Linux desde Windows.
 - Playwright arranca `ng serve` con `npm run start:e2e`, por lo que `npm` y un Node 22.22.3 o superior deben estar en el `PATH`.
 - Los registros de la sección 4.8 se generaron con las opciones adicionales `--no-header -W ignore` de pytest, que solo recortan la salida.
 
 ### 4.6 Comportamiento observado del contrato
 
-La suite fija en cada caso el comportamiento real del backend, de modo que cualquier cambio futuro del contrato se detecta. No se modificó ningún archivo de la aplicación.
+Cada caso de la suite deja registrado cómo responde realmente el backend, así que si el contrato cambia, la prueba lo detecta. No se modificó ningún archivo de la aplicación.
 
 | # | Comportamiento observado | Evidencia | Cómo lo cubre la suite |
 | --- | --- | --- | --- |
 | O1 | La carga de documentos responde 200 con el id de la tarea asíncrona (cadena JSON), porque el documento se crea después, durante el procesamiento. | FB-04; el esquema OpenAPI documenta solo `200` de tipo `string`. | Se afirma 200 y se comprueba que el 201 no es el código documentado para la carga. El 201 se cubre con `POST /api/tags/`. |
-| O2 | La validación automática compara cada respuesta con el esquema OpenAPI y precisa tres matices de cómo se publica el esquema: `permissions` solo se incluye con `full_perms=true`; `root_document` es `null` en documentos sin versiones; `document_count` no aparece en la respuesta 201 de una etiqueta porque es una anotación de consulta. | FB-01, FB-02, FB-03. La respuesta real de FB-02 (4.7) trae `"root_document": null` y no trae `permissions`. | Cada matiz es una "excepción declarada" explícita en el código. La prueba exige que siga ocurriendo, de modo que si el contrato cambia se retire la entrada. El comportamiento de la API es el esperado. |
+| O2 | La validación automática compara cada respuesta con el esquema OpenAPI y muestra tres diferencias menores en cómo se publica el esquema: `permissions` solo se incluye con `full_perms=true`; `root_document` es `null` en documentos sin versiones; `document_count` no aparece en la respuesta 201 de una etiqueta porque es una anotación de consulta. | FB-01, FB-02, FB-03. La respuesta real de FB-02 (4.7) trae `"root_document": null` y no trae `permissions`. | Cada diferencia es una "excepción conocida" explícita en el código. La prueba exige que siga ocurriendo, de modo que si el contrato cambia se retire la entrada. El comportamiento de la API es el esperado. |
 | O3 | Un usuario anónimo recibe 401, con `WWW-Authenticate: Token`, y un usuario autenticado sin permiso recibe 403 con un mensaje de texto. | FB-09, FB-11, E2E-04. `PaperlessBasicAuthentication.authenticate_header` devuelve siempre una cabecera, por lo que DRF elige 401. | Se afirman ambos códigos por separado. |
 | O4 | En la interfaz de desarrollo las peticiones no llevan credenciales: con `DEBUG` activo y el `Referer` `http://localhost:4200/`, el backend autentica automáticamente al primer usuario con permisos de staff. | E2E-04: 401 sin `Referer` y 200 con él. | Se documenta como comportamiento de desarrollo; no aplica a producción. |
 | O5 | La subida real de un PDF contra la instancia desechable del nivel C requiere las herramientas OCR del sistema (`unpaper`, `tesseract`, `ghostscript`): `e2e/backend.py` ejecuta Celery en modo inmediato (`CELERY_TASK_ALWAYS_EAGER`), así que la carga procesa el documento dentro del proceso. Esas herramientas no forman parte de este entorno WSL. | Intento manual con `curl` contra el backend desechable; extracto saneado en `logs/06-upload-500-unpaper.txt`. | La subida se cubre en los niveles A y B y, con el servicio OCR real, en la sección 5.6. |
 | O6 | Ante un error interno, el backend responde 500 con la página de error genérica de Django (HTML), sin detalle interno; el detalle queda solo en el registro del servidor. | FB-12. | Se afirma que el cuerpo no filtra información. |
 
-### 4.7 Ejemplos sanitizados de solicitudes, respuestas y pruebas
+### 4.7 Ejemplos de solicitudes, respuestas y pruebas
 
 Datos sintéticos de prueba (sin documentos, claves ni tokens reales). Las respuestas se obtuvieron en la ejecución de 4.5 y se recortaron donde se indica.
 
@@ -265,7 +265,7 @@ GET  /api/documents/ (error interno inducido)      -> 500 <h1>Server Error (500)
 
 **Ejemplo de prueba con validación automática de esquema** (nivel B, `test_api_frontend_backend_contract.py`)
 
-El esquema se obtiene del propio backend (`drf-spectacular`), se busca el esquema declarado para la operación y el código, y se valida la respuesta con `jsonschema`. Se traduce el dialecto OpenAPI 3.0 (`nullable`) a JSON Schema y se activa una comprobación propia de `date-time`, porque `jsonschema` la omite si no hay un paquete opcional instalado. Esa comprobación usa `datetime.fromisoformat` y es tolerante: rechaza `yesterday` o `31/12/2026`, pero acepta cualquier ISO 8601 que Python 3.11 o superior interprete, incluso solo la fecha. El formato `date` lo comprueba `jsonschema` de forma nativa.
+El esquema se obtiene del propio backend (`drf-spectacular`), se busca el esquema definido para la operación y el código, y se valida la respuesta con `jsonschema`. Se traduce el dialecto OpenAPI 3.0 (`nullable`) a JSON Schema y se activa una comprobación propia de `date-time`, porque `jsonschema` la omite si no hay un paquete opcional instalado. Esa comprobación usa `datetime.fromisoformat` y es flexible: rechaza `yesterday` o `31/12/2026`, pero acepta cualquier ISO 8601 que Python 3.11 o superior interprete, incluso solo la fecha. El formato `date` lo comprueba `jsonschema` de forma nativa.
 
 ```python
 def test_fb03_create_tag_returns_201_and_tag_schema(admin_client, openapi, components, record):
@@ -293,7 +293,7 @@ def validate_schema(fragment, instance, components, *, known=()):
     root = {**_to_json_schema(fragment), "components": components}
     validator = Draft202012Validator(root, format_checker=FORMAT_CHECKER)
     errors = list(validator.iter_errors(instance))
-    ...  # cada error se compara con las excepciones declaradas (O2);
+    ...  # cada error se compara con las excepciones conocidas (O2);
          # cualquier otro error, o una excepción que ya no ocurre, hace fallar la prueba
 ```
 
@@ -340,7 +340,7 @@ La documentación OpenAPI que publica el backend es la fuente del esquema contra
 
 1. Revisión del flujo y ejecución de las pruebas de la ACL existentes que no requieren infraestructura externa (las no `live`), incluidas las 330 pruebas .NET sobre mapeo, esquema, duplicados y fallas (5.7).
 2. Siete pruebas nuevas del puente de Paperless contra un broker Valkey real en Docker, con TLS y un usuario ACL, que incluyen dos caídas reales del broker (5.5).
-3. Puesta en marcha del stack local de integración y comprobación, en la base de Paperless, de documentos procesados por el servicio OCR real (5.6).
+3. Arranque del stack local de integración y comprobación, en la base de Paperless, de documentos procesados por el servicio OCR real (5.6).
 
 Además:
 
@@ -359,7 +359,7 @@ Flujo observado en `src/documents/tests/test_ocr_event_bridge_integration.py` y 
 **Contratos.** El catálogo de esquemas y vectores (`document-received.v1`, `ocr-completed.v1`, `ocr-failed.v1`, entre otros) se maneja así:
 
 - Las pruebas lo esperan en `paperless-ngx/specs/ocr-migration-design/contracts`, carpeta ignorada por Git y ausente en este checkout.
-- Se reconstruyó localmente copiando `ocr-service/contracts/catalog`, la copia vendorizada del catálogo según el README del servicio (protegida por `manifest.sha256`).
+- Se reconstruyó localmente copiando `ocr-service/contracts/catalog`, la copia del catálogo que incluye el servicio, según su README (protegida por `manifest.sha256`).
 - No se verificó que sea idéntica al directorio de origen original (ver el fallo de paridad en 5.3).
 - Esta copia no se versiona.
 
@@ -393,7 +393,7 @@ Ejecución del 15 de noviembre de 2026, `paperless-ngx` `sprint-1` en `1397ba0`,
 | --- | --- | --- | --- |
 | Entrega, publicación, puente, transporte, intake y puente firmado | `pytest documents/tests/test_ocr_publication.py documents/tests/test_ocr_delivery.py documents/tests/test_ocr_event_bridge.py documents/tests/test_ocr_transport.py documents/tests/test_ocr_intake.py documents/tests/test_ocr_signed_bridge.py -m "not live" -v` | **448 passed, 14 skipped** en 63,67 s en el registro (97,34 s en la Figura 10). Los 14 omitidos son pruebas específicas de PostgreSQL. | `logs/04-acl-non-live.log` |
 | Aplicación del resultado al documento | `pytest documents/tests/test_ocr_canonical_application.py documents/tests/test_ocr_application_process.py documents/tests/test_ocr_application_recovery.py -m "not live" -v` | **64 passed**, 8 deselected (marcadas `live`) en 22,25 s. Las 64 provienen de `test_ocr_canonical_application.py` y `test_ocr_application_recovery.py`; las 8 omitidas son todas de `test_ocr_application_process.py`, que está marcado `live` completo (5.4). | `logs/05-acl-application-non-live.log` |
-| Pruebas seleccionadas con `-k ocr` (no `live`) y la paridad de contratos | `pytest documents/tests paperless/tests/ocr_contracts -m "not live" -k ocr -q` | **1641 passed, 14 skipped, 1 failed** en 137,25 s. Incluye las 5 pruebas del ensayo de la Actividad 2. La fallida es `test_ocr_contract_parity.py::test_source_revision_matches_the_service_pin` (explicada abajo). | `logs/08-acl-wide-non-live.log` |
+| Pruebas seleccionadas con `-k ocr` (no `live`) y la paridad de contratos | `pytest documents/tests paperless/tests/ocr_contracts -m "not live" -k ocr -q` | **1641 passed, 14 skipped, 1 failed** en 137,25 s. Incluye las 5 pruebas de migración de la Actividad 2. La fallida es `test_ocr_contract_parity.py::test_source_revision_matches_the_service_pin` (explicada abajo). | `logs/08-acl-wide-non-live.log` |
 
 Ejecución real del primer grupo (`logs/04-acl-non-live.log`). La captura usa la opción `-q`, por eso muestra un punto por prueba en lugar de cada nombre; las `s` son las 14 omitidas. El segundo grupo, la aplicación del resultado al documento, dio **64 passed, 8 deselected** (`logs/05-acl-application-non-live.log`).
 
@@ -432,7 +432,7 @@ Archivo: `src/documents/tests/test_ocr_real_broker_lab7.py` (nuevo, marcado `liv
 | BR-03 | Resultado duplicado | Dos entradas idénticas en el stream producen un único recibo lógico y ambas quedan confirmadas. | Pasó |
 | BR-04 | Payload inválido | Un JSON malformado va al stream de mensajes muertos con la razón `MALFORMED_JSON`, sin su contenido; el original se confirma y el recibo de cuarentena no guarda el cuerpo. | Pasó |
 | BR-05 | Consumidor que cae sin confirmar | Un primer consumidor lee la entrada y no la confirma (`XPENDING` = 1); otro consumidor la recupera tras `reclaim_after_ms` y queda un solo recibo. | Pasó |
-| BR-06 | Caída del broker con un solo envío | El resultado es `exhausted`, el stream queda vacío tras reiniciar el broker y una nueva llamada a `publish` sigue en `exhausted`: la solicitud no se reenvía a ciegas. | Pasó |
+| BR-06 | Caída del broker con un solo envío | El resultado es `exhausted`, el stream queda vacío tras reiniciar el broker y una nueva llamada a `publish` sigue en `exhausted`: la solicitud no se reenvía automáticamente. | Pasó |
 | BR-07 | Caída del broker con política de reintentos | Con hasta 8 envíos y reinicio del broker a los 1,5 s, la publicación termina `confirmed`, con al menos 2 envíos y una sola entrada en el stream con el cuerpo exacto. | Pasó |
 
 Ejecución real (`logs/09-acl-real-valkey-broker.log`):
@@ -517,7 +517,7 @@ Esta es la parte del laboratorio sobre **validar esquema y mapeo de payloads ent
 | Resultado válido y traducción al modelo legado | `HappyPathTests` (2): `ProcessDocumentAsync_ReturnsTranslatedLegacyResult`, `ProcessDocumentAsync_UploadsInputAndCleansUpOnSuccess` | El resultado del servicio se traduce al resultado que espera el legado y se limpian los objetos temporales. |
 | Payload inválido | `IdempotencyTests.CompletionWithoutOutcome_IsRejectedAsInvalid`, `FailureAndTimeoutTests.AnnouncedArchiveWithoutBytes_ReturnsArchiveMissing`; `G5ConnectorTests` (43), entre ellas el rechazo de formas de operación inválidas | Un resultado incompleto o con archivo anunciado sin bytes se rechaza con un error tipado. |
 | Evento duplicado | `IdempotencyTests.RedeliveredCompletion_IsRejectedAsDuplicate` | Una finalización reentregada se rechaza como duplicado. |
-| Falla de servicio y reintentos acotados | `FailureAndTimeoutTests` (4): `ThrowingService_ReturnsServiceUnavailable`, `SlowService_ReturnsTimeoutAfterBoundedRetries`, `FailedOutcome_MapsToTypedFailure` | Un servicio caído o lento produce un fallo controlado y tipado tras reintentos acotados; un resultado fallido se traduce a un fallo tipado. |
+| Falla de servicio y reintentos limitados | `FailureAndTimeoutTests` (4): `ThrowingService_ReturnsServiceUnavailable`, `SlowService_ReturnsTimeoutAfterBoundedRetries`, `FailedOutcome_MapsToTypedFailure` | Un servicio caído o lento produce un fallo controlado y tipado tras reintentos limitados; un resultado fallido se traduce a un fallo tipado. |
 
 Ejecución real (`logs/11-acl-dotnet-tests.log`; la captura muestra el final de la salida):
 
@@ -527,7 +527,7 @@ El resto de las 330 pruebas (`Configuration*`, `G5*`, `G4IntakeTests`, `Historic
 
 ## 6. Actividad #2 - Migración de datos (OCR)
 
-Lo que se migra son los resultados OCR de los documentos que Paperless ya tiene, del OCR legado al servicio OCR, sin tocar los archivos originales. La estrategia elegida es expand, migrate y contract, y sus mecánicas se ensayaron con datos sintéticos desechables. No se migró ningún dato real ni se ejecutó el servicio OCR real; los pasos que dependen de él se indican como no ensayados.
+Lo que se migra son los resultados OCR de los documentos que Paperless ya tiene, del OCR legado al servicio OCR, sin tocar los archivos originales. La estrategia elegida es expand, migrate y contract, y su funcionamiento se probó con datos sintéticos desechables. No se migró ningún dato real ni se ejecutó el servicio OCR real; los pasos que dependen de él se indican como no probados.
 
 ### 6.1 Alcance, datos y estrategia elegida
 
@@ -541,9 +541,9 @@ Lo que se migra son los resultados OCR de los documentos que Paperless ya tiene,
 | Por qué no dual-write | El servicio OCR no persiste en la base de Paperless: no hay dos almacenes que mantener sincronizados. Un dual-write duplicaría la escritura de `content` sin beneficio y complicaría la reversión. |
 | Cómo conviven las rutas | Con las variables de entorno sin definir (los booleanos se leen como falso salvo que se activen) el OCR legado procesa todo. La ruta nueva solo actúa sobre documentos admitidos explícitamente. Variables presentes en `paperless/settings/__init__.py`: `OCR_SERVICE_MICROSERVICE`, `PAPERLESS_OCR_G1_ENABLED`, `PAPERLESS_OCR_I7_APPLICATION_ENABLED` y `PAPERLESS_OCR_I7_DOCUMENT_IDS` (lista de documentos admitidos). Activar la aplicación sin la coordinación G1 hace que Django falle al arrancar con `ImproperlyConfigured`. |
 
-### 6.2 Cómo se hizo: fases y ensayo
+### 6.2 Cómo se hizo: fases y prueba
 
-El ensayo está en `src/documents/tests/test_ocr_data_migration_rehearsal.py` (commit `a9b66b3` de la rama `lab-7-integration-test`, 5 pruebas).
+La prueba de migración está en `src/documents/tests/test_ocr_data_migration_rehearsal.py` (commit `a9b66b3` de la rama `lab-7-integration-test`, 5 pruebas).
 
 - Comando, desde `paperless-ngx/src`: `pytest documents/tests/test_ocr_data_migration_rehearsal.py -v`.
 - Resultado del 15 de noviembre de 2026 sobre `paperless-ngx` `sprint-1` en `1397ba0`: **5 passed en 12,77 s** (`logs/07-activity2-rehearsal.log`, Figura 22).
@@ -552,7 +552,7 @@ El ensayo está en `src/documents/tests/test_ocr_data_migration_rehearsal.py` (c
 
 #### Preparación
 
-Antes de cambiar nada se dejan las banderas de OCR apagadas, se comprueba con `manage.py showmigrations documents` que están aplicadas las migraciones hasta la `0026` y se toma un respaldo: copia de la base de datos (SQLite o `pg_dump`), de la carpeta de medios y `manage.py document_exporter <destino>`. Sobre ese estado se registra la línea base: conteo de documentos, SHA-256 de los originales, `archive_checksum`, texto actual y un resumen de las columnas heredadas. Esta fase no se ensayó con comandos de operador; en la prueba se reproduce con funciones auxiliares (`snapshot` y `legacy_row_digest`) y una instantánea.
+Antes de cambiar nada se dejan las banderas de OCR apagadas, se comprueba con `manage.py showmigrations documents` que están aplicadas las migraciones hasta la `0026` y se toma un respaldo: copia de la base de datos (SQLite o `pg_dump`), de la carpeta de medios y `manage.py document_exporter <destino>`. Sobre ese estado se registra la línea base: conteo de documentos, SHA-256 de los originales, `archive_checksum`, texto actual y un resumen de las columnas heredadas. Esta fase no se probó con comandos de operador; en la prueba se reproduce con funciones auxiliares (`snapshot` y `legacy_row_digest`) y una instantánea.
 
 #### Expand
 
@@ -560,15 +560,15 @@ Se aplican las migraciones `0027` a `0029` con `manage.py migrate documents 0029
 
 #### Backfill
 
-El backfill va por documento y en lotes: se registra la solicitud (`register_application`), se prepara y comprueba el resultado (`stage_materialized_result`) y se aplica con la tarea `update_document_content_maybe_archive_file`, que por línea de comandos equivale a `manage.py ocr_reprocess_apply --request-id <uuid>`. Antes de aplicar puede compararse el resultado con el del OCR legado con `manage.py ocr_compare --request-id <uuid> --reference <archivo> --catalog <ruta>`; exige el conector G5 con la comparación habilitada (si no, falla con `COMPARISON_DISABLED`) y no se ensayó.
+El backfill va por documento y en lotes: se registra la solicitud (`register_application`), se prepara y comprueba el resultado (`stage_materialized_result`) y se aplica con la tarea `update_document_content_maybe_archive_file`, que por línea de comandos equivale a `manage.py ocr_reprocess_apply --request-id <uuid>`. Antes de aplicar puede compararse el resultado con el del OCR legado con `manage.py ocr_compare --request-id <uuid> --reference <archivo> --catalog <ruta>`; exige el conector G5 con la comparación habilitada (si no, falla con `COMPARISON_DISABLED`) y no se probó.
 
 En MIG-02 se usan 5 documentos: tras preparar los resultados ningún documento cambió y las 5 solicitudes están en `ready`; tras el backfill hay 5 en `applied` y la verificación no encuentra violaciones; repetir el backfill no cambia nada ni crea solicitudes.
 
-Un fallo no detiene el lote. En MIG-03 se induce un error al generar la miniatura del tercer documento: los otros cuatro se aplican y verifican, el fallido queda intacto con su solicitud en `recovery_required`, y repetir el lote lo rechaza con `I7_APPLICATION_NOT_READY` sin alterar a los demás. `manage.py ocr_reconcile application-inspect <document_id>` lista la solicitud retenida. Para resolverla existe `application-resolve <request_id> --owner-token <uuid> --disposition confirm_complete|abandon_before_effects --operator-user <id> --reference <ref>`; `application-retry` solo aplica a solicitudes en `waiting`, `ready` u `outcome_unknown` con el dueño detenido. En el ensayo solo se ejecutó `application-inspect`.
+Un fallo no detiene el lote. En MIG-03 se induce un error al generar la miniatura del tercer documento: los otros cuatro se aplican y verifican, el fallido queda intacto con su solicitud en `recovery_required`, y repetir el lote lo rechaza con `I7_APPLICATION_NOT_READY` sin alterar a los demás. `manage.py ocr_reconcile application-inspect <document_id>` lista la solicitud pendiente. Para resolverla existe `application-resolve <request_id> --owner-token <uuid> --disposition confirm_complete|abandon_before_effects --operator-user <id> --reference <ref>`; `application-retry` solo aplica a solicitudes en `waiting`, `ready` u `outcome_unknown` con el dueño detenido. En la prueba solo se ejecutó `application-inspect`.
 
 #### Verificación
 
-Cada lote se verifica con las comprobaciones de 6.4. En el ensayo las hace la función `verify()`, que en esencia es:
+Cada lote se verifica con las comprobaciones de 6.4. En la prueba las hace la función `verify()`, que básicamente es:
 
 ```python
 for document in documents:
@@ -583,11 +583,11 @@ for document in documents:
 
 #### Cutover
 
-La aplicación se habilita para la cohorte aprobada y se amplía por incrementos, en una ventana de baja actividad y con la admisión de trabajo nuevo congelada fuera de ella. Participan un operador de migración, un aprobador de datos que autoriza continuar o revertir y un observador que revisa métricas y registros; los nombres los define el equipo. Los tamaños de lote y las ventanas son propuestas: el ensayo usó 5 documentos y no se midieron tiempos.
+La aplicación se habilita para la cohorte aprobada y se amplía por incrementos, en una ventana de baja actividad y con la admisión de trabajo nuevo congelada fuera de ella. Participan un operador de migración, un aprobador de datos que autoriza continuar o revertir y un observador que revisa métricas y registros; los nombres los define el equipo. Los tamaños de lote y las ventanas son propuestas: la prueba usó 5 documentos y no se midieron tiempos.
 
 La activación depende de las variables de 6.1 y además exige el conector G5 habilitado (`PAPERLESS_OCR_G5_CONNECTOR_ENABLED`), identificadores de documento positivos y, salvo perfil general, los resúmenes de entrada sintéticos, con la bandera de la ACL apagada (`paperless/settings/__init__.py`, alrededor de las líneas 954 a 1050). Si `OCR_SERVICE_MICROSERVICE` está definida, `PAPERLESS_OCR_I7_APPLICATION_ENABLED` se ignora y la activación se deriva del perfil general o de la lista de documentos.
 
-Para pausar un documento se usa `manage.py ocr_reconcile application-freeze <document_id>`. Mientras esté congelado, registrar una solicitud nueva falla con `G1_ADMISSION_FROZEN`, así que se congela después de registrar las solicitudes del lote o solo como parada; se reanuda con `application-unfreeze <document_id> --operator-user <id> --reference <ref>`. MIG-04 comprueba que el congelado marca la admisión como congelada, que una solicitud nueva se rechaza con `G1_ADMISSION_FROZEN` y que, tras reanudar, vuelve a admitirse y queda en `ready`. La conmutación real de las banderas no se ensayó.
+Para pausar un documento se usa `manage.py ocr_reconcile application-freeze <document_id>`. Mientras esté congelado, registrar una solicitud nueva falla con `G1_ADMISSION_FROZEN`, así que se congela después de registrar las solicitudes del lote o solo como parada; se reanuda con `application-unfreeze <document_id> --operator-user <id> --reference <ref>`. MIG-04 comprueba que el congelado marca la admisión como congelada, que una solicitud nueva se rechaza con `G1_ADMISSION_FROZEN` y que, tras reanudar, vuelve a admitirse y queda en `ready`. La conmutación real de las banderas no se probó.
 
 #### Rollback
 
@@ -595,9 +595,9 @@ Si se cumple un criterio de parada (6.5) se baja por los niveles de 6.7. En MIG-
 
 #### Contract
 
-La ruta OCR legada y las banderas se retiran solo tras vencer la ventana de reversión y mantenerse los criterios de 6.5. El expand no se revierte: las tablas del libro de registro se conservan como trazabilidad. Esta fase no se ensayó.
+La ruta OCR legada y las banderas se retiran solo tras vencer la ventana de reversión y mantenerse los criterios de 6.5. El expand no se revierte: las tablas del libro de registro se conservan como registro. Esta fase no se probó.
 
-![Figura 22: ejecución real del ensayo de migración de datos del OCR: 5 pruebas aprobadas](images/lab07/19-terminal-migracion.png)
+![Figura 22: ejecución real de la prueba de migración de datos del OCR: 5 pruebas aprobadas](images/lab07/19-terminal-migracion.png)
 
 ### 6.3 Idempotencia y backfill
 
@@ -606,14 +606,14 @@ Mecanismos presentes en el código (`ocr_coordination_models.py`, `ocr_applicati
 - **Clave de idempotencia:** `OcrApplication` usa el `request_id` como clave primaria, `origin_reference` es único y existe una restricción única `(target, generation)`.
 - **Enlace con la entrada:** `stage_materialized_result` rechaza un resultado cuyo `request_id`, `generation` o `input_digest` (checksum de la entrada) no coincida con la solicitud (`I7_RESULT_BINDING`).
 - **Máquina de estados:** `waiting`, `ready`, `applying`, `applied`, `superseded`, `authorization_denied`, `quarantined`, `outcome_unknown` y `recovery_required`.
-- **Repetición segura:** si la aplicación ya está en `applied`, la tarea no hace nada. Si está en un estado de fallo, se rechaza con `I7_APPLICATION_NOT_READY` y no se reintenta a ciegas; la recuperación exige una acción de operador con `ocr_reconcile`.
-- **Selección y orden del backfill (propuesta):** documentos elegibles ordenados por identificador, en lotes, registrando por documento la solicitud y su estado. Los cambios concurrentes los protege el bloqueo de propiedad de la coordinación (`OcrMutationTarget`); su comportamiento bajo carga concurrente **no se ensayó**.
+- **Repetición segura:** si la aplicación ya está en `applied`, la tarea no hace nada. Si está en un estado de fallo, se rechaza con `I7_APPLICATION_NOT_READY` y no se reintenta automáticamente; la recuperación exige una acción de operador con `ocr_reconcile`.
+- **Selección y orden del backfill (propuesta):** documentos elegibles ordenados por identificador, en lotes, registrando por documento la solicitud y su estado. Los cambios concurrentes los protege el bloqueo de propiedad de la coordinación (`OcrMutationTarget`); su comportamiento bajo carga concurrente **no se probó**.
 
-Comportamiento observado en el ensayo: ejecutar el mismo lote dos veces no cambia ningún dato; un fallo deja el documento intacto y la aplicación en `recovery_required`; un nuevo intento del lote rechaza ese documento y respeta los demás (6.2).
+Comportamiento observado en la prueba: ejecutar el mismo lote dos veces no cambia ningún dato; un fallo deja el documento intacto y la aplicación en `recovery_required`; un nuevo intento del lote rechaza ese documento y respeta los demás (6.2).
 
 ### 6.4 Verificación y consistencia
 
-| Comprobación | Cómo | Implementada en el ensayo |
+| Comprobación | Cómo | Implementada en la prueba |
 | --- | --- | --- |
 | Número de documentos | `Document.objects.count()` antes y después. | Sí |
 | Originales intactos | SHA-256 del archivo original antes y después. | Sí |
@@ -621,7 +621,7 @@ Comportamiento observado en el ensayo: ejecutar el mismo lote dos veces no cambi
 | PDF de archivo coherente | `archive_checksum` coincide con el SHA-256 del PDF en disco. | Sí |
 | Estado de las solicitudes | Todas en `applied`; las demás, listadas para el operador. | Sí |
 | Columnas heredadas | Resumen SHA-256 de `pk`, `title`, `content`, `checksum` y `archive_checksum` antes de expandir y después de expandir y revertir. | Sí |
-| Índice de búsqueda | Cada documento migrado aparece al buscar su texto nuevo. | No (la prueba usa un doble del índice en el ensayo); existe una prueba del repositorio con el índice real (5.2) |
+| Índice de búsqueda | Cada documento migrado aparece al buscar su texto nuevo. | No (la prueba usa un doble del índice); existe una prueba del repositorio con el índice real (5.2) |
 | Permisos y propietario | `owner` y permisos idénticos antes y después. | No |
 | Equivalencia con el OCR legado | `ocr_compare` por documento. | No (requiere el servicio OCR) |
 
@@ -632,7 +632,7 @@ La migración de una cohorte se acepta solo si se cumplen todos:
 1. Cero documentos perdidos o duplicados, y cero originales modificados.
 2. Todo documento aplicado cumple las comprobaciones de 6.4 (texto, `archive_checksum`, estado `applied`).
 3. Una segunda ejecución del backfill no cambia ningún dato.
-4. Todo documento fallido queda sin cambios, con su solicitud retenida y visible para el operador.
+4. Todo documento fallido queda sin cambios, con su solicitud pendiente y visible para el operador.
 5. El rollback de la cohorte restaura exactamente la instantánea previa y una repetición posterior no la sobrescribe.
 6. Las métricas de calidad del laboratorio 3 (consistencia de resultados frente al legado, tasa de fallback, antigüedad de trabajos pendientes) están dentro de los umbrales acordados. Esos umbrales son objetivos de diseño y no se midieron aquí.
 
@@ -649,42 +649,42 @@ Se detiene la migración y se pasa a la reversión (6.7) ante cualquiera de esto
 
 | Riesgo | Mitigación | Estado del control |
 | --- | --- | --- |
-| Pérdida o alteración de contenido por un lote defectuoso | Respaldo previo, instantánea por documento, lotes pequeños y parada ante el primer criterio incumplido. | Instantánea y restauración ensayadas con datos sintéticos; respaldo real no ensayado |
-| Aplicación duplicada o tardía de un resultado | Clave idempotente, estado `applied` y restricción `(target, generation)`. | Ensayado (MIG-02, MIG-05) |
-| Falla a mitad de lote | Aislamiento por documento, estado `recovery_required` y `ocr_reconcile`. | Ensayado con una falla inducida (MIG-03); la recuperación posterior del documento fallido no se ensayó |
-| Archivo y base de datos inconsistentes | Checksum del PDF comprobado contra el archivo y escritura dentro de la transacción de Paperless. | Comprobado en el ensayo (MIG-02) |
-| Resultado distinto del OCR legado | `ocr_compare` y ejecución en sombra antes de aplicar. | No ensayado |
-| Reversión incompleta | Tres niveles (6.7) y verificación posterior. | Niveles 1, 2 y 3 ensayados por separado |
-| Exposición de documentos o permisos | Credenciales separadas, permisos mínimos y comprobación de `owner` y permisos antes y después. | No ensayado |
+| Pérdida o alteración de contenido por un lote defectuoso | Respaldo previo, instantánea por documento, lotes pequeños y parada ante el primer criterio incumplido. | Instantánea y restauración probadas con datos sintéticos; respaldo real no probado |
+| Aplicación duplicada o tardía de un resultado | Clave idempotente, estado `applied` y restricción `(target, generation)`. | Probado (MIG-02, MIG-05) |
+| Falla a mitad de lote | Aislamiento por documento, estado `recovery_required` y `ocr_reconcile`. | Probado con una falla inducida (MIG-03); la recuperación posterior del documento fallido no se probó |
+| Archivo y base de datos inconsistentes | Checksum del PDF comprobado contra el archivo y escritura dentro de la transacción de Paperless. | Comprobado en la prueba (MIG-02) |
+| Resultado distinto del OCR legado | `ocr_compare` y ejecución en sombra antes de aplicar. | No probado |
+| Reversión incompleta | Tres niveles (6.7) y verificación posterior. | Niveles 1, 2 y 3 probados por separado |
+| Exposición de documentos o permisos | Credenciales separadas, permisos mínimos y comprobación de `owner` y permisos antes y después. | No probado |
 
 ### 6.7 Reversión
 
-| Nivel | Cuándo | Acción | Ensayado |
+| Nivel | Cuándo | Acción | Probado |
 | --- | --- | --- | --- |
 | 1. Detener trabajo nuevo | Ante cualquier criterio de parada | Apagar las banderas y congelar la admisión (`ocr_reconcile application-freeze`) | Sí, congelar y reanudar (MIG-04) |
-| 2. Revertir datos | Resultado incorrecto o inconsistente | Restaurar `content`, `archive_checksum`, `archive_filename`, PDF de archivo y miniatura desde el respaldo o la instantánea; conservar las filas `OcrApplication` como evidencia. Una repetición posterior no las vuelve a aplicar porque están en `applied`; para migrar de nuevo ese documento se necesita una nueva solicitud con otra generación, lo cual **no se ensayó**. | Sí, con instantánea en la prueba (MIG-05) |
-| 3. Revertir el esquema | Solo si no se necesita el libro de registro | `manage.py migrate documents 0026_alter_document_archive_checksum_and_more`. Elimina las seis tablas OCR y su trazabilidad: exportar antes lo que deba conservarse. | Sí (MIG-01), con datos heredados intactos |
+| 2. Revertir datos | Resultado incorrecto o inconsistente | Restaurar `content`, `archive_checksum`, `archive_filename`, PDF de archivo y miniatura desde el respaldo o la instantánea; conservar las filas `OcrApplication` como evidencia. Una repetición posterior no las vuelve a aplicar porque están en `applied`; para migrar de nuevo ese documento se necesita una nueva solicitud con otra generación, lo cual **no se probó**. | Sí, con instantánea en la prueba (MIG-05) |
+| 3. Revertir el esquema | Solo si no se necesita el libro de registro | `manage.py migrate documents 0026_alter_document_archive_checksum_and_more`. Elimina las seis tablas OCR y su historial: exportar antes lo que deba conservarse. | Sí (MIG-01), con datos heredados intactos |
 
 ### 6.8 Límites de esta estrategia
 
-- El servicio OCR real, el broker y el almacén de trabajos PostgreSQL del servicio (`OcrService.Database.Migrate`) no se ensayaron.
+- El servicio OCR real, el broker y el almacén de trabajos PostgreSQL del servicio (`OcrService.Database.Migrate`) no se probaron.
 - Los resultados del servicio son sintéticos; no se evalúa la calidad del OCR.
-- La cohorte del ensayo es de 5 documentos; no se midieron tiempos, volúmenes ni concurrencia, por lo que el tamaño de lote y la ventana son propuestas a calibrar.
+- La cohorte de la prueba es de 5 documentos; no se midieron tiempos, volúmenes ni concurrencia, por lo que el tamaño de lote y la ventana son propuestas a calibrar.
 - Se probó SQLite; PostgreSQL no.
 
 ## 7. Reflexión y participación
 
 ### Aprendizajes clave
 
-- Separar lo real de lo simulado cambia lo que una prueba demuestra. Una prueba con `HttpTestingController` o con un cliente de broker simulado valida el comportamiento del cliente, no la comunicación. Por eso las pruebas se organizaron por nivel y cada una declara sus dependencias reales y simuladas.
-- La validación automática de esquemas muestra lo que la lectura no ve. Al comparar cada respuesta con el esquema OpenAPI del backend se identificaron tres matices (`permissions`, `root_document` y `document_count`). Quedaron como excepciones explícitas en la prueba, que falla si dejan de ocurrir.
+- Separar lo real de lo simulado cambia lo que una prueba demuestra. Una prueba con `HttpTestingController` o con un cliente de broker simulado valida el comportamiento del cliente, no la comunicación. Por eso las pruebas se organizaron por nivel y cada una indica sus dependencias reales y simuladas.
+- La validación automática de esquemas muestra lo que la lectura no ve. Al comparar cada respuesta con el esquema OpenAPI del backend se encontraron tres diferencias menores (`permissions`, `root_document` y `document_count`). Quedaron como excepciones explícitas en la prueba, que falla si dejan de ocurrir.
 - Los códigos HTTP reales no siempre son los esperados. La carga de documentos responde 200 y no 201, porque el documento aún no existe al responder; el anónimo recibe 401 y el usuario sin permiso, 403.
-- La idempotencia y la recuperación están en el diseño de la aplicación del resultado OCR. Una solicitud ya aplicada no se vuelve a aplicar, y una fallida queda retenida para el operador en lugar de reintentarse a ciegas. El broker real confirmó el mismo criterio: tras una caída con un solo envío disponible la publicación queda agotada y no se reenvía.
+- La idempotencia y la recuperación están en el diseño de la aplicación del resultado OCR. Una solicitud ya aplicada no se vuelve a aplicar, y una fallida queda pendiente para el operador en lugar de reintentarse automáticamente. El broker real confirmó el mismo criterio: tras una caída con un solo envío disponible la publicación queda agotada y no se reenvía.
 - La activación parcial se rechaza al arrancar. El servicio OCR no arranca con banderas incoherentes, sin su clave de firma, con una clave legible por otros ni sin el esquema de su base. Cada causa apareció por separado y obligó a resolverla, lo que evita un estado a medias en el stack.
 
 ### Participación individual
 
-- **Cristian Galeano:** elaboró las pruebas de integración del laboratorio: la suite HTTP con validación automática de esquemas, las pruebas del cliente Angular y de interfaz y backend reales, las pruebas del puente de Paperless contra un broker Valkey real en Docker y la ejecución de las pruebas de la ACL. Diseñó y ensayó la estrategia de migración de datos del OCR con sus fases de ejecución y reversión, preparó el entorno de ejecución (WSL, Docker y el stack local con el servicio OCR) y redactó el laboratorio 7 en su conjunto con sus evidencias.
+- **Cristian Galeano:** elaboró las pruebas de integración del laboratorio: la suite HTTP con validación automática de esquemas, las pruebas del cliente Angular y de interfaz y backend reales, las pruebas del puente de Paperless contra un broker Valkey real en Docker y la ejecución de las pruebas de la ACL. Diseñó y probó la estrategia de migración de datos del OCR con sus fases de ejecución y reversión, preparó el entorno de ejecución (WSL, Docker y el stack local con el servicio OCR) y redactó el laboratorio 7 en su conjunto con sus evidencias.
 
 ## Recursos
 
