@@ -36,29 +36,29 @@ Los criterios de aceptación y de parada de la migración de datos están en la 
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | Tests frontend ↔ backend     | Endpoints críticos cubiertos; códigos 200, 201, 204, 400, 401, 404 y 500 probados; esquemas validados automáticamente; ejemplos claros.      | Sección 4                         |
 | Tests backend moderno ↔ ACL  | Eventos de entrada y salida y HTTP probados; mapeo verificado con ejemplos reales; fallos inducidos manejados; broker real o Testcontainers. | Sección 5                         |
-| Migración de datos           | Estrategia bien definida; backfill e idempotencia; plan claro de cutover.                                                                    | Secciones 6 y 7                   |
+| Migración de datos           | Estrategia bien definida; backfill e idempotencia; plan claro de cutover.                                                                    | Sección 6 |
 | Documentación y organización | Documento completo con las evidencias incluidas.                                                                                                   | Secciones 4 a 6 y `images/lab07/` |
-| Participación y reflexión    | Todos participan; reflexiones consistentes.                                                                                                  | Sección 9                         |
+| Participación y reflexión    | Todos participan; reflexiones consistentes.                                                                                                  | Sección 7 |
 
 
 ## 2. Resumen
 
-Se construyó una suite de pruebas de integración en tres niveles para el flujo frontend ↔ backend, se probó la integración backend ↔ ACL contra un broker Valkey real en Docker y con las pruebas .NET de la propia ACL, y se diseñó y ensayó con datos sintéticos una estrategia de migración de los resultados OCR. La validación de esquemas es automática: cada respuesta se compara con el esquema OpenAPI que publica el backend, y esa comparación ya precisó tres matices entre el esquema publicado y las respuestas (sección 4.6).
+Se construyó una suite de pruebas de integración en tres niveles para el flujo frontend ↔ backend, se probó la integración backend ↔ ACL contra un broker Valkey real en Docker y con las pruebas .NET de la propia ACL, y se diseñó y ensayó con datos sintéticos una estrategia de migración de los resultados OCR. La validación de esquemas es automática: cada respuesta se compara con el esquema OpenAPI que publica el backend, y con esa comparación quedaron fijados tres matices del esquema publicado (sección 4.6).
 
-| Componente | Pruebas | Resultado | Dependencias reales y simuladas |
-| --- | --- | --- | --- |
-| Frontend ↔ backend, HTTP con esquema (nivel B) | 19 | 19 pasaron | Django, DRF y base de datos reales; broker de Celery simulado |
-| Cliente Angular (nivel A) | 11 | 11 pasaron | Respuestas HTTP simuladas |
-| Interfaz y backend reales (nivel C) | 5 | 5 pasaron | Chromium, Angular y Django reales; sin carga de documentos |
-| ACL .NET: mapeo, esquema, duplicados y fallas | 330 | 330 pasaron (Linux) | ACL real; servicio OCR y almacén de trabajos simulados |
-| Puente de Paperless con **broker real** (Valkey en Docker, TLS y ACL) | 7 | 7 pasaron, con 2 caídas reales del broker | Broker, publicador y consumidor reales; servicio OCR simulado |
-| Pruebas OCR y ACL existentes de Paperless, sin infraestructura externa | 448 + 64 | Pasaron; 14 omitidas (PostgreSQL) | Base de datos y contratos reales; cliente del broker simulado |
-| Ensayo de migración (expand, backfill, falla, rollback) | 5 | 5 pasaron | Migraciones y ruta de aplicación OCR reales; resultado del servicio sintético |
-| Flujo real Paperless, ACL y servicio OCR en el stack local de Docker | Estado registrado en la base de Paperless | 2 admisiones `applied` y 2 recibos `received`; 2 documentos con contenido extraído | Todo real (sección 5.6) |
+| Componente                                                             | Pruebas                                   | Resultado                                                                          | Dependencias reales y simuladas                                               |
+| ---------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Frontend ↔ backend, HTTP con esquema (nivel B)                         | 19                                        | 19 pasaron                                                                         | Django, DRF y base de datos reales; broker de Celery simulado                 |
+| Cliente Angular (nivel A)                                              | 11                                        | 11 pasaron                                                                         | Respuestas HTTP simuladas                                                     |
+| Interfaz y backend reales (nivel C)                                    | 5                                         | 5 pasaron                                                                          | Chromium, Angular y Django reales; sin carga de documentos                    |
+| ACL .NET: mapeo, esquema, duplicados y fallas                          | 330                                       | 330 pasaron (Linux)                                                                | ACL real; servicio OCR y almacén de trabajos simulados                        |
+| Puente de Paperless con **broker real** (Valkey en Docker, TLS y ACL)  | 7                                         | 7 pasaron, con 2 caídas reales del broker                                          | Broker, publicador y consumidor reales; servicio OCR simulado                 |
+| Pruebas OCR y ACL existentes de Paperless, sin infraestructura externa | 448 + 64                                  | Pasaron; 14 omitidas (PostgreSQL)                                                  | Base de datos y contratos reales; cliente del broker simulado                 |
+| Ensayo de migración (expand, backfill, falla, rollback)                | 5                                         | 5 pasaron                                                                          | Migraciones y ruta de aplicación OCR reales; resultado del servicio sintético |
+| Flujo real Paperless, ACL y servicio OCR en el stack local de Docker   | Estado registrado en la base de Paperless | 2 admisiones `applied` y 2 recibos `received`; 2 documentos con contenido extraído | Todo real (sección 5.6)                                                       |
 
-**¿Pasan todas las pruebas de integración ejecutadas?** Sí, con dos excepciones declaradas: una prueba de paridad de contratos falla en la corrida amplia (1 de 1642) porque el catálogo de contratos se reconstruyó localmente (sección 5.3), y cuatro pruebas .NET fallan en Windows por una dependencia de Linux y pasan en el contenedor Linux (sección 5.7). No se ejecutaron las 16 pruebas `live` del puente con servicio .NET real ni las 8 de recuperación tras `SIGKILL` (sección 5.4).
+**¿Pasan todas las pruebas de integración ejecutadas?** Sí, con dos salvedades: una prueba de paridad de contratos falla en la corrida amplia (1 de 1642) porque el catálogo de contratos se reconstruyó localmente (sección 5.3), y cuatro pruebas .NET fallan en Windows por una dependencia de Linux y pasan en el contenedor Linux (sección 5.7). No se ejecutaron las 16 pruebas `live` del puente con servicio .NET real ni las 8 de recuperación tras `SIGKILL` (sección 5.4).
 
-**Evidencias.** Veintidós capturas originales de la aplicación y de la terminal en ejecución (Figuras 1 a 22) distribuidas en las secciones 4, 5 y 6 junto a cada ejecución, y doce registros de ejecución, con su comando, fecha y SHA-256, en `images/lab07/`.
+**Evidencias.** Son veintidós capturas de la aplicación y de la terminal (Figuras 1 a 22), repartidas por las secciones 4, 5 y 6 junto a cada ejecución, y doce registros de ejecución con su comando, fecha y SHA-256 en `images/lab07/`.
 
 ## 3. Punto de partida
 
@@ -74,7 +74,7 @@ Se construyó una suite de pruebas de integración en tres niveles para el flujo
 - Flujo crítico de la Actividad #1: carga y consulta de documentos, más la creación y eliminación de recursos reales de la API REST v10 de Paperless (sección 4.3).
 - Entorno de prueba aislado y desechable (bases de datos y directorios temporales, datos sintéticos). Detalle en la sección 4.2.
 - Validación de esquemas con `jsonschema` 4.26.0, que ya es dependencia transitiva de `drf-spectacular` en `uv.lock`; no se añadió ninguna dependencia al proyecto.
-- Actividad #2: estrategia principal expand-migrate-contract sobre el enrutamiento Strangler Fig del laboratorio 3, ensayada con datos sintéticos (sección 6). Es una propuesta que el equipo debe validar.
+- Actividad #2: estrategia principal expand-migrate-contract sobre el enrutamiento Strangler Fig del laboratorio 3, ensayada con datos sintéticos (sección 6).
 
 ## 4. Actividad #1 - Test de integración: frontend ↔ backend
 
@@ -82,7 +82,7 @@ Se construyó una suite de pruebas de integración en tres niveles para el flujo
 
 El frontend Angular de Paperless se comunica con el backend Django REST Framework por HTTP. Para no presentar como integración real lo que no lo es, las pruebas se separan en tres niveles con garantías distintas:
 
-| Nivel | Qué ejecuta | Qué demuestra | Qué NO demuestra |
+| Nivel | Qué ejecuta | Qué demuestra | Qué no demuestra |
 | --- | --- | --- | --- |
 | **A. Angular con respuestas simuladas** | El servicio real `UploadDocumentsService` de Angular con `HttpTestingController` (sin socket). | Cómo reacciona el cliente Angular a cada código HTTP con las formas de respuesta observadas en el backend real. | Comunicación con un backend real. |
 | **B. HTTP contra el backend** | Django y DRF reales (rutas, autenticación, permisos, serializadores, base de datos) mediante peticiones HTTP, con validación automática de cada cuerpo contra el esquema OpenAPI que publica el propio backend. | Contrato real de cada endpoint: código, cabeceras, campos, tipos y formatos. | Que el navegador Angular real use ese contrato. |
@@ -94,13 +94,13 @@ El frontend Angular de Paperless se comunica con el backend Django REST Framewor
 | --- | --- |
 | Repositorio y rama | `paperless-ngx`, rama `sprint-1` |
 | Commit base | `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44` |
-| Estado del código de pruebas | Las pruebas se ejecutaron como archivos nuevos sobre el commit base (el encabezado de cada registro de `images/lab07/logs/` indica rama y commit base; el de la sección 5.5 se ejecutó sobre `a9b66b3`, ya con las pruebas anteriores comiteadas). El mismo contenido está ahora en la rama **`lab-7-integration-test`** de `paperless-ngx`, que parte de `sprint-1` en `1397ba0`, en cuatro commits: `4677424` (pruebas HTTP del nivel B), `732cd89` (nivel A y nivel C), `a9b66b3` (ensayo de la Actividad 2) y `ba3bd16` (pruebas con broker real). Commit final de las pruebas: `ba3bd16`. |
-| Enlace al repositorio | https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx (pruebas en la rama `lab-7-integration-test`; la URL web se deriva del remoto `origin`) |
+| Código de las pruebas | Las pruebas se ejecutaron como archivos nuevos sobre el commit base; el encabezado de cada registro de `images/lab07/logs/` indica rama y commit base (el de 5.5 se ejecutó sobre `a9b66b3`, con las pruebas anteriores ya comiteadas). Hoy están en la rama `lab-7-integration-test` de `paperless-ngx`, que parte de `sprint-1` en `1397ba0`, en cuatro commits: `4677424` (pruebas HTTP del nivel B), `732cd89` (niveles A y C), `a9b66b3` (ensayo de la Actividad 2) y `ba3bd16` (pruebas con broker real). |
+| Repositorio | https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx, rama `lab-7-integration-test` |
 | Archivos añadidos | `src/documents/tests/test_api_frontend_backend_contract.py` (nivel B), `src-ui/src/app/services/upload-documents.http-status.spec.ts` (nivel A), `src-ui/e2e/api-contract/frontend-backend.spec.ts` y `src-ui/playwright.integration.config.ts` (nivel C) |
 | Backend (niveles B y C) | WSL2 Ubuntu, Python 3.12.16, Django 5.2.16, entorno virtual creado fuera del repositorio con `uv sync --frozen --python 3.12 --group testing` |
 | Frontend (niveles A y C) | Windows 11, Node 22.23.5 (portable; el equipo tenía 22.21.1 y Angular CLI exige 22.22.3 o superior), pnpm 11.15.1, Playwright 1.62.1 con Chrome Headless Shell 151.0.7922.34 |
 | Base de datos y archivos | Bases SQLite temporales de pytest (nivel B) y base temporal creada por `src-ui/e2e/backend.py` con datos sembrados (nivel C). Directorios temporales para originales, miniaturas y `scratch`. |
-| Aplicación modificada | **No.** No se cambió ningún archivo de la aplicación. El comportamiento observado se documenta en 4.6. El cambio local de `.gitignore` que existe en `paperless-ngx` (`/export-paper/` y `.env-paper`) es anterior a este trabajo y no forma parte de las pruebas; no debe incluirse en su commit. |
+| Cambios en la aplicación | Ninguno: no se modificó ningún archivo de la aplicación. El comportamiento observado se documenta en 4.6. |
 
 ### 4.3 Endpoints críticos seleccionados
 
@@ -119,16 +119,16 @@ No todos los endpoints producen todos los códigos. Por ejemplo, la carga respon
 
 Todos los casos pasaron.
 
-**Nomenclatura de los casos.** Cada caso lleva un identificador corto para poder seguirlo desde la matriz hasta su prueba, su ejemplo y su evidencia. La parte con letras indica la familia de pruebas y el número es correlativo dentro de ella. No tienen significado fuera de este documento: son etiquetas para referenciar.
+Cada caso lleva un identificador corto (por ejemplo FB-03 o E2E-05) para seguirlo desde la matriz hasta su prueba, su ejemplo y su evidencia. Las letras indican la familia de pruebas y el número es correlativo dentro de ella.
 
 | Identificador | Significado | Dónde se describe |
 | --- | --- | --- |
-| FB-01 a FB-13 | **F**rontend ↔ **B**ackend, nivel B: peticiones HTTP contra el backend real. Cada uno corresponde a una prueba `test_fbNN_*` de `src/documents/tests/test_api_frontend_backend_contract.py`; el sufijo `b` (FB-09b) es una variante del mismo caso. | 4.4, nivel B |
-| NG-01 a NG-05 | Cliente **Ang**ular, nivel A: pruebas del servicio de carga con respuestas simuladas. | 4.4, nivel A |
-| E2E-01 a E2E-05 | **E**xtremo a extremo (*end to end*), nivel C: interfaz Angular y backend reales. | 4.4, nivel C |
-| BR-01 a BR-07 | **B**roker **R**eal: pruebas de la integración con la ACL contra un Valkey real en Docker. | 5.5 |
-| MIG-01 a MIG-05 | Ensayo de **mig**ración de datos del OCR (Actividad 2). | 6.2 |
-| O1 a O6 | **O**bservaciones sobre el comportamiento del contrato. | 4.6 |
+| FB-01 a FB-13 | Frontend ↔ backend, nivel B: peticiones HTTP contra el backend real. Cada uno corresponde a una prueba `test_fbNN_*` de `src/documents/tests/test_api_frontend_backend_contract.py`; el sufijo `b` (FB-09b) es una variante del mismo caso. | 4.4, nivel B |
+| NG-01 a NG-05 | Cliente Angular, nivel A: pruebas del servicio de carga con respuestas simuladas. | 4.4, nivel A |
+| E2E-01 a E2E-05 | Extremo a extremo (*end to end*), nivel C: interfaz Angular y backend reales. | 4.4, nivel C |
+| BR-01 a BR-07 | Broker real: pruebas de la integración con la ACL contra un Valkey real en Docker. | 5.5 |
+| MIG-01 a MIG-05 | Ensayo de migración de datos del OCR (Actividad 2). | 6.2 |
+| O1 a O6 | Observaciones sobre el comportamiento del contrato. | 4.6 |
 
 "Real" y "simulado" se explican en 4.1; en el nivel B lo real es Django, DRF, la base de datos y el esquema OpenAPI, y lo simulado es solo el broker de Celery (`consume_file.apply_async` se sustituye por un doble) y el sistema de archivos (directorios temporales).
 
@@ -201,12 +201,12 @@ La suite fija en cada caso el comportamiento real del backend, de modo que cualq
 
 | # | Comportamiento observado | Evidencia | Cómo lo cubre la suite |
 | --- | --- | --- | --- |
-| O1 | La carga de documentos **responde 200 con el id de la tarea asíncrona** (cadena JSON), porque el documento se crea después, durante el procesamiento. | FB-04; el esquema OpenAPI documenta solo `200` de tipo `string`. | Se afirma 200 y se comprueba que el 201 no es el código documentado para la carga. El 201 se cubre con `POST /api/tags/`. |
-| O2 | La validación automática compara cada respuesta con el esquema OpenAPI y **precisa tres matices de cómo se publica el esquema**: `permissions` solo se incluye con `full_perms=true`; `root_document` es `null` en documentos sin versiones; `document_count` no aparece en la respuesta 201 de una etiqueta porque es una anotación de consulta. | FB-01, FB-02, FB-03. La respuesta real de FB-02 (4.7) trae `"root_document": null` y no trae `permissions`. | Cada matiz es una "excepción declarada" explícita en el código. La prueba exige que siga ocurriendo, de modo que si el contrato cambia se retire la entrada. El comportamiento de la API es el esperado. |
-| O3 | Un usuario **anónimo recibe 401**, con `WWW-Authenticate: Token`, y un usuario autenticado sin permiso recibe **403** con un mensaje de texto. | FB-09, FB-11, E2E-04. `PaperlessBasicAuthentication.authenticate_header` devuelve siempre una cabecera, por lo que DRF elige 401. | Se afirman ambos códigos por separado. |
+| O1 | La carga de documentos responde 200 con el id de la tarea asíncrona (cadena JSON), porque el documento se crea después, durante el procesamiento. | FB-04; el esquema OpenAPI documenta solo `200` de tipo `string`. | Se afirma 200 y se comprueba que el 201 no es el código documentado para la carga. El 201 se cubre con `POST /api/tags/`. |
+| O2 | La validación automática compara cada respuesta con el esquema OpenAPI y precisa tres matices de cómo se publica el esquema: `permissions` solo se incluye con `full_perms=true`; `root_document` es `null` en documentos sin versiones; `document_count` no aparece en la respuesta 201 de una etiqueta porque es una anotación de consulta. | FB-01, FB-02, FB-03. La respuesta real de FB-02 (4.7) trae `"root_document": null` y no trae `permissions`. | Cada matiz es una "excepción declarada" explícita en el código. La prueba exige que siga ocurriendo, de modo que si el contrato cambia se retire la entrada. El comportamiento de la API es el esperado. |
+| O3 | Un usuario anónimo recibe 401, con `WWW-Authenticate: Token`, y un usuario autenticado sin permiso recibe 403 con un mensaje de texto. | FB-09, FB-11, E2E-04. `PaperlessBasicAuthentication.authenticate_header` devuelve siempre una cabecera, por lo que DRF elige 401. | Se afirman ambos códigos por separado. |
 | O4 | En la interfaz de desarrollo las peticiones no llevan credenciales: con `DEBUG` activo y el `Referer` `http://localhost:4200/`, el backend autentica automáticamente al primer usuario con permisos de staff. | E2E-04: 401 sin `Referer` y 200 con él. | Se documenta como comportamiento de desarrollo; no aplica a producción. |
-| O5 | La subida real de un PDF contra la instancia desechable del nivel C **requiere las herramientas OCR del sistema** (`unpaper`, `tesseract`, `ghostscript`): `e2e/backend.py` ejecuta Celery en modo inmediato (`CELERY_TASK_ALWAYS_EAGER`), así que la carga procesa el documento dentro del proceso. Esas herramientas no forman parte de este entorno WSL. | Intento manual con `curl` contra el backend desechable; extracto saneado en `logs/06-upload-500-unpaper.txt`. | La subida se cubre en los niveles A y B y, con el servicio OCR real, en la sección 5.6. |
-| O6 | Ante un error interno, el backend responde 500 con la **página de error genérica de Django (HTML)**, sin detalle interno; el detalle queda solo en el registro del servidor. | FB-12. | Se afirma que el cuerpo no filtra información. |
+| O5 | La subida real de un PDF contra la instancia desechable del nivel C requiere las herramientas OCR del sistema (`unpaper`, `tesseract`, `ghostscript`): `e2e/backend.py` ejecuta Celery en modo inmediato (`CELERY_TASK_ALWAYS_EAGER`), así que la carga procesa el documento dentro del proceso. Esas herramientas no forman parte de este entorno WSL. | Intento manual con `curl` contra el backend desechable; extracto saneado en `logs/06-upload-500-unpaper.txt`. | La subida se cubre en los niveles A y B y, con el servicio OCR real, en la sección 5.6. |
+| O6 | Ante un error interno, el backend responde 500 con la página de error genérica de Django (HTML), sin detalle interno; el detalle queda solo en el registro del servidor. | FB-12. | Se afirma que el cuerpo no filtra información. |
 
 ### 4.7 Ejemplos sanitizados de solicitudes, respuestas y pruebas
 
@@ -299,7 +299,7 @@ def validate_schema(fragment, instance, components, *, known=()):
 
 ### 4.8 Evidencias de ejecución
 
-Los registros completos y sanitizados (rutas y usuarios locales sustituidos) están en `images/lab07/logs/`. Las ejecuciones se muestran como capturas de la terminal. Todas las capturas del documento son originales, de la terminal o de la aplicación en ejecución: no se editaron ni se generaron a partir de texto, solo se recortaron de forma rectangular. Su procedencia, comando, fecha y SHA-256 están en `images/lab07/README.md`.
+Los registros completos, con las rutas y los usuarios locales sustituidos, están en `images/lab07/logs/`. Las capturas son originales, de la terminal o de la aplicación en ejecución, y solo se recortaron de forma rectangular; su procedencia, comando, fecha y SHA-256 están en `images/lab07/README.md`.
 
 **Nivel B** (`logs/01-backend-http-contract.log`):
 
@@ -356,7 +356,7 @@ Flujo observado en `src/documents/tests/test_ocr_event_bridge_integration.py` y 
 2. El servicio .NET (ACL y OCR) procesa la solicitud y publica un resultado en otro stream.
 3. Paperless consume el resultado (`OutcomeConsumer`), lo guarda como recibo inmutable (`OcrDeliveryReceipt`) y, si es válido, lo aplica al documento (`ocr_canonical_application`, `tasks.update_document_content_maybe_archive_file`).
 
-**Contratos.** El catálogo de esquemas y vectores (`document-received.v1`, `ocr-completed.v1`, `ocr-failed.v1`, entre otros) tiene estas particularidades:
+**Contratos.** El catálogo de esquemas y vectores (`document-received.v1`, `ocr-completed.v1`, `ocr-failed.v1`, entre otros) se maneja así:
 
 - Las pruebas lo esperan en `paperless-ngx/specs/ocr-migration-design/contracts`, carpeta ignorada por Git y ausente en este checkout.
 - Se reconstruyó localmente copiando `ocr-service/contracts/catalog`, la copia vendorizada del catálogo según el README del servicio (protegida por `manifest.sha256`).
@@ -399,7 +399,7 @@ Ejecución real del primer grupo (`logs/04-acl-non-live.log`). La captura usa la
 
 ![Figura 10: ejecución real del primer grupo de pruebas de la ACL sin broker en vivo: 448 aprobadas y 14 omitidas](images/lab07/22-terminal-acl-sin-broker.png)
 
-La prueba fallida `test_ocr_contract_parity.py::test_source_revision_matches_the_service_pin` espera exactamente 15 entradas en el catálogo de origen y encontró 20 en la copia reconstruida (`assert 20 == 15`, línea 88 de ese archivo). Es una consecuencia de reconstruir localmente el catálogo, que no es el directorio de origen original, y no se interpreta como un defecto del código probado; tampoco se corrigió.
+La prueba fallida `test_ocr_contract_parity.py::test_source_revision_matches_the_service_pin` espera exactamente 15 entradas en el catálogo de origen y encontró 20 en la copia reconstruida (`assert 20 == 15`, línea 88 de ese archivo). Es una consecuencia de reconstruir localmente el catálogo, que no es el directorio de origen original, y no indica un defecto del código probado.
 
 ### 5.4 Casos no ejecutados
 
@@ -676,11 +676,11 @@ Se detiene la migración y se pasa a la reversión (6.7) ante cualquiera de esto
 
 ### Aprendizajes clave
 
-- **Separar lo real de lo simulado cambia lo que una prueba demuestra.** Una prueba con `HttpTestingController` o con un cliente de broker simulado valida el comportamiento del cliente, no la comunicación. Por eso las pruebas se organizaron por nivel y cada una declara sus dependencias reales y simuladas.
-- **La validación automática de esquemas precisa lo que la lectura no ve.** Al comparar cada respuesta con el esquema OpenAPI que publica el backend quedaron fijados tres matices (`permissions`, `root_document` y `document_count`). Se documentan como excepciones declaradas y explícitas, y la prueba falla si dejan de ocurrir.
-- **Los códigos HTTP reales no siempre son los esperados.** La carga de documentos responde 200 y no 201, porque el documento aún no existe al responder; el anónimo recibe 401 y el usuario sin permiso, 403.
-- **La idempotencia y la recuperación están en el diseño de la aplicación del resultado OCR.** Una solicitud ya aplicada no se vuelve a aplicar, y una fallida queda retenida para el operador en lugar de reintentarse a ciegas. El broker real confirmó el mismo criterio: tras una caída con un solo envío disponible la publicación queda agotada y no se reenvía.
-- **La activación parcial se rechaza al arrancar.** El servicio OCR no arranca con banderas incoherentes, sin su clave de firma, con una clave legible por otros ni sin el esquema de su base. Cada causa apareció por separado y obligó a resolverla, lo que evita un estado a medias en el stack.
+- Separar lo real de lo simulado cambia lo que una prueba demuestra. Una prueba con `HttpTestingController` o con un cliente de broker simulado valida el comportamiento del cliente, no la comunicación. Por eso las pruebas se organizaron por nivel y cada una declara sus dependencias reales y simuladas.
+- La validación automática de esquemas muestra lo que la lectura no ve. Al comparar cada respuesta con el esquema OpenAPI del backend se identificaron tres matices (`permissions`, `root_document` y `document_count`). Quedaron como excepciones explícitas en la prueba, que falla si dejan de ocurrir.
+- Los códigos HTTP reales no siempre son los esperados. La carga de documentos responde 200 y no 201, porque el documento aún no existe al responder; el anónimo recibe 401 y el usuario sin permiso, 403.
+- La idempotencia y la recuperación están en el diseño de la aplicación del resultado OCR. Una solicitud ya aplicada no se vuelve a aplicar, y una fallida queda retenida para el operador en lugar de reintentarse a ciegas. El broker real confirmó el mismo criterio: tras una caída con un solo envío disponible la publicación queda agotada y no se reenvía.
+- La activación parcial se rechaza al arrancar. El servicio OCR no arranca con banderas incoherentes, sin su clave de firma, con una clave legible por otros ni sin el esquema de su base. Cada causa apareció por separado y obligó a resolverla, lo que evita un estado a medias en el stack.
 
 ### Participación individual
 
