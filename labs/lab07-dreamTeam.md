@@ -684,7 +684,10 @@ Se detiene la migración y se pasa a la reversión (6.7) ante cualquiera de esto
 
 ### Participación individual
 
-- **Cristian Galeano:** elaboró las pruebas de integración del laboratorio: la suite HTTP con validación automática de esquemas, las pruebas del cliente Angular y de interfaz y backend reales, las pruebas del puente de Paperless contra un broker Valkey real en Docker y la ejecución de las pruebas de la ACL. Diseñó y probó la estrategia de migración de datos del OCR con sus fases de ejecución y reversión, preparó el entorno de ejecución (WSL, Docker y el stack local con el servicio OCR) y redactó el laboratorio 7 en su conjunto con sus evidencias.
+- **Cristian Galeano:** pruebas de integración frontend ↔ backend (sección 4). Elaboró la suite HTTP con validación automática del esquema OpenAPI (nivel B), las pruebas del cliente Angular (nivel A) y las pruebas de interfaz y backend reales con Playwright (nivel C). Preparó el entorno de ejecución (WSL, Node y Playwright) y los registros de esas pruebas.
+- **Catriel Pereira:** integración backend ↔ ACL (sección 5, salvo 5.6). Revisó el flujo y los contratos, ejecutó las pruebas de la ACL que no necesitan infraestructura externa, escribió las pruebas del puente de Paperless contra un broker Valkey real en Docker (TLS, usuario ACL y caídas inducidas del broker) y ejecutó las 330 pruebas .NET de la ACL sobre mapeo, esquema, duplicados y fallas.
+- **Alex Mamani:** migración de datos del OCR (sección 6). Definió la estrategia expand-migrate-contract con su plan de idempotencia, verificación y reversión, y escribió y ejecutó la prueba de migración (MIG-01 a MIG-05) con sus resultados.
+- **Emanuel Gamarra:** stack local de integración (sección 5.6). Levantó Paperless, la ACL y el servicio OCR en Docker, comprobó el flujo real con documentos procesados, tomó las capturas de evidencia y revisó el documento final.
 
 ## Recursos
 
