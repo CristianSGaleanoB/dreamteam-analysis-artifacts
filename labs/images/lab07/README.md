@@ -8,7 +8,7 @@ Todo archivo de esta carpeta es **original**: salida real de un comando o captur
 
 Código probado en todos los casos: repositorio `paperless-ngx`, rama `sprint-1`, commit base `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44`, más los archivos de prueba nuevos, que se ejecutaron antes de hacer commit y que ahora están en la rama `lab-7-integration-test` (commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`). Fecha de toda la evidencia: 15 de noviembre de 2026.
 
-## Capturas de pantalla (14)
+## Capturas de pantalla (20)
 
 Tomadas por Playwright (`page.screenshot`, opción `screenshot: 'on'` de `src-ui/playwright.integration.config.ts`) con Chrome Headless Shell 151.0.7922.34, de la aplicación Angular real (`ng serve --configuration=e2e`, Node 22.23.5) conectada al backend Django real y desechable (`src-ui/e2e/backend.py`, puerto 8001). Cada captura se copió sin cambios desde `src-ui/test-results/` al terminar la prueba indicada.
 
@@ -28,6 +28,12 @@ Tomadas por Playwright (`page.screenshot`, opción `screenshot: 'on'` de `src-ui
 | `12-playwright-html-report.png` | Playwright y Chromium (una sola ejecución) | Informe HTML real de Playwright: 5 pruebas aprobadas de interfaz y backend reales. | `ec492eddc181d086e7eea8aad492a9ce59ad88e94a51dc2fddc24fb93b19270e` |
 | `13-docker-desktop-flujo-ocr-logs.png` | Captura de pantalla tomada por el equipo | Captura de pantalla de Docker Desktop con los registros del stack durante la carga de un documento (la cabecera muestra la ruta del proyecto). | `453d11a250c36838220c7e4e12de0c23ca3e35d04b458431faea743304bc546b` |
 | `14-paperless-carga-ui-ocr.png` | Captura de pantalla tomada por el equipo | Captura de pantalla del navegador con Paperless tras cargar un documento por la interfaz (el navegador muestra pestañas y marcadores). | `2d5bcf4be6bebf6a003a72704062987dc285e0a3a00af599b3e5c150efedce66` |
+| `15-terminal-http-contract.png` | Captura de pantalla de terminal tomada por el equipo con el comando `pytest documents/tests/test_api_frontend_backend_contract.py -v` | Terminal (WSL2): las 19 pruebas de la suite HTTP con validación de esquema en `PASSED`; resumen `19 passed in 23.50s`. | `90825ca60d3884a2194e6e06b7074e614cf067a584461197329ab08e1ce6e2ed` |
+| `16-terminal-angular.png` | Captura de pantalla de terminal tomada por el equipo con el comando `pnpm exec jest --coverage=false --verbose src/app/services/upload-documents` | Terminal (Windows): 2 suites y 11 pruebas del cliente Angular aprobadas, con respuestas simuladas. | `c2fd4562e8596ae9ba857543dfad655c5b1a3a57f5673cf20dbd34977df20c8c` |
+| `17-terminal-broker-real.png` | Captura de pantalla de terminal tomada por el equipo con el comando `pytest documents/tests/test_ocr_real_broker_lab7.py -v` | Terminal (WSL2 y Docker): BR-01 a BR-07 en `PASSED` contra el broker Valkey real. La captura no incluye la línea final de resumen. | `b64a7f7a62ca2ec4e2b9d10da878a3ac67bc7f1a8b84be2680d94987fdda846e` |
+| `18-terminal-acl-dotnet.png` | Captura de pantalla de terminal tomada por el equipo con el comando `dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filter "FullyQualifiedName!~Integration"` | Terminal (contenedor Linux .NET SDK 10): `Passed! - Failed: 0, Passed: 330, Skipped: 0, Total: 330`. Solo se ve el final de la salida. | `70340f3ec75b161aedc44c5cfca6522a533d9aba8d2a5a6ac02ca8ca0cc75f62` |
+| `19-terminal-migracion.png` | Captura de pantalla de terminal tomada por el equipo con el comando `pytest documents/tests/test_ocr_data_migration_rehearsal.py -v` | Terminal (WSL2): las 5 pruebas del ensayo de migración en `PASSED`. La captura no incluye la línea final de resumen y deja ver parte del texto del guion que la lanzó. | `925a68eba44c2714e7e7bc2ba0da69b0cb13ecc43f4ba9c18c21df8e86afef6a` |
+| `20-terminal-stack-docker.png` | Captura de pantalla de terminal tomada por el equipo con el comando `docker ps --filter "label=com.docker.compose.project=sd6-ocr-local"` | Terminal: los nueve contenedores del stack en ejecución (`acl`, `django`, `ocr-service`, `ocr-db`, `keycloak`, `django-db`, `g5-broker`, `postgres`, `legacy-broker`). | `49b24db7893f2cb27331e84cff65f35480d6bebb8f63438acaf4bbe36c4b1569` |
 
 Se descartó una captura de E2E-03 (documento inexistente) porque la interfaz solo muestra un formulario vacío y no aporta evidencia del 404; la evidencia de ese caso es el registro 03.
 
@@ -55,7 +61,7 @@ Los SHA-256 permiten comprobar que un archivo no cambió desde que se documentó
 
 ## Cómo obtener una captura de terminal original
 
-Las capturas de terminal se toman ejecutando el comando en una terminal real y capturándola con la herramienta del sistema operativo (por ejemplo, Win + Mayús + S en Windows), sin editarla. Cada una se registra aquí con su archivo, comando, fecha y SHA-256 (`Get-FileHash <archivo> -Algorithm SHA256`).
+Las capturas de terminal (15 a 20) se tomaron el 15 de noviembre de 2026 ejecutando cada comando en una terminal real y capturándola con la herramienta del sistema operativo (Win + Mayús + S en Windows), como recorte rectangular de la ventana y sin editarla. Cada una se registra aquí con su archivo, comando, fecha y SHA-256 (`Get-FileHash <archivo> -Algorithm SHA256`).
 
 ## Cómo repetir las ejecuciones
 

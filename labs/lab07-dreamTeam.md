@@ -661,11 +661,11 @@ for document in documents:
         problems.append(f"{document.pk}: content is not the service text")
 ```
 
-No hay capturas de pantalla de este ensayo: se ejecuta por línea de comandos y su evidencia es el registro anterior. Para obtener una captura de terminal original, ejecutar el comando en una terminal y capturarla con el sistema operativo.
+La evidencia de este ensayo es el registro anterior y la Figura 19 (sección 8), captura de la terminal con las cinco pruebas en `PASSED`.
 
 ## 8. Evidencias
 
-Las Figuras 1 a 3 (sección 4.8) y 4 a 14 son capturas originales de la aplicación en ejecución. No se editaron, recortaron ni se generaron a partir de texto: las Figuras 1 a 3 y 12 las produjo Playwright durante la ejecución de las pruebas de interfaz y backend reales (la 12 es el informe HTML real de esa ejecución), las Figuras 4 a 11 se tomaron con Chromium sobre el Paperless del stack local de Docker, y las Figuras 13 y 14 son capturas de pantalla de Docker Desktop y del navegador durante la carga de un documento por la interfaz de Paperless. Los registros de ejecución completos están en `images/lab07/logs/`; su comando, fecha y SHA-256 están en `images/lab07/README.md`.
+Las Figuras 1 a 3 (sección 4.8) y 4 a 20 son capturas originales de la aplicación o de la terminal en ejecución. No se editaron ni se generaron a partir de texto: las Figuras 1 a 3 y 12 las produjo Playwright durante la ejecución de las pruebas de interfaz y backend reales (la 12 es el informe HTML real de esa ejecución), las Figuras 4 a 11 se tomaron con Chromium sobre el Paperless del stack local de Docker, las Figuras 13 y 14 son capturas de pantalla de Docker Desktop y del navegador durante la carga de un documento por la interfaz de Paperless, y las Figuras 15 a 20 son capturas de la terminal del equipo, recortadas de forma rectangular, al ejecutar cada suite. Los registros de ejecución completos están en `images/lab07/logs/`; su comando, fecha y SHA-256 están en `images/lab07/README.md`.
 
 ![Figura 4: inicio de sesión en el Paperless del stack local con el usuario de prueba](images/lab07/04-paperless-login.png)
 
@@ -688,6 +688,18 @@ Las Figuras 1 a 3 (sección 4.8) y 4 a 14 son capturas originales de la aplicaci
 ![Figura 13: registros del stack en Docker Desktop durante la carga de un documento: Paperless selecciona el backend remoto, el servicio OCR confirma el procesamiento y Paperless aplica el resultado](images/lab07/13-docker-desktop-flujo-ocr-logs.png)
 
 ![Figura 14: Paperless en el navegador tras cargar un documento por la interfaz (3 documentos en total)](images/lab07/14-paperless-carga-ui-ocr.png)
+
+![Figura 15: salida de la suite HTTP con validación automática de esquema OpenAPI (sección 4.5): 19 pruebas aprobadas](images/lab07/15-terminal-http-contract.png)
+
+![Figura 16: salida de las pruebas del cliente Angular con respuestas simuladas (sección 4.5): 2 suites y 11 pruebas aprobadas](images/lab07/16-terminal-angular.png)
+
+![Figura 17: salida de las pruebas del puente de Paperless contra el broker Valkey real en Docker (sección 5.5): 7 pruebas aprobadas](images/lab07/17-terminal-broker-real.png)
+
+![Figura 18: salida de las pruebas de la ACL en .NET dentro de un contenedor Linux (sección 5.7): 330 de 330 aprobadas](images/lab07/18-terminal-acl-dotnet.png)
+
+![Figura 19: salida del ensayo de migración de datos del OCR (sección 7.5): 5 pruebas aprobadas](images/lab07/19-terminal-migracion.png)
+
+![Figura 20: estado real del stack local (sección 5.6): los nueve contenedores en ejecución](images/lab07/20-terminal-stack-docker.png)
 
 ## 9. Reflexión y participación
 
