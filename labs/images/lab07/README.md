@@ -6,7 +6,7 @@ Este directorio contiene la evidencia de las Actividades #1 y #2 del laboratorio
 
 Todo archivo de esta carpeta es **original**: salida real de un comando o captura real de una aplicación en ejecución. No hay imágenes simuladas, generadas, compuestas ni editadas. Los registros solo se modificaron para sustituir rutas y nombres de usuario locales por marcadores (`<home>`, `<winhome>`, `<workspace>`) y para añadir un encabezado de reproducibilidad. No se guardó ninguna contraseña, token ni documento privado. Las instancias usadas eran desechables y con datos sintéticos.
 
-Código probado en todos los casos: repositorio `paperless-ngx`, rama `sprint-1`, commit base `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44`, más los archivos de prueba nuevos, que se ejecutaron antes de hacer commit y que ahora están en la rama `lab-7-integration-test` (commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`). Fecha de toda la evidencia: 15 de noviembre de 2026.
+Código probado en todos los casos: repositorio `paperless-ngx`, rama `sprint-1`, commit base `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44`, más los archivos de prueba nuevos, que se ejecutaron antes de hacer commit y que ahora están en la rama `lab-7-integration-test` (commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`). Fecha de toda la evidencia: 15 de noviembre de 2026. Excepciones en los encabezados de los registros: `logs/09` se ejecutó sobre `a9b66b3` (rama `lab-7`, nombre anterior de `lab-7-integration-test`, con el archivo de pruebas de broker aún sin commit) y `logs/11` indica la rama `lab-7-integration-test` con base `1397ba0`.
 
 ## Capturas de pantalla (20)
 

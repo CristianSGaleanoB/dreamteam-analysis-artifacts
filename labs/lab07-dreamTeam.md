@@ -17,6 +17,19 @@ El laboratorio pide dos actividades:
 | **#1 - Test de integración, frontend ↔ backend** | Pruebas para respuestas HTTP positivas (200, 201, 204) y negativas (400, 401, 404, 500), y validación del esquema de las respuestas (campos, tipos y formatos) en los endpoints críticos. | Sección 4 |
 | **#1 - Test de integración, backend moderno ↔ ACL** | Pruebas de eventos de entrada y salida y, según el enfoque, de llamadas HTTP; validación del esquema y del mapeo de payloads entre el sistema moderno y el legado. | Sección 5 |
 | **#2 - Migración de datos, riesgo y rollback** | Elegir una estrategia principal (expand-migrate-contract o dual-write con backfill) y describir alcance, riesgos, plan de verificación, runbook, ventanas y reversión, con estructuras temporales, trabajos de backfill y chequeos de consistencia cuando apliquen. | Secciones 6 y 7 |
+
+**Objetivos.** Diseñar pruebas de integración entre los componentes clave del sistema moderno (interfaz Angular, backend Django y ACL con el servicio OCR) y diseñar y ejecutar un plan de migración de datos con validación y reversión segura.
+
+**Criterios de aceptación de las pruebas de integración:**
+
+1. Frontend ↔ backend: cada endpoint crítico de la sección 4.3 se prueba con los códigos que le corresponden, y los códigos 200, 201, 204, 400, 401, 404 y 500 quedan cubiertos al menos una vez (sección 4.4).
+2. Frontend ↔ backend: los cuerpos de las respuestas 200 y 201 se validan automáticamente (campos, tipos y formatos) contra el esquema OpenAPI del backend, y el propio validador demuestra que falla ante un contrato roto (FB-13).
+3. El 500 se induce solo dentro del proceso de prueba, sin alterar datos y sin que la respuesta revele información interna (FB-12).
+4. Cada prueba declara qué dependencias son reales y cuáles simuladas (secciones 4.1, 5.2, 5.5 y 5.7).
+5. Backend ↔ ACL: solicitud válida con su mapeo, resultado válido con su traducción, payload inválido, evento duplicado y falla con recuperación, con al menos una prueba de mensajería contra un broker real y fallas inducidas del broker (secciones 5.5 y 5.7). Lo no ejecutado se declara en 5.4.
+
+Los criterios de aceptación de la migración de datos están en la sección 6.5 y los de parada y reversión en 7.3.
+
 **Criterios de evaluación y dónde se cubren:**
 
 | Criterio                     | Qué exige el nivel más alto                                                                                                                  | Cobertura                         |
@@ -82,8 +95,8 @@ El frontend Angular de Paperless se comunica con el backend Django REST Framewor
 | --- | --- |
 | Repositorio y rama | `paperless-ngx`, rama `sprint-1` |
 | Commit base | `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44` |
-| Estado del código de pruebas | Las pruebas se ejecutaron como archivos nuevos sobre el commit base (los registros de `images/lab07/logs/` lo indican en su encabezado). El mismo contenido está ahora en la rama **`lab-7-integration-test`** de `paperless-ngx`, que parte de `sprint-1` en `1397ba0`, en cuatro commits: `4677424` (pruebas HTTP del nivel B), `732cd89` (nivel A y nivel C), `a9b66b3` (ensayo de la Actividad 2) y `ba3bd16` (pruebas con broker real). Commit final de las pruebas: `ba3bd16`. |
-| Enlace al repositorio | https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx (rama `sprint-1`; la URL web se deriva del remoto `origin`) |
+| Estado del código de pruebas | Las pruebas se ejecutaron como archivos nuevos sobre el commit base (el encabezado de cada registro de `images/lab07/logs/` indica rama y commit base; el de la sección 5.5 se ejecutó sobre `a9b66b3`, ya con las pruebas anteriores comiteadas). El mismo contenido está ahora en la rama **`lab-7-integration-test`** de `paperless-ngx`, que parte de `sprint-1` en `1397ba0`, en cuatro commits: `4677424` (pruebas HTTP del nivel B), `732cd89` (nivel A y nivel C), `a9b66b3` (ensayo de la Actividad 2) y `ba3bd16` (pruebas con broker real). Commit final de las pruebas: `ba3bd16`. |
+| Enlace al repositorio | https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx (pruebas en la rama `lab-7-integration-test`; la URL web se deriva del remoto `origin`) |
 | Archivos añadidos | `src/documents/tests/test_api_frontend_backend_contract.py` (nivel B), `src-ui/src/app/services/upload-documents.http-status.spec.ts` (nivel A), `src-ui/e2e/api-contract/frontend-backend.spec.ts` y `src-ui/playwright.integration.config.ts` (nivel C) |
 | Backend (niveles B y C) | WSL2 Ubuntu, Python 3.12.16, Django 5.2.16, entorno virtual creado fuera del repositorio con `uv sync --frozen --python 3.12 --group testing` |
 | Frontend (niveles A y C) | Windows 11, Node 22.23.5 (portable; el equipo tenía 22.21.1 y Angular CLI exige 22.22.3 o superior), pnpm 11.15.1, Playwright 1.62.1 con Chrome Headless Shell 151.0.7922.34 |
@@ -428,7 +441,7 @@ Esta es la parte del laboratorio sobre **validar esquema y mapeo de payloads ent
 
 Comando: `dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filter "FullyQualifiedName!~Integration"`. Entorno de referencia: contenedor Linux `mcr.microsoft.com/dotnet/sdk:10.0.402`, sobre una copia de los fuentes (con el catálogo de contratos de 5.1 y el proyecto hermano de `ocr-service` montados de solo lectura). Resultado real del 15 de noviembre de 2026: **330 pasaron, 0 fallaron** (`logs/11-acl-dotnet-tests.log`). Una primera ejecución en Windows dio 326 correctas y 4 fallidas; las 4 son del entorno (una prueba arranca `/usr/bin/false`) y no se repitieron en Linux.
 
-**Real:** el código real de la ACL y sus contratos versionados. **Simulado:** el servicio OCR y el almacén de trabajos (las pruebas usan dobles `MockOcrServiceClient` y almacén en memoria); no hay broker ni red. Esta capa prueba el mapeo y el esquema; el transporte con un broker real está en 5.5.
+**Real:** el código real de la ACL y sus contratos versionados. **Simulado:** el servicio OCR y el almacén de trabajos (las pruebas usan dobles `MockOcrServiceClient` y almacén en memoria); no hay broker ni red. Esta capa prueba el mapeo y el esquema; el transporte con un broker real está en 5.5. En cuanto a HTTP, la ACL expone endpoints (`/api/ocr/process`, `/api/ocr/g5` y derivados): `G5EndpointTests` y `HistoricalHostingTests` comprueban qué rutas se registran según la configuración y con qué política de autorización, y `G5ConnectorAuthenticationTests` envía solicitudes HTTP reales a un servidor Kestrel iniciado por la propia prueba (con una ruta de sondeo) y verifica que la identidad y el permiso se evalúan antes del manejador (respuestas 401 y 403 según el caso).
 
 | Caso del laboratorio | Pruebas (clase y nombre) | Qué comprueban |
 | --- | --- | --- |
