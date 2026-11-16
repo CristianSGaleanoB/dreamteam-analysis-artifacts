@@ -16,7 +16,7 @@ El laboratorio pide dos actividades:
 | --- | --- | --- |
 | **#1 - Test de integración, frontend ↔ backend** | Pruebas para respuestas HTTP positivas (200, 201, 204) y negativas (400, 401, 404, 500), y validación del esquema de las respuestas (campos, tipos y formatos) en los endpoints críticos. | Sección 4 |
 | **#1 - Test de integración, backend moderno ↔ ACL** | Pruebas de eventos de entrada y salida y, según el enfoque, de llamadas HTTP; validación del esquema y del mapeo de payloads entre el sistema moderno y el legado. | Sección 5 |
-| **#2 - Migración de datos, riesgo y rollback** | Elegir una estrategia principal (expand-migrate-contract o dual-write con backfill) y describir alcance, riesgos, plan de verificación, runbook, ventanas y reversión, con estructuras temporales, trabajos de backfill y chequeos de consistencia cuando apliquen. | Secciones 6 y 7 |
+| **#2 - Migración de datos, riesgo y rollback** | Elegir una estrategia principal (expand-migrate-contract o dual-write con backfill) y describir alcance, riesgos, plan de verificación, pasos de ejecución, ventanas y reversión, con estructuras temporales, trabajos de backfill y chequeos de consistencia cuando apliquen. | Sección 6 |
 
 **Objetivos.** Diseñar pruebas de integración entre los componentes clave del sistema moderno (interfaz Angular, backend Django y ACL con el servicio OCR) y diseñar y ejecutar un plan de migración de datos con validación y reversión segura.
 
@@ -28,7 +28,7 @@ El laboratorio pide dos actividades:
 4. Cada prueba declara qué dependencias son reales y cuáles simuladas (secciones 4.1, 5.2, 5.5 y 5.7).
 5. Backend ↔ ACL: solicitud válida con su mapeo, resultado válido con su traducción, payload inválido, evento duplicado y falla con recuperación, con al menos una prueba de mensajería contra un broker real y fallas inducidas del broker (secciones 5.5 y 5.7). Lo no ejecutado se declara en 5.4.
 
-Los criterios de aceptación de la migración de datos están en la sección 6.5 y los de parada y reversión en 7.3.
+Los criterios de aceptación y de parada de la migración de datos están en la sección 6.5.
 
 **Criterios de evaluación y dónde se cubren:**
 
@@ -37,7 +37,7 @@ Los criterios de aceptación de la migración de datos están en la sección 6.5
 | Tests frontend ↔ backend     | Endpoints críticos cubiertos; códigos 200, 201, 204, 400, 401, 404 y 500 probados; esquemas validados automáticamente; ejemplos claros.      | Sección 4                         |
 | Tests backend moderno ↔ ACL  | Eventos de entrada y salida y HTTP probados; mapeo verificado con ejemplos reales; fallos inducidos manejados; broker real o Testcontainers. | Sección 5                         |
 | Migración de datos           | Estrategia bien definida; backfill e idempotencia; plan claro de cutover.                                                                    | Secciones 6 y 7                   |
-| Documentación y organización | Documento completo con las evidencias incluidas.                                                                                                   | Secciones 4 a 7 y `images/lab07/` |
+| Documentación y organización | Documento completo con las evidencias incluidas.                                                                                                   | Secciones 4 a 6 y `images/lab07/` |
 | Participación y reflexión    | Todos participan; reflexiones consistentes.                                                                                                  | Sección 9                         |
 
 
@@ -58,7 +58,7 @@ Se construyó una suite de pruebas de integración en tres niveles para el flujo
 
 **¿Pasan todas las pruebas de integración ejecutadas?** Sí, con dos excepciones declaradas: una prueba de paridad de contratos falla en la corrida amplia (1 de 1642) porque el catálogo de contratos se reconstruyó localmente (sección 5.3), y cuatro pruebas .NET fallan en Windows por una dependencia de Linux y pasan en el contenedor Linux (sección 5.7). No se ejecutaron las 16 pruebas `live` del puente con servicio .NET real ni las 8 de recuperación tras `SIGKILL` (sección 5.4).
 
-**Evidencias.** Veintidós capturas originales de la aplicación y de la terminal en ejecución (Figuras 1 a 22) distribuidas en las secciones 4, 5 y 7 junto a cada ejecución, y doce registros de ejecución, con su comando, fecha y SHA-256, en `images/lab07/`.
+**Evidencias.** Veintidós capturas originales de la aplicación y de la terminal en ejecución (Figuras 1 a 22) distribuidas en las secciones 4, 5 y 6 junto a cada ejecución, y doce registros de ejecución, con su comando, fecha y SHA-256, en `images/lab07/`.
 
 ## 3. Punto de partida
 
@@ -74,7 +74,7 @@ Se construyó una suite de pruebas de integración en tres niveles para el flujo
 - Flujo crítico de la Actividad #1: carga y consulta de documentos, más la creación y eliminación de recursos reales de la API REST v10 de Paperless (sección 4.3).
 - Entorno de prueba aislado y desechable (bases de datos y directorios temporales, datos sintéticos). Detalle en la sección 4.2.
 - Validación de esquemas con `jsonschema` 4.26.0, que ya es dependencia transitiva de `drf-spectacular` en `uv.lock`; no se añadió ninguna dependencia al proyecto.
-- Actividad #2: estrategia principal expand-migrate-contract sobre el enrutamiento Strangler Fig del laboratorio 3, ensayada con datos sintéticos (secciones 6 y 7). Es una propuesta que el equipo debe validar.
+- Actividad #2: estrategia principal expand-migrate-contract sobre el enrutamiento Strangler Fig del laboratorio 3, ensayada con datos sintéticos (sección 6). Es una propuesta que el equipo debe validar.
 
 ## 4. Actividad #1 - Test de integración: frontend ↔ backend
 
@@ -127,7 +127,7 @@ Todos los casos pasaron.
 | NG-01 a NG-05 | Cliente **Ang**ular, nivel A: pruebas del servicio de carga con respuestas simuladas. | 4.4, nivel A |
 | E2E-01 a E2E-05 | **E**xtremo a extremo (*end to end*), nivel C: interfaz Angular y backend reales. | 4.4, nivel C |
 | BR-01 a BR-07 | **B**roker **R**eal: pruebas de la integración con la ACL contra un Valkey real en Docker. | 5.5 |
-| MIG-01 a MIG-05 | Ensayo de **mig**ración de datos del OCR (Actividad 2). | 7.5 |
+| MIG-01 a MIG-05 | Ensayo de **mig**ración de datos del OCR (Actividad 2). | 6.2 |
 | O1 a O6 | **O**bservaciones sobre el comportamiento del contrato. | 4.6 |
 
 "Real" y "simulado" se explican en 4.1; en el nivel B lo real es Django, DRF, la base de datos y el esquema OpenAPI, y lo simulado es solo el broker de Celery (`consume_file.apply_async` se sustituye por un doble) y el sistema de archivos (directorios temporales).
@@ -187,7 +187,13 @@ Todos los comandos se ejecutaron el 15 de noviembre de 2026 sobre `paperless-ngx
 | A | `paperless-ngx/src-ui` (Windows) | `pnpm exec jest --coverage=false --verbose src/app/services/upload-documents` | **11 passed** (8 nuevas y 3 existentes), 2 suites |
 | C | `paperless-ngx/src-ui` | Terminal 1 (WSL): `python e2e/backend.py`. Terminal 2: `pnpm exec playwright test --config playwright.integration.config.ts` | **5 passed** en 32,3 s en el registro (1,7 min en la Figura 3, que incluye el arranque de Angular) |
 
-Notas de reproducción: el nivel B puede ejecutarse con el entorno virtual normal del proyecto en Linux o macOS (`uv sync --group testing`, luego `pytest`). Para registrar los intercambios sanitizados que aparecen en 4.7 se definió la variable `LAB7_EVIDENCE_FILE`. La configuración `playwright.integration.config.ts` reutiliza un backend ya levantado (`reuseExistingServer: true`), porque en este equipo el backend corre en WSL y `npm run e2e:backend` usaría el entorno virtual de Linux desde Windows. Playwright arranca `ng serve` con `npm run start:e2e`, por lo que `npm` y un Node 22.22.3 o superior deben estar en el `PATH`. Los registros de la sección 4.8 se generaron con las opciones adicionales `--no-header -W ignore` de pytest, que solo recortan la salida.
+**Notas de reproducción**
+
+- El nivel B puede ejecutarse con el entorno virtual normal del proyecto en Linux o macOS (`uv sync --group testing`, luego `pytest`).
+- Para registrar los intercambios sanitizados de 4.7 se definió la variable `LAB7_EVIDENCE_FILE`.
+- `playwright.integration.config.ts` reutiliza un backend ya levantado (`reuseExistingServer: true`): en este equipo el backend corre en WSL y `npm run e2e:backend` usaría el entorno virtual de Linux desde Windows.
+- Playwright arranca `ng serve` con `npm run start:e2e`, por lo que `npm` y un Node 22.22.3 o superior deben estar en el `PATH`.
+- Los registros de la sección 4.8 se generaron con las opciones adicionales `--no-header -W ignore` de pytest, que solo recortan la salida.
 
 ### 4.6 Comportamiento observado del contrato
 
@@ -327,17 +333,20 @@ La documentación OpenAPI que publica el backend es la fuente del esquema contra
 
 ![Figura 9: respuesta JSON de GET /api/documents/ vista en el navegador](images/lab07/09-paperless-api-documents-json.png)
 
-### 4.9 Limitaciones
-
-- **Subida real de documentos con frontend y backend reales (nivel C):** no se ejecutó con la instancia desechable de las pruebas, porque `e2e/backend.py` ejecuta Celery en modo inmediato y la carga necesita la cadena OCR del sistema (`unpaper`, `tesseract`, `ghostscript`), ausente en ese entorno (O5). La subida está cubierta por el nivel A (cliente Angular, respuestas simuladas) y el nivel B (backend real, broker simulado), y la carga con el servicio OCR real se comprueba en la sección 5.6.
-- **500 real en el navegador:** el 500 se prueba en el nivel B con un fallo inducido en el proceso de prueba. No se indujo un 500 en el nivel C para no alterar una instancia ni depender de un fallo de infraestructura.
-- **Validación automática de esquemas** solo en el nivel B (todos los endpoints seleccionados que devuelven cuerpo en 200 y 201). Los cuerpos de error (400, 401, 404) se validan contra esquemas escritos a mano en la prueba, porque el esquema OpenAPI no los documenta. El nivel C comprueba campos y tipos con aserciones explícitas, no con el esquema.
-- **Alcance de endpoints:** se cubrieron seis operaciones críticas. Search, OCR y otros recursos (correspondientes, tipos de documento, etc.) no se cubrieron en esta actividad.
-- **Node:** Angular CLI exigió Node 22.22.3 o superior; se usó una copia portable (22.23.5) sin modificar la instalación global.
 
 ## 5. Actividad #1 - Test de integración: backend moderno ↔ ACL
 
-**Alcance:** (1) revisión del flujo y ejecución de las pruebas ACL existentes que no requieren infraestructura externa (no `live`), incluidas las 330 pruebas .NET de la ACL sobre mapeo, esquema, duplicados y fallas (5.7); (2) siete pruebas nuevas del puente de Paperless contra un **broker Valkey real en Docker** con TLS y un usuario ACL, incluidas dos caídas reales del broker (sección 5.5); (3) puesta en marcha del stack local de integración y comprobación, en la base de Paperless, de documentos procesados por el servicio OCR real (sección 5.6). En las pruebas con broker real el papel del servicio lo simula la propia prueba. No se usó Testcontainers; el contenedor lo gestiona la prueba con la CLI de Docker, sin añadir dependencias. La sección 5.4 detalla los casos no ejecutados.
+**Alcance**
+
+1. Revisión del flujo y ejecución de las pruebas de la ACL existentes que no requieren infraestructura externa (las no `live`), incluidas las 330 pruebas .NET sobre mapeo, esquema, duplicados y fallas (5.7).
+2. Siete pruebas nuevas del puente de Paperless contra un broker Valkey real en Docker, con TLS y un usuario ACL, que incluyen dos caídas reales del broker (5.5).
+3. Puesta en marcha del stack local de integración y comprobación, en la base de Paperless, de documentos procesados por el servicio OCR real (5.6).
+
+Además:
+
+- En las pruebas con broker real, el servicio OCR lo simula la propia prueba.
+- No se usó Testcontainers: el contenedor lo gestiona la prueba con la CLI de Docker, sin añadir dependencias.
+- Los casos no ejecutados se detallan en 5.4.
 
 ### 5.1 Flujo y contratos
 
@@ -347,7 +356,14 @@ Flujo observado en `src/documents/tests/test_ocr_event_bridge_integration.py` y 
 2. El servicio .NET (ACL y OCR) procesa la solicitud y publica un resultado en otro stream.
 3. Paperless consume el resultado (`OutcomeConsumer`), lo guarda como recibo inmutable (`OcrDeliveryReceipt`) y, si es válido, lo aplica al documento (`ocr_canonical_application`, `tasks.update_document_content_maybe_archive_file`).
 
-Contratos: catálogo de esquemas y vectores `document-received.v1`, `ocr-completed.v1`, `ocr-failed.v1`, entre otros. Las pruebas esperan el catálogo en `paperless-ngx/specs/ocr-migration-design/contracts`, carpeta ignorada por Git y ausente en este checkout. Se reconstruyó **localmente** copiando `ocr-service/contracts/catalog`, la copia vendorizada de ese catálogo según el README del servicio (protegida por `manifest.sha256`). No se verificó que sea idéntica al directorio de origen original (ver el fallo de paridad en 5.3). Esta copia no se versiona. Para reproducir la sección 5, desde la carpeta que contiene los repositorios:
+**Contratos.** El catálogo de esquemas y vectores (`document-received.v1`, `ocr-completed.v1`, `ocr-failed.v1`, entre otros) tiene estas particularidades:
+
+- Las pruebas lo esperan en `paperless-ngx/specs/ocr-migration-design/contracts`, carpeta ignorada por Git y ausente en este checkout.
+- Se reconstruyó localmente copiando `ocr-service/contracts/catalog`, la copia vendorizada del catálogo según el README del servicio (protegida por `manifest.sha256`).
+- No se verificó que sea idéntica al directorio de origen original (ver el fallo de paridad en 5.3).
+- Esta copia no se versiona.
+
+Para reproducir la sección 5, desde la carpeta que contiene los repositorios:
 
 ```bash
 mkdir -p paperless-ngx/specs/ocr-migration-design
@@ -356,7 +372,12 @@ cp -r ocr-service/contracts/catalog paperless-ngx/specs/ocr-migration-design/con
 
 ### 5.2 Casos de la Actividad y pruebas que los cubren
 
-Ejecución del 15 de noviembre de 2026, `paperless-ngx` `sprint-1` en `1397ba0`, WSL2, Python 3.12.16, SQLite de prueba. **Dependencias reales:** base de datos Django, esquemas y vectores reales del catálogo de contratos, índice de búsqueda local Tantivy temporal. **Dependencia simulada:** el cliente del broker (`Mock`). Ninguna de estas pruebas usa Valkey, ni el servicio .NET, ni Testcontainers. Las pruebas de aplicación de este grupo (`test_ocr_canonical_application.py` y `test_ocr_application_recovery.py`) usan las mismas dependencias reales y ninguna usa el broker.
+Ejecución del 15 de noviembre de 2026, `paperless-ngx` `sprint-1` en `1397ba0`, WSL2, Python 3.12.16, SQLite de prueba.
+
+- **Dependencias reales:** base de datos Django, esquemas y vectores reales del catálogo de contratos e índice de búsqueda local Tantivy temporal.
+- **Dependencia simulada:** el cliente del broker (`Mock`).
+- Ninguna de estas pruebas usa Valkey, ni el servicio .NET, ni Testcontainers.
+- Las pruebas de aplicación de este grupo (`test_ocr_canonical_application.py` y `test_ocr_application_recovery.py`) usan las mismas dependencias reales y ninguna usa el broker.
 
 | Caso | Prueba y ubicación | Qué verifica | Dependencias | Resultado |
 | --- | --- | --- | --- | --- |
@@ -393,7 +414,16 @@ La prueba fallida `test_ocr_contract_parity.py::test_source_revision_matches_the
 
 Archivo: `src/documents/tests/test_ocr_real_broker_lab7.py` (nuevo, marcado `live`; se omite si no hay Docker). Comando desde `paperless-ngx/src`: `pytest documents/tests/test_ocr_real_broker_lab7.py -v`. Resultado real del 15 de noviembre de 2026: **7 passed en 15,34 s** (`logs/09-acl-real-valkey-broker.log`), repetido sin fallos.
 
-**Real:** un servidor Valkey 9 (`valkey/valkey:9-alpine`) en un contenedor desechable, solo TLS, con un usuario ACL `paperless_acl` limitado a `lab7.*` y un administrador para observar; los certificados y las contraseñas se generan en cada ejecución, se guardan en un directorio temporal y no se versionan; el publicador (`OcrPublisher`), el transporte (`ValkeyTransport`) y el consumidor (`OutcomeConsumer`) reales de Paperless; la base de datos Django y el catálogo de contratos con sus vectores; las caídas reales del broker (`docker stop` y `docker start`). **Simulado:** el servicio OCR y la ACL .NET. La prueba escribe en el stream de resultados el vector `ocr-completed-valid` del catálogo con una conexión de administrador.
+**Real**
+
+- Un servidor Valkey 9 (`valkey/valkey:9-alpine`) en un contenedor desechable, solo TLS, con un usuario ACL `paperless_acl` limitado a `lab7.*` y un administrador para observar. Los certificados y las contraseñas se generan en cada ejecución, se guardan en un directorio temporal y no se versionan.
+- El publicador (`OcrPublisher`), el transporte (`ValkeyTransport`) y el consumidor (`OutcomeConsumer`) reales de Paperless.
+- La base de datos Django y el catálogo de contratos con sus vectores.
+- Las caídas reales del broker (`docker stop` y `docker start`).
+
+**Simulado**
+
+- El servicio OCR y la ACL .NET: la prueba escribe en el stream de resultados el vector `ocr-completed-valid` del catálogo con una conexión de administrador.
 
 | ID | Caso | Qué comprueba en el broker real | Resultado |
 | --- | --- | --- | --- |
@@ -429,7 +459,22 @@ El repositorio `ocr-service` incluye un stack Docker local (`ocr-service/docker/
 
 ![Figura 12: estado real del stack local: los nueve contenedores en ejecución, incluidos `acl` y `ocr-service`](images/lab07/20-terminal-stack-docker.png)
 
-**Carga de documentos por la integración.** Una primera carga por la API con un PDF sintético (usuario de prueba `lab7-test`) la procesó el parser legado y no llegó a la ACL ni al OCR, porque la imagen de Paperless del stack (`sd6-ocr-local/django:local`, construida el 10 de noviembre) no contenía el código de integración: no tenía módulos `ocr_*` y sus migraciones llegaban hasta la `0026`. Tras reconstruir la imagen desde el código actual (22 módulos `ocr_*` y migraciones hasta la `0029`, creada el 15 de noviembre a las 22:20 UTC) el flujo real se ejecutó. La base de Paperless registra 2 admisiones (`OcrIntake`) en estado `applied`, 2 recibos del resultado del servicio OCR (`OcrDeliveryReceipt`) en estado `received` y por la ruta `general-pdf-intake-v1` intentos de entrega confirmados; los documentos 3 y 4 tienen el contenido extraído (Figuras 15, 18, 19 y 20). El documento 4 se cargó por la interfaz de Paperless y los registros de Docker Desktop muestran la ruta completa de esa carga (Figuras 16 y 17): Paperless selecciona el backend remoto (`ocr.backend.selected`, cohorte `i8-g4-upload`, motivo `eligible`), el servicio OCR confirma el procesamiento (`G5 receipt-only processing committed ... with Completed`) y Paperless aplica el resultado (`ocr.remote.completed`, `recovery_state: applied`) y termina la tarea de consumo. Además quedan intentos de ejecuciones previas que no se completaron (1 admisión `allocated`, 1 `waiting` y 2 intentos con publicación `unknown`). Registro en `logs/12-ocr-e2e-flow-state.txt`, que contiene estados y conteos, nunca el contenido de los documentos.
+**Carga de documentos por la integración**
+
+1. Primera carga, por la API, con un PDF sintético (usuario de prueba `lab7-test`). La procesó el parser legado y no llegó a la ACL ni al OCR, porque la imagen de Paperless del stack (`sd6-ocr-local/django:local`, construida el 10 de noviembre) no contenía el código de integración: no tenía módulos `ocr_*` y sus migraciones llegaban hasta la `0026`.
+2. Tras reconstruir la imagen desde el código actual (22 módulos `ocr_*` y migraciones hasta la `0029`, creada el 15 de noviembre a las 22:20 UTC) el flujo real se ejecutó. La base de Paperless registra:
+   - 2 admisiones (`OcrIntake`) en estado `applied`.
+   - 2 recibos del resultado del servicio OCR (`OcrDeliveryReceipt`) en estado `received`.
+   - Intentos de entrega confirmados por la ruta `general-pdf-intake-v1`.
+
+   Los documentos 3 y 4 tienen el contenido extraído (Figuras 15, 18, 19 y 20).
+3. El documento 4 se cargó por la interfaz de Paperless. Los registros de Docker Desktop muestran la ruta completa de esa carga (Figuras 16 y 17):
+   - Paperless selecciona el backend remoto (`ocr.backend.selected`, cohorte `i8-g4-upload`, motivo `eligible`).
+   - El servicio OCR confirma el procesamiento (`G5 receipt-only processing committed ... with Completed`).
+   - Paperless aplica el resultado (`ocr.remote.completed`, `recovery_state: applied`) y termina la tarea de consumo.
+4. Quedan además intentos de ejecuciones previas que no se completaron: 1 admisión `allocated`, 1 `waiting` y 2 intentos con publicación `unknown`.
+
+El registro está en `logs/12-ocr-e2e-flow-state.txt` y contiene estados y conteos, nunca el contenido de los documentos.
 
 Capturas del Paperless del stack local con el servicio OCR en ejecución: inicio de sesión del usuario de prueba, panel, listado de documentos, la carga de un documento por la interfaz, los registros de Docker Desktop durante esa carga, y el detalle y el contenido extraído por el OCR de los documentos 3 y 4.
 
@@ -455,9 +500,15 @@ Las claves de confianza, la huella y la contraseña de migración son de un ento
 
 Esta es la parte del laboratorio sobre **validar esquema y mapeo de payloads entre el sistema moderno y el legado**. La ACL (`paperless-ngx/PaperlessAcl`) es la capa anticorrupción que traduce entre el modelo legado de Paperless y los eventos del servicio OCR.
 
-Comando: `dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filter "FullyQualifiedName!~Integration"`. Entorno de referencia: contenedor Linux `mcr.microsoft.com/dotnet/sdk:10.0.402`, sobre una copia de los fuentes (con el catálogo de contratos de 5.1 y el proyecto hermano de `ocr-service` montados de solo lectura). Resultado real del 15 de noviembre de 2026: **330 pasaron, 0 fallaron** (`logs/11-acl-dotnet-tests.log`). Una primera ejecución en Windows dio 326 correctas y 4 fallidas; las 4 son del entorno (una prueba arranca `/usr/bin/false`) y no se repitieron en Linux.
+- Comando: `dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filter "FullyQualifiedName!~Integration"`.
+- Entorno de referencia: contenedor Linux `mcr.microsoft.com/dotnet/sdk:10.0.402`, sobre una copia de los fuentes (con el catálogo de contratos de 5.1 y el proyecto hermano de `ocr-service` montados de solo lectura).
+- Resultado real del 15 de noviembre de 2026: **330 pasaron, 0 fallaron** (`logs/11-acl-dotnet-tests.log`).
+- Una primera ejecución en Windows dio 326 correctas y 4 fallidas; las 4 son del entorno (una prueba arranca `/usr/bin/false`) y no se repitieron en Linux.
 
-**Real:** el código real de la ACL y sus contratos versionados. **Simulado:** el servicio OCR y el almacén de trabajos (las pruebas usan dobles `MockOcrServiceClient` y almacén en memoria); no hay broker ni red. Esta capa prueba el mapeo y el esquema; el transporte con un broker real está en 5.5. En cuanto a HTTP, la ACL expone endpoints (`/api/ocr/process`, `/api/ocr/g5` y derivados): `G5EndpointTests` y `HistoricalHostingTests` comprueban qué rutas se registran según la configuración y con qué política de autorización, y `G5ConnectorAuthenticationTests` envía solicitudes HTTP reales a un servidor Kestrel iniciado por la propia prueba (con una ruta de sondeo) y verifica que la identidad y el permiso se evalúan antes del manejador (respuestas 401 y 403 según el caso).
+- **Real:** el código real de la ACL y sus contratos versionados.
+- **Simulado:** el servicio OCR y el almacén de trabajos (las pruebas usan dobles `MockOcrServiceClient` y almacén en memoria); no hay broker ni red.
+- **Alcance:** esta capa prueba el mapeo y el esquema; el transporte con un broker real está en 5.5.
+- **HTTP:** la ACL expone endpoints (`/api/ocr/process`, `/api/ocr/g5` y derivados). `G5EndpointTests` y `HistoricalHostingTests` comprueban qué rutas se registran según la configuración y con qué política de autorización. `G5ConnectorAuthenticationTests` envía solicitudes HTTP reales a un servidor Kestrel iniciado por la propia prueba (con una ruta de sondeo) y verifica que la identidad y el permiso se evalúan antes del manejador (respuestas 401 y 403 según el caso).
 
 | Caso del laboratorio | Pruebas (clase y nombre) | Qué comprueban |
 | --- | --- | --- |
@@ -474,9 +525,9 @@ Ejecución real (`logs/11-acl-dotnet-tests.log`; la captura muestra el final de 
 
 El resto de las 330 pruebas (`Configuration*`, `G5*`, `G4IntakeTests`, `HistoricalHostingTests`) cubren la configuración, el conector G5, la admisión y el hosting histórico, y también pasaron. La carpeta `tests/PaperlessAcl.Tests/Integration` queda fuera de esta ejecución y no se evaluó.
 
-## 6. Actividad #2 - Estrategia de migración de datos (OCR)
+## 6. Actividad #2 - Migración de datos (OCR)
 
-**Estado:** estrategia diseñada a partir del código y de los documentos del equipo; sus mecánicas se ensayaron con datos sintéticos desechables (sección 7.5). **No se migró ningún dato real y no se ejecutó el servicio OCR real.** Las partes de la estrategia que dependen de él están marcadas como no ensayadas. La estrategia es una propuesta que el equipo debe validar.
+Lo que se migra son los resultados OCR de los documentos que Paperless ya tiene, del OCR legado al servicio OCR, sin tocar los archivos originales. La estrategia elegida es expand, migrate y contract, y sus mecánicas se ensayaron con datos sintéticos desechables. No se migró ningún dato real ni se ejecutó el servicio OCR real; los pasos que dependen de él se indican como no ensayados.
 
 ### 6.1 Alcance, datos y estrategia elegida
 
@@ -490,16 +541,63 @@ El resto de las 330 pruebas (`Configuration*`, `G5*`, `G4IntakeTests`, `Historic
 | Por qué no dual-write | El servicio OCR no persiste en la base de Paperless: no hay dos almacenes que mantener sincronizados. Un dual-write duplicaría la escritura de `content` sin beneficio y complicaría la reversión. |
 | Cómo conviven las rutas | Con las variables de entorno sin definir (los booleanos se leen como falso salvo que se activen) el OCR legado procesa todo. La ruta nueva solo actúa sobre documentos admitidos explícitamente. Variables presentes en `paperless/settings/__init__.py`: `OCR_SERVICE_MICROSERVICE`, `PAPERLESS_OCR_G1_ENABLED`, `PAPERLESS_OCR_I7_APPLICATION_ENABLED` y `PAPERLESS_OCR_I7_DOCUMENT_IDS` (lista de documentos admitidos). Activar la aplicación sin la coordinación G1 hace que Django falle al arrancar con `ImproperlyConfigured`. |
 
-### 6.2 Fases
+### 6.2 Cómo se hizo: fases y ensayo
 
-| Fase | Qué se hace | Mecanismo real del repositorio | Ensayado |
-| --- | --- | --- | --- |
-| 0. Preparación | Respaldo comprobable y línea base: conteos, `checksum` de originales, `archive_checksum`, texto actual. Banderas apagadas. | `manage.py document_exporter` (existe) y copia de la base y de los medios. | No (el respaldo se simuló con una instantánea dentro de la prueba, ver MIG-05) |
-| 1. Expand | Aplicar las migraciones 0027 a 0029. Aditivas y reversibles. | `manage.py migrate documents 0029_ocr_g4_intake` | **Sí** (MIG-01), incluida la reversa a `0026` y la reaplicación |
-| 2. Migrate (backfill) | Por documento y en lotes: registrar la solicitud, obtener y comprobar el resultado, aplicarlo. Un fallo no detiene el lote. | `register_application`, `stage_materialized_result` y la tarea `update_document_content_maybe_archive_file(ocr_application_id=...)`; por línea de comandos, `manage.py ocr_reprocess_apply --request-id <uuid>`. | **Sí**, con resultados sintéticos del servicio (MIG-02, MIG-03) |
-| 3. Verificación | Comprobaciones de 6.4 después de cada lote. Antes de aplicar: comparar el resultado del servicio con el del OCR legado. | Función `verify()` del ensayo; `manage.py ocr_compare --request-id --reference --catalog` (existe). | Parcial: `verify()` sí; `ocr_compare` no (requiere el servicio) |
-| 4. Cutover | Habilitar la aplicación para la cohorte aprobada y ampliarla por incrementos. Parar ante los criterios de 7.3. | Variables de 6.1 y `manage.py ocr_reconcile application-freeze/unfreeze` | Parcial: pausa y reanudación sí (MIG-04); conmutación real de banderas no |
-| 5. Contract | Retirar la ruta OCR legada y las banderas solo tras vencer la ventana de reversión y cumplirse los criterios. El expand no se revierte: las tablas del libro de registro se conservan como trazabilidad. | Cambio de código y configuración posterior | No |
+El ensayo está en `src/documents/tests/test_ocr_data_migration_rehearsal.py` (commit `a9b66b3` de la rama `lab-7-integration-test`, 5 pruebas).
+
+- Comando, desde `paperless-ngx/src`: `pytest documents/tests/test_ocr_data_migration_rehearsal.py -v`.
+- Resultado del 15 de noviembre de 2026 sobre `paperless-ngx` `sprint-1` en `1397ba0`: **5 passed en 12,77 s** (`logs/07-activity2-rehearsal.log`, Figura 22).
+- Real: Django, las migraciones y la ruta de aplicación OCR de Paperless (`register_application`, el almacén de recibos, `stage_materialized_result` y la tarea `update_document_content_maybe_archive_file`), con SQLite y archivos en directorios temporales.
+- Simulado: el resultado del servicio OCR (texto y PDF sintéticos por documento), el índice de búsqueda y la generación de miniaturas, que usan los dobles de las pruebas existentes, y el respaldo, que es una instantánea dentro de la prueba.
+
+#### Preparación
+
+Antes de cambiar nada se dejan las banderas de OCR apagadas, se comprueba con `manage.py showmigrations documents` que están aplicadas las migraciones hasta la `0026` y se toma un respaldo: copia de la base de datos (SQLite o `pg_dump`), de la carpeta de medios y `manage.py document_exporter <destino>`. Sobre ese estado se registra la línea base: conteo de documentos, SHA-256 de los originales, `archive_checksum`, texto actual y un resumen de las columnas heredadas. Esta fase no se ensayó con comandos de operador; en la prueba se reproduce con funciones auxiliares (`snapshot` y `legacy_row_digest`) y una instantánea.
+
+#### Expand
+
+Se aplican las migraciones `0027` a `0029` con `manage.py migrate documents 0029_ocr_g4_intake`. Solo crean las seis tablas del libro de registro y son reversibles. En MIG-01 se crean tres documentos heredados desde `0026` y se anota su resumen; tras migrar a `0029` aparecen las seis tablas y el resumen no cambia, al volver a `0026` las tablas desaparecen con el resumen igual, y al reaplicar vuelven.
+
+#### Backfill
+
+El backfill va por documento y en lotes: se registra la solicitud (`register_application`), se prepara y comprueba el resultado (`stage_materialized_result`) y se aplica con la tarea `update_document_content_maybe_archive_file`, que por línea de comandos equivale a `manage.py ocr_reprocess_apply --request-id <uuid>`. Antes de aplicar puede compararse el resultado con el del OCR legado con `manage.py ocr_compare --request-id <uuid> --reference <archivo> --catalog <ruta>`; exige el conector G5 con la comparación habilitada (si no, falla con `COMPARISON_DISABLED`) y no se ensayó.
+
+En MIG-02 se usan 5 documentos: tras preparar los resultados ningún documento cambió y las 5 solicitudes están en `ready`; tras el backfill hay 5 en `applied` y la verificación no encuentra violaciones; repetir el backfill no cambia nada ni crea solicitudes.
+
+Un fallo no detiene el lote. En MIG-03 se induce un error al generar la miniatura del tercer documento: los otros cuatro se aplican y verifican, el fallido queda intacto con su solicitud en `recovery_required`, y repetir el lote lo rechaza con `I7_APPLICATION_NOT_READY` sin alterar a los demás. `manage.py ocr_reconcile application-inspect <document_id>` lista la solicitud retenida. Para resolverla existe `application-resolve <request_id> --owner-token <uuid> --disposition confirm_complete|abandon_before_effects --operator-user <id> --reference <ref>`; `application-retry` solo aplica a solicitudes en `waiting`, `ready` u `outcome_unknown` con el dueño detenido. En el ensayo solo se ejecutó `application-inspect`.
+
+#### Verificación
+
+Cada lote se verifica con las comprobaciones de 6.4. En el ensayo las hace la función `verify()`, que en esencia es:
+
+```python
+for document in documents:
+    after = snapshot(document)
+    if after.original_sha != before[document.pk].original_sha:
+        problems.append(f"{document.pk}: original file changed")
+    if after.archive_checksum != sha256(after.archive_bytes):
+        problems.append(f"{document.pk}: archive checksum does not match file")
+    if after.content != service_text(document):
+        problems.append(f"{document.pk}: content is not the service text")
+```
+
+#### Cutover
+
+La aplicación se habilita para la cohorte aprobada y se amplía por incrementos, en una ventana de baja actividad y con la admisión de trabajo nuevo congelada fuera de ella. Participan un operador de migración, un aprobador de datos que autoriza continuar o revertir y un observador que revisa métricas y registros; los nombres los define el equipo. Los tamaños de lote y las ventanas son propuestas: el ensayo usó 5 documentos y no se midieron tiempos.
+
+La activación depende de las variables de 6.1 y además exige el conector G5 habilitado (`PAPERLESS_OCR_G5_CONNECTOR_ENABLED`), identificadores de documento positivos y, salvo perfil general, los resúmenes de entrada sintéticos, con la bandera de la ACL apagada (`paperless/settings/__init__.py`, alrededor de las líneas 954 a 1050). Si `OCR_SERVICE_MICROSERVICE` está definida, `PAPERLESS_OCR_I7_APPLICATION_ENABLED` se ignora y la activación se deriva del perfil general o de la lista de documentos.
+
+Para pausar un documento se usa `manage.py ocr_reconcile application-freeze <document_id>`. Mientras esté congelado, registrar una solicitud nueva falla con `G1_ADMISSION_FROZEN`, así que se congela después de registrar las solicitudes del lote o solo como parada; se reanuda con `application-unfreeze <document_id> --operator-user <id> --reference <ref>`. MIG-04 comprueba que el congelado marca la admisión como congelada, que una solicitud nueva se rechaza con `G1_ADMISSION_FROZEN` y que, tras reanudar, vuelve a admitirse y queda en `ready`. La conmutación real de las banderas no se ensayó.
+
+#### Rollback
+
+Si se cumple un criterio de parada (6.5) se baja por los niveles de 6.7. En MIG-05, tras un backfill completo se restauran contenido, checksum, nombre y archivos (PDF de archivo y miniatura) desde la instantánea previa y el estado queda idéntico a la línea base; repetir el backfill después no vuelve a aplicar los resultados. A continuación se reconstruiría el índice con `manage.py document_index reindex` (no se ejecutó) y se verificaría contra la línea base.
+
+#### Contract
+
+La ruta OCR legada y las banderas se retiran solo tras vencer la ventana de reversión y mantenerse los criterios de 6.5. El expand no se revierte: las tablas del libro de registro se conservan como trazabilidad. Esta fase no se ensayó.
+
+![Figura 22: ejecución real del ensayo de migración de datos del OCR: 5 pruebas aprobadas](images/lab07/19-terminal-migracion.png)
 
 ### 6.3 Idempotencia y backfill
 
@@ -511,7 +609,7 @@ Mecanismos presentes en el código (`ocr_coordination_models.py`, `ocr_applicati
 - **Repetición segura:** si la aplicación ya está en `applied`, la tarea no hace nada. Si está en un estado de fallo, se rechaza con `I7_APPLICATION_NOT_READY` y no se reintenta a ciegas; la recuperación exige una acción de operador con `ocr_reconcile`.
 - **Selección y orden del backfill (propuesta):** documentos elegibles ordenados por identificador, en lotes, registrando por documento la solicitud y su estado. Los cambios concurrentes los protege el bloqueo de propiedad de la coordinación (`OcrMutationTarget`); su comportamiento bajo carga concurrente **no se ensayó**.
 
-Comportamiento observado en el ensayo: ejecutar el mismo lote dos veces no cambia ningún dato; un fallo deja el documento intacto y la aplicación en `recovery_required`; un nuevo intento del lote rechaza ese documento y respeta los demás (7.5).
+Comportamiento observado en el ensayo: ejecutar el mismo lote dos veces no cambia ningún dato; un fallo deja el documento intacto y la aplicación en `recovery_required`; un nuevo intento del lote rechaza ese documento y respeta los demás (6.2).
 
 ### 6.4 Verificación y consistencia
 
@@ -527,7 +625,7 @@ Comportamiento observado en el ensayo: ejecutar el mismo lote dos veces no cambi
 | Permisos y propietario | `owner` y permisos idénticos antes y después. | No |
 | Equivalencia con el OCR legado | `ocr_compare` por documento. | No (requiere el servicio OCR) |
 
-### 6.5 Criterios de aceptación
+### 6.5 Criterios de aceptación y de parada
 
 La migración de una cohorte se acepta solo si se cumplen todos:
 
@@ -537,6 +635,15 @@ La migración de una cohorte se acepta solo si se cumplen todos:
 4. Todo documento fallido queda sin cambios, con su solicitud retenida y visible para el operador.
 5. El rollback de la cohorte restaura exactamente la instantánea previa y una repetición posterior no la sobrescribe.
 6. Las métricas de calidad del laboratorio 3 (consistencia de resultados frente al legado, tasa de fallback, antigüedad de trabajos pendientes) están dentro de los umbrales acordados. Esos umbrales son objetivos de diseño y no se midieron aquí.
+
+Se detiene la migración y se pasa a la reversión (6.7) ante cualquiera de estos hechos:
+
+- Un original modificado.
+- Un `archive_checksum` distinto del archivo.
+- Un documento con contenido que no es el del resultado.
+- Una solicitud en `recovery_required` que el operador no pueda resolver.
+- Una segunda ejecución que cambie datos.
+- La pérdida de un documento.
 
 ### 6.6 Riesgos y mitigaciones
 
@@ -565,76 +672,7 @@ La migración de una cohorte se acepta solo si se cumplen todos:
 - La cohorte del ensayo es de 5 documentos; no se midieron tiempos, volúmenes ni concurrencia, por lo que el tamaño de lote y la ventana son propuestas a calibrar.
 - Se probó SQLite; PostgreSQL no.
 
-## 7. Actividad #2 - Runbook, consistencia y rollback
-
-### 7.1 Roles
-
-Operador de migración (ejecuta los pasos), aprobador de datos (autoriza continuar o revertir) y observador (revisa métricas y registros). Los nombres los define el equipo; este documento no los asigna.
-
-### 7.2 Ventanas y límites (propuesta, sin medición)
-
-Ejecutar en una ventana de baja actividad, con la admisión de trabajo nuevo congelada. Lotes pequeños al inicio (el ensayo usó 5 documentos) y ampliación por incrementos solo tras cumplir 6.5. Los tamaños y duraciones definitivos requieren medirlos con el servicio real.
-
-### 7.3 Criterios de parada y reversión
-
-Detener y pasar a 6.7 ante cualquiera de estos hechos: un original modificado; un `archive_checksum` distinto del archivo; un documento con contenido que no es el del resultado; una solicitud en `recovery_required` que el operador no pueda resolver; una segunda ejecución que cambie datos; o la pérdida de un documento.
-
-### 7.4 Runbook paso a paso
-
-Los comandos se ejecutan desde `paperless-ngx/src`. La columna final indica si el paso se ensayó.
-
-| Paso | Acción | Verificación | Ensayado |
-| --- | --- | --- | --- |
-| 1 | Confirmar rama y commit desplegados, banderas apagadas y `manage.py showmigrations documents`. | Migraciones hasta `0026` aplicadas y `0027` a `0029` pendientes. | No |
-| 2 | Respaldo: base de datos (copia de SQLite o `pg_dump`), carpeta de medios y `manage.py document_exporter <destino>`. | El respaldo se puede abrir y sus conteos coinciden. | No |
-| 3 | Registrar la línea base: conteo de documentos, SHA-256 de originales, `archive_checksum` y resumen de columnas heredadas. | Valores guardados. | Parcial: se ensayó con funciones auxiliares de la prueba (`snapshot`, `legacy_row_digest`); no existe un comando de operador. |
-| 4 | Expand: `manage.py migrate documents 0029_ocr_g4_intake`. | Seis tablas nuevas; resumen de columnas heredadas idéntico. | Sí (MIG-01), con el ejecutor de migraciones de Django |
-| 5 | Registrar las solicitudes del lote y preparar sus resultados (`register_application` y `stage_materialized_result`). | Cada solicitud en `ready`; ningún documento cambió todavía. | Parcial: solo se ensayó con funciones de Python dentro de la prueba (MIG-02); no hay comando de operador para este paso. |
-| 6 | Ejecución en sombra: `manage.py ocr_compare --request-id <uuid> --reference <archivo> --catalog <ruta>`. Requiere el conector G5 configurado con la comparación habilitada; si no, falla con `COMPARISON_DISABLED`. | Informe de comparación sin diferencias críticas. | No (requiere el servicio) |
-| 7 | Backfill de un lote: por documento, aplicar con `manage.py ocr_reprocess_apply --request-id <uuid>`. Registrar los que fallen y seguir. | Estados `applied`; los fallidos, listados. | Sí, con la tarea equivalente (MIG-02, MIG-03); el comando en sí no se ejecutó |
-| 8 | Verificar el lote con las comprobaciones de 6.4. | Sin violaciones. | Sí (MIG-02) |
-| 9 | Repetir el backfill del mismo lote. | Ningún dato cambia. | Sí (MIG-02) |
-| 10 | Revisar los fallidos: `manage.py ocr_reconcile application-inspect <document_id>`. Para una solicitud en `recovery_required`: `application-resolve <request_id> --owner-token <uuid> --disposition confirm_complete\|abandon_before_effects --operator-user <id> --reference <ref>`. `application-retry` solo aplica a solicitudes en `waiting`, `ready` u `outcome_unknown` con el dueño detenido. | Cada fallido resuelto o retenido de forma explícita. | Solo `application-inspect` (MIG-03) |
-| 11 | Parada de emergencia o pausa de un documento: `manage.py ocr_reconcile application-freeze <document_id>`. Mientras esté congelado, registrar una solicitud nueva falla con `G1_ADMISSION_FROZEN` (por eso se congela después de registrar las solicitudes del lote, o solo como parada). Reanudar con `application-unfreeze <document_id> --operator-user <id> --reference <ref>`. | `admission_frozen` verdadero y luego falso; tras reanudar se admite una solicitud nueva. | Sí (MIG-04) |
-| 12 | Si se cumple un criterio de 7.3: nivel 1 y nivel 2 de 6.7, reconstruir el índice con `manage.py document_index reindex` y verificar contra la línea base. | Datos idénticos a la línea base e índice coherente. | Parcial: la restauración se ensayó con una instantánea y escrituras directas dentro de la prueba (MIG-05), sin comando de operador; la reconstrucción del índice no se ejecutó. |
-| 13 | Contract: retirar la ruta legada solo tras la ventana de reversión. | Criterios de 6.5 sostenidos. | No |
-
-Condiciones de activación que el runbook no repite entera: la lista de variables de 6.1 no es exhaustiva. Activar la aplicación exige además el conector G5 habilitado (`PAPERLESS_OCR_G5_CONNECTOR_ENABLED`), identificadores de documento positivos y, salvo perfil general, los resúmenes de entrada sintéticos; la bandera de la ACL debe estar apagada (`paperless/settings/__init__.py`, alrededor de las líneas 954 a 1050). Si `OCR_SERVICE_MICROSERVICE` está definida, `PAPERLESS_OCR_I7_APPLICATION_ENABLED` se ignora y la activación se deriva del perfil general o de la lista de documentos.
-
-### 7.5 Ensayo ejecutado
-
-Archivo: `src/documents/tests/test_ocr_data_migration_rehearsal.py` (nuevo, commit `a9b66b3` de la rama `lab-7-integration-test`), 5 pruebas. Comando: `pytest documents/tests/test_ocr_data_migration_rehearsal.py -v`. Resultado real del 15 de noviembre de 2026, `paperless-ngx` `sprint-1` en `1397ba0`: **5 passed en 12,77 s** (`logs/07-activity2-rehearsal.log`).
-
-**Real:** migraciones de Django aplicadas y revertidas con `MigrationExecutor`; la ruta de aplicación OCR de Paperless (`register_application`, almacén de recibos, `stage_materialized_result` y la tarea `update_document_content_maybe_archive_file`); el comando `ocr_reconcile`; la base de datos SQLite y los archivos en directorios temporales. **Simulado:** el resultado del servicio OCR (texto y PDF sintéticos por documento), el índice de búsqueda y la generación de miniaturas (dobles compartidos con las pruebas existentes), y el respaldo (instantánea dentro de la prueba).
-
-| ID | Qué ensaya | Qué comprueba | Resultado |
-| --- | --- | --- | --- |
-| MIG-01 | Expand y su reversa | Desde `0026` se crean 3 documentos heredados y se anota su resumen. Tras migrar a `0029` aparecen las 6 tablas y el resumen no cambia. Tras volver a `0026` las tablas desaparecen y el resumen sigue igual. Tras reaplicar, las tablas vuelven. | Pasó |
-| MIG-02 | Dry run, backfill, verificación e idempotencia | 5 documentos. Tras preparar los resultados ningún documento cambió y las 5 solicitudes están en `ready`. Tras el backfill, 5 en `applied` y `verify()` sin violaciones (originales intactos, texto del servicio, `archive_checksum` igual al archivo). Un segundo backfill no cambia nada ni crea solicitudes. | Pasó |
-| MIG-03 | Falla a mitad del lote | Se induce un error al generar la miniatura del tercer documento. Los otros 4 se aplican y verifican; el fallido queda intacto con su solicitud en `recovery_required`. Repetir el lote rechaza solo al fallido con `I7_APPLICATION_NOT_READY` y no altera a los demás. `application-inspect` lista la solicitud retenida. | Pasó |
-| MIG-04 | Pausa y reanudación | `application-freeze` marca la admisión como congelada y una nueva solicitud se rechaza con `G1_ADMISSION_FROZEN`; `application-unfreeze` la restaura y una solicitud nueva vuelve a admitirse (queda en `ready`). | Pasó |
-| MIG-05 | Rollback de datos | Tras un backfill completo se restauran contenido, checksum, nombre y archivos (PDF de archivo y miniatura) desde la instantánea previa; el estado queda idéntico a la línea base. Repetir el backfill después no vuelve a aplicar los resultados. | Pasó |
-
-Ejecución real (`logs/07-activity2-rehearsal.log`):
-
-![Figura 22: ejecución real del ensayo de migración de datos del OCR: 5 pruebas aprobadas](images/lab07/19-terminal-migracion.png)
-
-Ejemplo de la verificación (`verify()` del ensayo, recortado):
-
-```python
-for document in documents:
-    after = snapshot(document)
-    if after.original_sha != before[document.pk].original_sha:
-        problems.append(f"{document.pk}: original file changed")
-    if after.archive_checksum != sha256(after.archive_bytes):
-        problems.append(f"{document.pk}: archive checksum does not match file")
-    if after.content != service_text(document):
-        problems.append(f"{document.pk}: content is not the service text")
-```
-
-La evidencia de este ensayo es la Figura 22 y el registro `logs/07-activity2-rehearsal.log`.
-
-## 8. Reflexión y participación
+## 7. Reflexión y participación
 
 ### Aprendizajes clave
 
@@ -646,7 +684,7 @@ La evidencia de este ensayo es la Figura 22 y el registro `logs/07-activity2-reh
 
 ### Participación individual
 
-- **Cristian Galeano:** elaboró las pruebas de integración del laboratorio: la suite HTTP con validación automática de esquemas, las pruebas del cliente Angular y de interfaz y backend reales, las pruebas del puente de Paperless contra un broker Valkey real en Docker y la ejecución de las pruebas de la ACL. Diseñó y ensayó la estrategia de migración de datos del OCR con su runbook, preparó el entorno de ejecución (WSL, Docker y el stack local con el servicio OCR) y redactó el laboratorio 7 en su conjunto con sus evidencias.
+- **Cristian Galeano:** elaboró las pruebas de integración del laboratorio: la suite HTTP con validación automática de esquemas, las pruebas del cliente Angular y de interfaz y backend reales, las pruebas del puente de Paperless contra un broker Valkey real en Docker y la ejecución de las pruebas de la ACL. Diseñó y ensayó la estrategia de migración de datos del OCR con sus fases de ejecución y reversión, preparó el entorno de ejecución (WSL, Docker y el stack local con el servicio OCR) y redactó el laboratorio 7 en su conjunto con sus evidencias.
 
 ## Recursos
 

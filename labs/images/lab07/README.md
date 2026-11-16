@@ -67,4 +67,4 @@ Las capturas de terminal (15 a 22) se tomaron el 15 de noviembre de 2026 ejecuta
 
 ## Cómo repetir las ejecuciones
 
-Los comandos, el entorno y los requisitos están en las secciones 4.5, 5.3 y 7.5 de [lab07-dreamTeam.md](../../lab07-dreamTeam.md).
+Los comandos, el entorno y los requisitos están en las secciones 4.5, 5.3 y 6.2 de [lab07-dreamTeam.md](../../lab07-dreamTeam.md).
