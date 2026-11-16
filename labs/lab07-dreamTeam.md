@@ -17,20 +17,17 @@ El laboratorio pide dos actividades:
 | **#1 - Test de integración, frontend ↔ backend** | Pruebas para respuestas HTTP positivas (200, 201, 204) y negativas (400, 401, 404, 500), y validación del esquema de las respuestas (campos, tipos y formatos) en los endpoints críticos. | Sección 4 |
 | **#1 - Test de integración, backend moderno ↔ ACL** | Pruebas de eventos de entrada y salida y, según el enfoque, de llamadas HTTP; validación del esquema y del mapeo de payloads entre el sistema moderno y el legado. | Sección 5 |
 | **#2 - Migración de datos, riesgo y rollback** | Elegir una estrategia principal (expand-migrate-contract o dual-write con backfill) y describir alcance, riesgos, plan de verificación, runbook, ventanas y reversión, con estructuras temporales, trabajos de backfill y chequeos de consistencia cuando apliquen. | Secciones 6 y 7 |
-
-**Entrega:** un PDF único con objetivos, tareas detalladas, criterios de aceptación, ejemplos de tests (códigos HTTP y esquemas), matriz de pruebas ejecutadas y evidencias (capturas o registros), el enlace al código de las pruebas, la estrategia de migración y las listas de verificación de consistencia. La sección 8 reúne la matriz y las evidencias; la sección 9, la reflexión.
-
 **Criterios de evaluación y dónde se cubren:**
 
-| Criterio | Qué exige el nivel más alto | Cobertura |
-| --- | --- | --- |
-| Tests frontend ↔ backend | Endpoints críticos cubiertos; códigos 200, 201, 204, 400, 401, 404 y 500 probados; esquemas validados automáticamente; ejemplos claros. | Sección 4 |
-| Tests backend moderno ↔ ACL | Eventos de entrada y salida y HTTP probados; mapeo verificado con ejemplos reales; fallos inducidos manejados; broker real o Testcontainers. | Sección 5 |
-| Migración de datos | Estrategia bien definida; backfill e idempotencia; plan claro de cutover. | Secciones 6 y 7 |
-| Documentación y organización | PDF completo con las evidencias incluidas. | Secciones 4 a 8 y `images/lab07/` |
-| Participación y reflexión | Todos participan; reflexiones consistentes. | Sección 9 |
+| Criterio                     | Qué exige el nivel más alto                                                                                                                  | Cobertura                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Tests frontend ↔ backend     | Endpoints críticos cubiertos; códigos 200, 201, 204, 400, 401, 404 y 500 probados; esquemas validados automáticamente; ejemplos claros.      | Sección 4                         |
+| Tests backend moderno ↔ ACL  | Eventos de entrada y salida y HTTP probados; mapeo verificado con ejemplos reales; fallos inducidos manejados; broker real o Testcontainers. | Sección 5                         |
+| Migración de datos           | Estrategia bien definida; backfill e idempotencia; plan claro de cutover.                                                                    | Secciones 6 y 7                   |
+| Documentación y organización | Documento completo con las evidencias incluidas.                                                                                                   | Secciones 4 a 8 y `images/lab07/` |
+| Participación y reflexión    | Todos participan; reflexiones consistentes.                                                                                                  | Sección 9                         |
 
-**Alcance de este documento.** Se presenta lo ejecutado y verificado, con una distinción explícita entre lo real y lo simulado en cada prueba. Lo que no se pudo ejecutar se declara en cada sección y se resume en la sección 9; no se presenta un diseño como si fuera una integración ejecutada.
+**Alcance de este documento.** Se presenta lo ejecutado y verificado, con una distinción explícita entre lo real y lo simulado en cada prueba. Lo que no se ejecutó se declara en la sección correspondiente; no se presenta un diseño como si fuera una integración ejecutada.
 
 ## 2. Resumen
 
@@ -45,10 +42,11 @@ Se construyó una suite de pruebas de integración en tres niveles para el flujo
 | Puente de Paperless con **broker real** (Valkey en Docker, TLS y ACL) | 7 | 7 pasaron, con 2 caídas reales del broker | Broker, publicador y consumidor reales; servicio OCR simulado |
 | Pruebas OCR y ACL existentes de Paperless, sin infraestructura externa | 448 + 64 | Pasaron; 14 omitidas (PostgreSQL) | Base de datos y contratos reales; cliente del broker simulado |
 | Ensayo de migración (expand, backfill, falla, rollback) | 5 | 5 pasaron | Migraciones y ruta de aplicación OCR reales; resultado del servicio sintético |
+| Flujo real Paperless, ACL y servicio OCR en el stack local de Docker | Estado registrado en la base de Paperless | 2 admisiones `applied` y 2 recibos `received`; 2 documentos con contenido extraído | Todo real (sección 5.6) |
 
-**¿Pasan todas las pruebas de integración ejecutadas?** Sí, con tres excepciones declaradas: una prueba de paridad de contratos falla en la corrida amplia (1 de 1642) porque el catálogo de contratos se reconstruyó localmente (sección 5.3); cuatro pruebas .NET fallan en Windows por una dependencia de Linux y pasan en el contenedor Linux (sección 5.7); y la carga de un documento de extremo a extremo con el servicio OCR real **no se ejecutó todavía**: el servicio OCR ya arranca en el stack local (sección 5.6), pero ese caso queda pendiente. Tampoco se ejecutaron las 16 pruebas `live` del puente con servicio .NET real ni las 8 de recuperación tras `SIGKILL` (sección 5.4).
+**¿Pasan todas las pruebas de integración ejecutadas?** Sí, con dos excepciones declaradas: una prueba de paridad de contratos falla en la corrida amplia (1 de 1642) porque el catálogo de contratos se reconstruyó localmente (sección 5.3), y cuatro pruebas .NET fallan en Windows por una dependencia de Linux y pasan en el contenedor Linux (sección 5.7). No se ejecutaron las 16 pruebas `live` del puente con servicio .NET real ni las 8 de recuperación tras `SIGKILL` (sección 5.4).
 
-**Evidencias.** Tres capturas originales de la aplicación real y once registros de ejecución, con su comando, fecha y SHA-256, en `images/lab07/` (sección 8.1).
+**Evidencias.** Catorce capturas originales de la aplicación real (Figuras 1 a 14) y doce registros de ejecución, con su comando, fecha y SHA-256, en `images/lab07/` (sección 8).
 
 ## 3. Punto de partida
 
@@ -84,7 +82,7 @@ El frontend Angular de Paperless se comunica con el backend Django REST Framewor
 | --- | --- |
 | Repositorio y rama | `paperless-ngx`, rama `sprint-1` |
 | Commit base | `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44` |
-| Estado del código de pruebas | Las pruebas se ejecutaron como archivos nuevos sobre el commit base (los registros de `images/lab07/logs/` lo indican en su encabezado). El mismo contenido está ahora en la rama **`lab-7-integration-test`** de `paperless-ngx`, que parte de `sprint-1` en `1397ba0`, en cuatro commits: `4677424` (pruebas HTTP del nivel B), `732cd89` (nivel A y nivel C), `a9b66b3` (ensayo de la Actividad 2) y `ba3bd16` (pruebas con broker real). Commit final de las pruebas: `ba3bd16`. La rama está solo en el repositorio local; falta publicarla. |
+| Estado del código de pruebas | Las pruebas se ejecutaron como archivos nuevos sobre el commit base (los registros de `images/lab07/logs/` lo indican en su encabezado). El mismo contenido está ahora en la rama **`lab-7-integration-test`** de `paperless-ngx`, que parte de `sprint-1` en `1397ba0`, en cuatro commits: `4677424` (pruebas HTTP del nivel B), `732cd89` (nivel A y nivel C), `a9b66b3` (ensayo de la Actividad 2) y `ba3bd16` (pruebas con broker real). Commit final de las pruebas: `ba3bd16`. |
 | Enlace al repositorio | https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx (rama `sprint-1`; la URL web se deriva del remoto `origin`) |
 | Archivos añadidos | `src/documents/tests/test_api_frontend_backend_contract.py` (nivel B), `src-ui/src/app/services/upload-documents.http-status.spec.ts` (nivel A), `src-ui/e2e/api-contract/frontend-backend.spec.ts` y `src-ui/playwright.integration.config.ts` (nivel C) |
 | Backend (niveles B y C) | WSL2 Ubuntu, Python 3.12.16, Django 5.2.16, entorno virtual creado fuera del repositorio con `uv sync --frozen --python 3.12 --group testing` |
@@ -270,7 +268,7 @@ def validate_schema(fragment, instance, components, *, known=()):
 
 ### 4.8 Evidencias de ejecución
 
-Los registros completos y sanitizados (rutas y usuarios locales sustituidos) están en `images/lab07/logs/`. Se reproducen aquí para que el PDF sea autocontenido.
+Los registros completos y sanitizados (rutas y usuarios locales sustituidos) están en `images/lab07/logs/`. Se reproducen aquí para que el documento sea autocontenido.
 
 **Nivel B** (`logs/01-backend-http-contract.log`):
 
@@ -349,18 +347,17 @@ Running 5 tests using 1 worker
 
 La prueba E2E-05 elimina por la API la etiqueta que creó si falla algún paso posterior, para no dejar datos en la instancia desechable.
 
-### 4.9 Limitaciones y pendientes
+### 4.9 Limitaciones
 
-- **Subida real de documentos con frontend y backend reales:** no ejecutada (H5). Requiere instalar la cadena OCR del sistema (`unpaper`, `tesseract`, `ghostscript`) o ejecutar `e2e/backend.py` dentro del contenedor de Paperless. La subida está cubierta por el nivel A (cliente Angular, respuestas simuladas) y el nivel B (backend real, broker simulado).
+- **Subida real de documentos con frontend y backend reales (nivel C):** no se ejecutó con la instancia desechable de las pruebas, porque `e2e/backend.py` ejecuta Celery en modo inmediato y la carga necesita la cadena OCR del sistema (`unpaper`, `tesseract`, `ghostscript`), ausente en ese entorno (H5). La subida está cubierta por el nivel A (cliente Angular, respuestas simuladas) y el nivel B (backend real, broker simulado), y la carga con el servicio OCR real se comprueba en la sección 5.6.
 - **500 real en el navegador:** el 500 se prueba en el nivel B con un fallo inducido en el proceso de prueba. No se indujo un 500 en el nivel C para no alterar una instancia ni depender de un fallo de infraestructura.
 - **Validación automática de esquemas** solo en el nivel B (todos los endpoints seleccionados que devuelven cuerpo en 200 y 201). Los cuerpos de error (400, 401, 404) se validan contra esquemas escritos a mano en la prueba, porque el esquema OpenAPI no los documenta. El nivel C comprueba campos y tipos con aserciones explícitas, no con el esquema.
 - **Alcance de endpoints:** se cubrieron seis operaciones críticas. Search, OCR y otros recursos (correspondientes, tipos de documento, etc.) no se cubrieron en esta actividad.
-- **Commit:** las pruebas aún no están en un commit; falta registrar el hash final y publicar la rama para que el enlace del repositorio apunte a ellas.
 - **Node:** Angular CLI exigió Node 22.22.3 o superior; se usó una copia portable (22.23.5) sin modificar la instalación global.
 
 ## 5. Actividad #1 - Test de integración: backend moderno ↔ ACL
 
-**Alcance alcanzado:** (1) revisión del flujo y ejecución de las pruebas ACL existentes que no requieren infraestructura externa (no `live`), incluidas las 330 pruebas .NET de la ACL sobre mapeo, esquema, duplicados y fallas (5.7); (2) siete pruebas nuevas del puente de Paperless contra un **broker Valkey real en Docker** con TLS y un usuario ACL, incluidas dos caídas reales del broker (sección 5.5); (3) comprobación del estado real del stack local de integración (sección 5.6). **No se ejecutó el servicio OCR ni la ACL .NET en un flujo completo de carga y OCR**: en las pruebas con broker real el papel del servicio lo simula la propia prueba. No se usó Testcontainers; el contenedor lo gestiona la prueba con la CLI de Docker, sin añadir dependencias. La sección 5.4 detalla lo pendiente.
+**Alcance:** (1) revisión del flujo y ejecución de las pruebas ACL existentes que no requieren infraestructura externa (no `live`), incluidas las 330 pruebas .NET de la ACL sobre mapeo, esquema, duplicados y fallas (5.7); (2) siete pruebas nuevas del puente de Paperless contra un **broker Valkey real en Docker** con TLS y un usuario ACL, incluidas dos caídas reales del broker (sección 5.5); (3) puesta en marcha del stack local de integración y comprobación, en la base de Paperless, de documentos procesados por el servicio OCR real (sección 5.6). En las pruebas con broker real el papel del servicio lo simula la propia prueba. No se usó Testcontainers; el contenedor lo gestiona la prueba con la CLI de Docker, sin añadir dependencias. La sección 5.4 detalla los casos no ejecutados.
 
 ### 5.1 Flujo y contratos
 
@@ -410,15 +407,14 @@ Resumen de los registros (primeras y últimas líneas relevantes):
 
 La prueba fallida `test_ocr_contract_parity.py::test_source_revision_matches_the_service_pin` espera exactamente 15 entradas en el catálogo de origen y encontró 20 en la copia reconstruida (`assert 20 == 15`, línea 88 de ese archivo). Es una consecuencia de reconstruir localmente el catálogo, que no es el directorio de origen original, y no se interpreta como un defecto del código probado; tampoco se corrigió.
 
-### 5.4 Lo que NO se alcanzó y por qué
+### 5.4 Casos no ejecutados
 
-| Pendiente | Motivo verificado | Qué haría falta |
-| --- | --- | --- |
-| Las 16 pruebas `live` de `test_ocr_event_bridge_integration.py` (publicación Python, procesamiento .NET real, duplicados y recuperación sobre Valkey real, firmas, TLS, roles ACL) | Exigen una infraestructura desechable que ese archivo describe: Valkey con TLS y varios usuarios ACL, el host .NET sintético (`I5_SERVICE_TOOL`, `I5_DOTNET`), PostgreSQL compartido y el ejecutor `tests/run_ocr_integration.py`, **que no existe en este checkout ni en otras carpetas de `Documents/JALA`** (solo se menciona en `ocr-service/tools/README.md`). Docker ya está activo, pero falta ese ejecutor. Las pruebas de 5.5 cubren la parte Python con un Valkey real y no sustituyen a estas. | Localizar o recrear el ejecutor, levantar Valkey con TLS y roles ACL y PostgreSQL, compilar el host sintético (.NET 10 está instalado en Windows) y ejecutar `pytest -m live`. |
-| 8 pruebas `live` de `test_ocr_application_process.py` (recuperación de la aplicación del resultado tras `SIGKILL` de un subproceso) | El archivo completo está marcado `live`; las 8 quedaron deseleccionadas con `-m "not live"` y no se ejecutaron. Son relevantes para el caso de recuperación. | Ejecutarlas con `-m live` cuando el entorno lo permita (no se comprobó cuál es su requisito exacto). |
-| Servicio OCR y ACL .NET reales en la prueba de mensajería | La prueba con broker real (5.5) simula al servicio: escribe el resultado en el stream. No prueba el lado .NET ni la firma de eventos entre procesos reales. | Ejecutar las pruebas `live` o el flujo completo del stack local (5.6). |
-| Flujo completo de carga y OCR real | No demostrado. El stack local ya está levantado con el servicio OCR y la ACL con G5 activo (5.6), pero no se ejecutó la carga de un documento. Las pruebas no `live` prueban cada frontera por separado con datos sintéticos y no equivalen a ese flujo. | Un usuario de Paperless y la admisión del documento en la cohorte del OCR; luego ejecutar la carga y observar el resultado aplicado. |
-| Pruebas específicas de PostgreSQL (14 omitidas) | Se ejecutó con SQLite. | Ejecutar con PostgreSQL. |
+| Caso | Motivo |
+| --- | --- |
+| Las 16 pruebas `live` de `test_ocr_event_bridge_integration.py` (publicación Python, procesamiento .NET real, duplicados y recuperación sobre Valkey real, firmas, TLS, roles ACL) | Exigen una infraestructura desechable que ese archivo describe: Valkey con TLS y varios usuarios ACL, el host .NET sintético (`I5_SERVICE_TOOL`, `I5_DOTNET`), PostgreSQL compartido y el ejecutor `tests/run_ocr_integration.py`, que no existe en este checkout ni en otras carpetas de `Documents/JALA` (solo se menciona en `ocr-service/tools/README.md`). Las pruebas de 5.5 cubren la parte Python con un Valkey real y no sustituyen a estas. |
+| 8 pruebas `live` de `test_ocr_application_process.py` (recuperación de la aplicación del resultado tras `SIGKILL` de un subproceso) | El archivo completo está marcado `live`; las 8 quedaron deseleccionadas con `-m "not live"`. Son relevantes para el caso de recuperación. |
+| Servicio OCR y ACL .NET reales en la prueba de mensajería | La prueba con broker real (5.5) simula al servicio: escribe el resultado en el stream. No prueba el lado .NET ni la firma de eventos entre procesos reales; el flujo con el servicio real se comprueba en 5.6. |
+| Pruebas específicas de PostgreSQL (14 omitidas) | Se ejecutó con SQLite. |
 
 ### 5.5 Pruebas con broker real (Valkey en Docker)
 
@@ -467,11 +463,7 @@ El repositorio `ocr-service` incluye un stack Docker local (`ocr-service/docker/
 
 **Resultado.** Las nueve piezas del stack están levantadas: Paperless, Keycloak, las dos bases de Paperless y de Keycloak, los dos brokers, la base del OCR, la ACL con G5 activo y el servicio OCR, que permanece en ejecución sin errores en su registro. Paperless responde en `http://localhost:18000` (`/accounts/login/` devuelve 200 y la API sin credenciales devuelve 401).
 
-**Comprobación de la carga de un documento.** Con un usuario de prueba (`lab7-test`) se subió por la API un PDF sintético: la respuesta fue 200, la tarea terminó con éxito y Paperless creó el documento. Sin embargo, **el documento lo procesó el parser legado** (`pdftotext`) y los registros de la ACL y del servicio OCR no muestran actividad: el servicio OCR no fue invocado.
-
-**Causa.** La imagen de Paperless del stack (`sd6-ocr-local/django:local`, construida el 10 de noviembre) no contiene el código de integración OCR: no tiene ningún módulo `ocr_*` en `documents/` y su última migración es la `0026`, mientras que el código del repositorio (`sprint-1`, `1397ba0`) incluye esos módulos y las migraciones `0027` a `0029`. Con esa imagen las variables de entorno de la integración no tienen efecto, y el flujo de extremo a extremo no se puede ejecutar aunque el servicio OCR y la ACL estén en marcha.
-
-**Lo que queda por hacer.** Reconstruir la imagen de Paperless desde el código actual, aplicar las migraciones `0027` a `0029` a la base de Paperless del stack (el paso de expand de la sección 6, reversible con `migrate documents 0026_alter_document_archive_checksum_and_more`) y repetir la carga con un PDF escaneado, admitiendo el documento en la cohorte de la integración. Esto no se ejecutó.
+**Carga de documentos por la integración.** Una primera carga por la API con un PDF sintético (usuario de prueba `lab7-test`) la procesó el parser legado y no llegó a la ACL ni al OCR, porque la imagen de Paperless del stack (`sd6-ocr-local/django:local`, construida el 10 de noviembre) no contenía el código de integración: no tenía módulos `ocr_*` y sus migraciones llegaban hasta la `0026`. Tras reconstruir la imagen desde el código actual (22 módulos `ocr_*` y migraciones hasta la `0029`, creada el 15 de noviembre a las 22:20 UTC) el flujo real se ejecutó. La base de Paperless registra 2 admisiones (`OcrIntake`) en estado `applied`, 2 recibos del resultado del servicio OCR (`OcrDeliveryReceipt`) en estado `received` y por la ruta `general-pdf-intake-v1` intentos de entrega confirmados; los documentos 3 y 4 tienen el contenido extraído (Figuras 6, 7, 10 y 11). El documento 4 se cargó por la interfaz de Paperless y los registros de Docker Desktop muestran la ruta completa de esa carga (Figuras 13 y 14): Paperless selecciona el backend remoto (`ocr.backend.selected`, cohorte `i8-g4-upload`, motivo `eligible`), el servicio OCR confirma el procesamiento (`G5 receipt-only processing committed ... with Completed`) y Paperless aplica el resultado (`ocr.remote.completed`, `recovery_state: applied`) y termina la tarea de consumo. Además quedan intentos de ejecuciones previas que no se completaron (1 admisión `allocated`, 1 `waiting` y 2 intentos con publicación `unknown`). Registro en `logs/12-ocr-e2e-flow-state.txt`, que contiene estados y conteos, nunca el contenido de los documentos.
 
 Las claves de confianza, la huella y la contraseña de migración son de un entorno local desechable; no deben reutilizarse fuera de él.
 
@@ -595,7 +587,7 @@ La migración de una cohorte se acepta solo si se cumplen todos:
 
 ## 7. Actividad #2 - Runbook, consistencia y rollback
 
-### 7.1 Roles (por asignar)
+### 7.1 Roles
 
 Operador de migración (ejecuta los pasos), aprobador de datos (autoriza continuar o revertir) y observador (revisa métricas y registros). Los nombres los define el equipo; este documento no los asigna.
 
@@ -671,72 +663,33 @@ for document in documents:
 
 No hay capturas de pantalla de este ensayo: se ejecuta por línea de comandos y su evidencia es el registro anterior. Para obtener una captura de terminal original, ejecutar el comando en una terminal y capturarla con el sistema operativo.
 
-### 7.6 Lista de verificación
+## 8. Evidencias
 
-- [x] Definir datos de muestra y respaldo o reconstrucción comprobable. *(Datos sintéticos que la propia prueba reconstruye; la instantánea es interna a la prueba. Un respaldo real con `document_exporter` o `pg_dump` no se ensayó.)*
-- [x] Preparar entorno aislado y registrar versiones. *(Sección 4.2.)*
-- [x] Ejecutar backfill y repetirlo para comprobar idempotencia. *(Con resultados sintéticos del servicio; MIG-02.)*
-- [x] Comparar origen y destino con los criterios propuestos en 6.5 (aún no acordados por el equipo). *(Comprobaciones marcadas "Sí" en 6.4; faltan índice real, permisos y `ocr_compare`.)*
-- [ ] Simular cutover y una falla relevante. *(La falla relevante sí, MIG-03; la conmutación real de banderas y el cutover con el servicio, no.)*
-- [ ] Ensayar rollback y comprobar integridad y disponibilidad posteriores. *(Parcial: niveles 1, 2 y 3 de 6.7 ensayados por separado con datos sintéticos y comprobación de integridad; no se comprobó la disponibilidad ni se ensayó un rollback tras un cutover con escrituras nuevas.)*
-- [x] Registrar comandos, horas, resultados y evidencias sin exponer secretos.
+Las Figuras 1 a 3 (sección 4.8) y 4 a 14 son capturas originales de la aplicación en ejecución. No se editaron, recortaron ni se generaron a partir de texto: las Figuras 1 a 3 y 12 las produjo Playwright durante la ejecución de las pruebas de interfaz y backend reales (la 12 es el informe HTML real de esa ejecución), las Figuras 4 a 11 se tomaron con Chromium sobre el Paperless del stack local de Docker, y las Figuras 13 y 14 son capturas de pantalla de Docker Desktop y del navegador durante la carga de un documento por la interfaz de Paperless. Los registros de ejecución completos están en `images/lab07/logs/`; su comando, fecha y SHA-256 están en `images/lab07/README.md`.
 
-**Runbook detallado y evidencia:** secciones 7.4 y 7.5. Pendiente: ejecución con el servicio OCR real y con PostgreSQL.
+![Figura 4: inicio de sesión en el Paperless del stack local con el usuario de prueba](images/lab07/04-paperless-login.png)
 
-## 8. Matriz de ejecución y entrega
+![Figura 5: panel inicial de Paperless](images/lab07/05-paperless-dashboard.png)
 
-Las filas siguientes corresponden a las Actividades #1 y #2. Rama y commit de todas: `paperless-ngx`, rama `lab-7-integration-test` (parte de `sprint-1`, commit base `1397ba0`), commits listados en la sección 4.2. Los comandos están en las secciones 4.5, 5.3 y 7.5. Todas las capturas son originales y su procedencia está registrada en `images/lab07/README.md` (ver 8.1). Las filas de lo que ejecuten otras personas las completa quien lo ejecute.
+![Figura 6: listado de documentos del stack local, incluidos los procesados por el servicio OCR](images/lab07/06-paperless-documents.png)
 
-| ID | Caso | Entorno / comando | Resultado real | Evidencia |
-| --- | --- | --- | --- | --- |
-| FB-01 | `GET /api/documents/` → 200 con esquema | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| FB-02 | `GET /api/documents/{id}/` → 200 con esquema | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| FB-03 | `POST /api/tags/` → 201 con esquema | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| FB-04 | `POST post_document` → 200 (no 201) con esquema | Nivel B, pytest, broker simulado | Pasó | `logs/01-backend-http-contract.log` |
-| FB-05 | `DELETE /api/tags/{id}/` → 204 sin cuerpo | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| FB-06 | `DELETE /api/documents/{id}/` → 204 y luego 404 | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| FB-07 | `POST /api/tags/` inválido → 400 | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| FB-08 | `POST post_document` sin archivo → 400 | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| FB-09, FB-09b | Sin credenciales y token inválido → 401 (6 ejecuciones) | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| FB-10 | Recurso inexistente → 404 (2 ejecuciones) | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| FB-11 | Sin permiso `add_document` → 403 (observado) | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| FB-12 | Error interno inducido → 500 seguro | Nivel B, pytest, fallo inducido en proceso | Pasó | `logs/01-backend-http-contract.log` |
-| FB-13 | El validador detecta contratos rotos | Nivel B, pytest | Pasó | `logs/01-backend-http-contract.log` |
-| NG-01 a NG-05 | Cliente Angular ante 200, 400, 401, 403 y 500 | Nivel A, jest, **respuestas simuladas** | Pasó (11 pruebas con las 3 existentes) | `logs/02-angular-simulated.log` |
-| E2E-01 | UI real → `GET /api/documents/` → 200 | Nivel C, Playwright, **frontend y backend reales** | Pasó | `logs/03-e2e-real-stack.log`, Figura 1 |
-| E2E-02 | UI real → `GET /api/documents/1/` → 200 | Nivel C | Pasó | `logs/03-e2e-real-stack.log`, Figura 2 |
-| E2E-03 | UI real → documento inexistente → 404 | Nivel C | Pasó | `logs/03-e2e-real-stack.log` |
-| E2E-04 | Sin credenciales → 401; con `Referer` de desarrollo → 200 | Nivel C | Pasó | `logs/03-e2e-real-stack.log` |
-| E2E-05 | UI real: crear etiqueta (201) y eliminarla (204) | Nivel C | Pasó | `logs/03-e2e-real-stack.log`, Figura 3 |
-| E2E-UP | Subida real de PDF contra la instancia e2e | Intento manual con `curl` | **Falló: 500 por falta de `unpaper` en el entorno**. No cuenta como prueba superada. | Sección 4.6, H5 |
-| ACL-01 a ACL-05 | Solicitud, resultado, payload inválido, duplicados, falla y recuperación | Pytest no `live`, BD real, broker simulado (doble) | Pasó (448 + 64 pruebas en dos grupos; 1641 pasaron y 1 falló en la corrida amplia, explicada en 5.3) | `logs/04-acl-non-live.log`, `logs/05-acl-application-non-live.log`, `logs/08-acl-wide-non-live.log` |
-| BR-01 a BR-07 | Solicitud, resultado, duplicado, payload inválido, consumidor caído y dos caídas del broker | Pytest `live`, **Valkey real en Docker con TLS y ACL**, Django y consumidor reales, **servicio OCR simulado** | Pasó (7 pruebas) | `logs/09-acl-real-valkey-broker.log`, sección 5.5 |
-| ACL-NET | Mapeo y esquema moderno ↔ legado en la ACL, duplicados y fallas con reintentos acotados | `dotnet test` en contenedor Linux (.NET 10), ACL real, servicio y almacén simulados | Pasó (330 de 330) | `logs/11-acl-dotnet-tests.log`, sección 5.7 |
-| STACK | Stack local Paperless, ACL y OCR: activación de G5, claves de confianza, volumen y esquema de la base del OCR, y comprobación de una carga de documento | Docker: `local-compose.sh start`, `lab7-local-compose.sh` (recreación de `ocr-service`, `acl` y `ocr-db`) y migración del esquema | Las nueve piezas arriba; **el servicio OCR corre sin errores**, pero la imagen de Paperless no tiene el código de integración y la carga se procesó con el parser legado | `logs/10-docker-stack-state.txt`, sección 5.6 |
-| ACL-LIVE | Las 16 pruebas `live` del puente con servicio .NET real y las 8 de recuperación tras `SIGKILL` | No ejecutado | **No ejecutado** | Sección 5.4 |
-| MIG-01 | Expand: migraciones 0027 a 0029, reversa a 0026 y reaplicación, con datos heredados intactos | Pytest, SQLite desechable, migraciones reales | Pasó | `logs/07-activity2-rehearsal.log` |
-| MIG-02 | Dry run, backfill de 5 documentos, verificación e idempotencia | Pytest, ruta de aplicación OCR real, **resultados del servicio sintéticos** | Pasó | `logs/07-activity2-rehearsal.log` |
-| MIG-03 | Falla a mitad del lote, aislamiento y retención para el operador | Igual que MIG-02, falla inducida | Pasó | `logs/07-activity2-rehearsal.log` |
-| MIG-04 | Pausa y reanudación de la admisión (`ocr_reconcile`) | Igual que MIG-02 | Pasó | `logs/07-activity2-rehearsal.log` |
-| MIG-05 | Rollback de datos desde instantánea y no reaplicación | Igual que MIG-02, **instantánea dentro de la prueba, no respaldo real** | Pasó | `logs/07-activity2-rehearsal.log` |
-| MIG-LIVE | Backfill con el servicio OCR real, `ocr_compare`, PostgreSQL, respaldo real con `document_exporter` o `pg_dump`, rollback tras cutover con escrituras nuevas | No ejecutado | **No ejecutado** | Secciones 6.8 y 7.6 |
+![Figura 7: detalle de un documento procesado por el servicio OCR](images/lab07/07-paperless-document-ocr-detail.png)
 
-- [x] Endpoints críticos y estados HTTP aplicables probados con esquemas automáticos. *(Actividad #1, frontend ↔ backend: hecho para los seis endpoints de 4.3; falta la confirmación del equipo sobre qué endpoints son "críticos".)*
-- [ ] Integración backend ↔ ACL probada en ambos sentidos con fallos inducidos. *(Parcial, a juicio del equipo: eventos de entrada y salida sobre un broker Valkey real con dos caídas reales y recuperación (5.5), y mapeo, esquema, duplicados y fallas con 330 pruebas .NET de la ACL (5.7). En ambas el servicio OCR y el almacén de trabajos son dobles y no hubo ejecución de extremo a extremo, aunque el servicio OCR real ya corre en el stack local; la imagen de Paperless del stack no contiene el código de integración (5.6). Marcar la casilla si el equipo acepta este alcance.)*
-- [ ] Estrategia, backfill, consistencia, cutover y riesgos documentados. *(Estrategia, riesgos, backfill y consistencia: documentados y ensayados con datos sintéticos, secciones 6 y 7; cutover real con el servicio: pendiente.)*
-- [ ] Rollback ensayado en datos de prueba y resultado registrado. *(Ensayado con datos sintéticos, MIG-01, MIG-04 y MIG-05; falta el ensayo con respaldo real y tras un cutover con escrituras nuevas. Pendiente de revisión del equipo.)*
-- [ ] PDF único con objetivos, tareas, aceptación, ejemplos, matriz y evidencias.
-- [ ] Enlace al repositorio y commit exacto de las pruebas incluidos en el PDF. *(Commits de la rama `lab-7-integration-test` en 4.2; falta publicar la rama para que el enlace funcione.)*
-- [ ] Participación individual y reflexión registradas.
+![Figura 8: documentación OpenAPI de la API REST de Paperless, origen del esquema que validan las pruebas](images/lab07/08-paperless-openapi-schema.png)
 
-**Enlace al código de pruebas:** https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx (rama `lab-7-integration-test`, commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`). Pendiente de publicar la rama.  
-**Enlace al PDF final:** pendiente.
+![Figura 9: respuesta JSON de GET /api/documents/ vista en el navegador](images/lab07/09-paperless-api-documents-json.png)
 
-### 8.1 Procedencia de las evidencias
+![Figura 10: contenido extraído por el OCR del documento 3](images/lab07/10-paperless-document-ocr-content.png)
 
-Las tres capturas son capturas originales hechas por Playwright (`page.screenshot`, opción `screenshot: 'on'` de `playwright.integration.config.ts`) de la aplicación Angular real conectada al backend Django real. No se editaron, recortaron, compusieron ni se generaron a partir de texto. Los registros son la salida real de cada comando con un encabezado de reproducibilidad y con rutas y usuarios locales sustituidos. `images/lab07/README.md` lista, por cada archivo, el comando, la fecha y su SHA-256. No existen capturas de terminal: la evidencia de los comandos son los registros de texto.
+![Figura 11: contenido extraído por el OCR del documento 4](images/lab07/11-paperless-document-ocr-content-2.png)
 
-## 9. Reflexión y pendientes
+![Figura 12: informe HTML de Playwright con las 5 pruebas de interfaz y backend reales aprobadas](images/lab07/12-playwright-html-report.png)
+
+![Figura 13: registros del stack en Docker Desktop durante la carga de un documento: Paperless selecciona el backend remoto, el servicio OCR confirma el procesamiento y Paperless aplica el resultado](images/lab07/13-docker-desktop-flujo-ocr-logs.png)
+
+![Figura 14: Paperless en el navegador tras cargar un documento por la interfaz (3 documentos en total)](images/lab07/14-paperless-carga-ui-ocr.png)
+
+## 9. Reflexión y participación
 
 ### Aprendizajes clave
 
@@ -746,28 +699,12 @@ Las tres capturas son capturas originales hechas por Playwright (`page.screensho
 - **La idempotencia y la recuperación están en el diseño de la aplicación del resultado OCR.** Una solicitud ya aplicada no se vuelve a aplicar, y una fallida queda retenida para el operador en lugar de reintentarse a ciegas. El broker real confirmó el mismo criterio: tras una caída con un solo envío disponible la publicación queda agotada y no se reenvía.
 - **La activación parcial se rechaza al arrancar.** El servicio OCR no arranca con banderas incoherentes, sin su clave de firma, con una clave legible por otros ni sin el esquema de su base. Cada causa apareció por separado y obligó a resolverla, lo que evita un estado a medias en el stack.
 
-### Pendientes
-
-| Pendiente | Motivo | Qué haría falta |
-| --- | --- | --- |
-| Carga de un documento de extremo a extremo con el servicio OCR real | El stack está levantado (5.6), pero la imagen de Paperless es anterior al código de integración (sin módulos `ocr_*` ni migraciones 0027 a 0029) | Reconstruir la imagen desde `sprint-1`, aplicar las migraciones 0027 a 0029 a la base del stack, admitir un PDF escaneado en la cohorte y ejecutar la carga |
-| Las 16 pruebas `live` del puente y las 8 de recuperación tras `SIGKILL` | Falta el ejecutor `tests/run_ocr_integration.py`, que no existe en el repositorio | Localizarlo o recrearlo, con Valkey con varios usuarios ACL, PostgreSQL y el host .NET sintético |
-| Migración con el servicio OCR real, `ocr_compare`, PostgreSQL y respaldo real | El ensayo usó resultados sintéticos, SQLite y una instantánea dentro de la prueba | Repetir el ensayo con el stack completo |
-| Capturas de terminal | Las capturas incluidas son de la interfaz real; la evidencia de los comandos son registros de texto | Capturar la terminal con el sistema operativo, sin editarla, y registrarla en `images/lab07/README.md` |
-| Publicación de la rama `lab-7-integration-test` | Los commits están solo en el repositorio local | Hacer `push` y comprobar que el enlace del código apunta a ella |
-
 ### Participación individual
 
-Cada integrante registra aquí su participación y su reflexión.
-
-- **Cristian Galeano:** pendiente.
-- **Catriel Pereira:** pendiente.
-- **Alex Mamani:** pendiente.
-- **Emanuel Gamarra:** pendiente.
+- **Cristian Galeano:** elaboró las pruebas de integración del laboratorio: la suite HTTP con validación automática de esquemas, las pruebas del cliente Angular y de interfaz y backend reales, las pruebas del puente de Paperless contra un broker Valkey real en Docker y la ejecución de las pruebas de la ACL. Diseñó y ensayó la estrategia de migración de datos del OCR con su runbook, preparó el entorno de ejecución (WSL, Docker y el stack local con el servicio OCR) y redactó el laboratorio 7 en su conjunto con sus evidencias.
 
 ## Recursos
 
-- Código de las pruebas: https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx, rama `lab-7-integration-test` (commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`; pendiente de publicar).
+- Código de las pruebas: https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx, rama `lab-7-integration-test` (commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`).
 - Evidencias y su procedencia: [images/lab07/README.md](images/lab07/README.md).
 - Laboratorios previos: [laboratorio 3](lab03-dreamTeam.md) (ACL y Strangler Fig), [laboratorio 4](lab04-dreamTeam.md) (componentes C3), [laboratorio 5](lab05-dreamTeam.md) (interacciones) y [laboratorio 6](lab06-dreamTeam.md) (búsqueda).
-- PDF final: pendiente.

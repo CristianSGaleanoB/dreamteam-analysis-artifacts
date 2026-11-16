@@ -8,7 +8,7 @@ Todo archivo de esta carpeta es **original**: salida real de un comando o captur
 
 Código probado en todos los casos: repositorio `paperless-ngx`, rama `sprint-1`, commit base `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44`, más los archivos de prueba nuevos, que se ejecutaron antes de hacer commit y que ahora están en la rama `lab-7-integration-test` (commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`). Fecha de toda la evidencia: 15 de noviembre de 2026.
 
-## Capturas de pantalla (3)
+## Capturas de pantalla (14)
 
 Tomadas por Playwright (`page.screenshot`, opción `screenshot: 'on'` de `src-ui/playwright.integration.config.ts`) con Chrome Headless Shell 151.0.7922.34, de la aplicación Angular real (`ng serve --configuration=e2e`, Node 22.23.5) conectada al backend Django real y desechable (`src-ui/e2e/backend.py`, puerto 8001). Cada captura se copió sin cambios desde `src-ui/test-results/` al terminar la prueba indicada.
 
@@ -17,6 +17,17 @@ Tomadas por Playwright (`page.screenshot`, opción `screenshot: 'on'` de `src-ui
 | `01-e2e-real-document-list-200.png` | E2E-01 | Listado de 61 documentos tras `GET /api/documents/` con respuesta 200. | `3b3cc69e975bb3b7b85f4689c6c613441d7b2ea24394061549470b402fcd5b3a` |
 | `02-e2e-real-document-detail-200.png` | E2E-02 | Pantalla de detalle tras `GET /api/documents/1/` con respuesta 200. | `8c710452f82f4139f1993a5fdc9f4f19ca773b8c19dbdd1867bf4cc9ccc825ba` |
 | `03-e2e-real-tags-delete-dialog.png` | E2E-05 | Aviso "Successfully created tag" (201) y diálogo de confirmación de borrado que dispara el `DELETE` (204). | `4b87a26cea4c3b7bef01c28a2e59e34ddc84efaa371f9895874a4a451e60d7a6` |
+| `04-paperless-login.png` | Playwright y Chromium (una sola ejecución) | Inicio de sesión en el Paperless real del stack local (la contraseña se ve enmascarada). | `3b1871f5cab3a5e27b8e1f747f7ca992d3ee02c752fc13634d61ad9f2c2006a9` |
+| `05-paperless-dashboard.png` | Playwright y Chromium (una sola ejecución) | Panel inicial de Paperless tras iniciar sesión. | `f76c1b3ec6ec9c0fa423374ee2d5b9bdfbf0d6c46c73107fbc84e7151ad0c400` |
+| `06-paperless-documents.png` | Playwright y Chromium (una sola ejecución) | Listado de documentos del stack local. | `8a6741f9db26ac3ea6c61fed9d4d98b0bbb05c6e74b49e1c8745b3a9a2a0d871` |
+| `07-paperless-document-ocr-detail.png` | Playwright y Chromium (una sola ejecución) | Detalle del documento 3, procesado por el servicio OCR. | `b86cbb87c543d0862f2514245c77ebe778365b9152d8e432307f46bd27738218` |
+| `08-paperless-openapi-schema.png` | Playwright y Chromium (una sola ejecución) | Documentación OpenAPI (Swagger UI) servida por Paperless. | `da56cf3bb8ffd619f07cf8e30c43bd4fcfe4648bb42597da9e6003db01c4c81e` |
+| `09-paperless-api-documents-json.png` | Playwright y Chromium (una sola ejecución) | Respuesta JSON de `GET /api/documents/?format=json` en el navegador. | `7ea2584fd73660c412667b193f24ab0292761a0ae498717b19ec09db00bbc933` |
+| `10-paperless-document-ocr-content.png` | Playwright y Chromium (una sola ejecución) | Pestaña de contenido del documento 3 con el texto extraído por el OCR. | `1490ae99e03e5063c2b8752ee6dc45cf25309ba1290d14369ccf9ac043f27de0` |
+| `11-paperless-document-ocr-content-2.png` | Playwright y Chromium (una sola ejecución) | Pestaña de contenido del documento 4 con el texto extraído por el OCR. | `c9ce81a09e98df50b8d75c6ee540112f841d5770eac24c552842f33a74897339` |
+| `12-playwright-html-report.png` | Playwright y Chromium (una sola ejecución) | Informe HTML real de Playwright: 5 pruebas aprobadas de interfaz y backend reales. | `ec492eddc181d086e7eea8aad492a9ce59ad88e94a51dc2fddc24fb93b19270e` |
+| `13-docker-desktop-flujo-ocr-logs.png` | Captura de pantalla tomada por el equipo | Captura de pantalla de Docker Desktop con los registros del stack durante la carga de un documento (la cabecera muestra la ruta del proyecto). | `453d11a250c36838220c7e4e12de0c23ca3e35d04b458431faea743304bc546b` |
+| `14-paperless-carga-ui-ocr.png` | Captura de pantalla tomada por el equipo | Captura de pantalla del navegador con Paperless tras cargar un documento por la interfaz (el navegador muestra pestañas y marcadores). | `2d5bcf4be6bebf6a003a72704062987dc285e0a3a00af599b3e5c150efedce66` |
 
 Se descartó una captura de E2E-03 (documento inexistente) porque la interfaz solo muestra un formulario vacío y no aporta evidencia del 404; la evidencia de ese caso es el registro 03.
 
@@ -36,14 +47,15 @@ Cada registro es la salida real del comando indicado en su encabezado. Excepció
 | `logs/07-activity2-rehearsal.log` | `pytest documents/tests/test_ocr_data_migration_rehearsal.py -v` | Actividad 2: 5 pasaron | `536e72c11fe547c15f8f1302fd07e0a2c1e909fbcbf4fac0cddf527e637cf64b` |
 | `logs/08-acl-wide-non-live.log` | `pytest documents/tests paperless/tests/ocr_contracts -m "not live" -k ocr -q` | 1641 pasaron, 14 omitidas, 1 fallida (explicada en la sección 5.3) | `d2182b71543c792b724b302561ba0b198c2c2399111ef61f18fb182aa3ad74f5` |
 | `logs/09-acl-real-valkey-broker.log` | `pytest documents/tests/test_ocr_real_broker_lab7.py -v` (WSL2 y Docker, Valkey 9 con TLS) | Actividad 1.2: 7 pasaron contra un broker real; el servicio OCR se simula | `53811940d557f5af75b0d8d64131375f6eee7c2eceb35b88650c3a6e03e915dc` |
-| `logs/10-docker-stack-state.txt` | `docker ps`, `docker inspect` (solo banderas) y `docker logs` (una línea) sobre el stack `sd6-ocr-local` | Estado real: las nueve piezas arriba, ACL con G5 activo y servicio OCR en ejecución sin errores; la imagen de Paperless no tiene el código de integración | `2ab4852d807552085f1050b824e96da15782925232fae67e174aaed205433a00` |
+| `logs/10-docker-stack-state.txt` | `docker ps`, `docker inspect` (solo banderas) y `docker logs` (una línea) sobre el stack `sd6-ocr-local` | Estado real: las nueve piezas arriba, ACL con G5 activo y servicio OCR en ejecución sin errores; carga por la API procesada por el parser legado con la imagen anterior | `2ab4852d807552085f1050b824e96da15782925232fae67e174aaed205433a00` |
 | `logs/11-acl-dotnet-tests.log` | `dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filter "FullyQualifiedName!~Integration"` (contenedor Linux .NET SDK 10) | Actividad 1.2: 330 de 330 pasaron (mapeo, contrato, duplicados, fallas) | `2d400c264e7b4dcebddc158613bc6767fab69ad92ac003f76b4f3ed581f211bf` |
+| `logs/12-ocr-e2e-flow-state.txt` | `docker image inspect` y consultas `manage.py shell` sobre los modelos `ocr_*` de Paperless | Estado del flujo real Paperless, ACL y servicio OCR: estados y conteos | `ff5c5ac40c502e5ff8eb6443eaebed0ccabb8080976b3c64abd2bbc23f503b67` |
 
 Los SHA-256 permiten comprobar que un archivo no cambió desde que se documentó. Si se vuelve a ejecutar una prueba y se regenera el archivo, el hash cambia y debe actualizarse aquí.
 
 ## Cómo obtener una captura de terminal original
 
-Ninguna evidencia de esta carpeta es una captura de terminal. Si el PDF final necesita una, ejecutar el comando de la tabla en una terminal real y capturarla con la herramienta del sistema operativo (por ejemplo, Win + Mayús + S en Windows), sin editarla, y registrar aquí el archivo, el comando, la fecha y su SHA-256 con `Get-FileHash <archivo> -Algorithm SHA256`.
+Las capturas de terminal se toman ejecutando el comando en una terminal real y capturándola con la herramienta del sistema operativo (por ejemplo, Win + Mayús + S en Windows), sin editarla. Cada una se registra aquí con su archivo, comando, fecha y SHA-256 (`Get-FileHash <archivo> -Algorithm SHA256`).
 
 ## Cómo repetir las ejecuciones
 

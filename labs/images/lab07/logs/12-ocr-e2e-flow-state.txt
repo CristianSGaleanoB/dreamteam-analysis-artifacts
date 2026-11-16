@@ -1,0 +1,23 @@
+# Lab 7 / Activity 1.2 / real flow Paperless -> ACL -> OCR service: state recorded in the Paperless database of the local stack
+# date: 2026-11-15T19:03:49-05:00
+# commands: docker image inspect; manage.py shell queries on documents.ocr_* models (states and counts only, no document content, no secrets)
+
+## paperless image
+sd6-ocr-local/django:local created: 2026-11-15T22:20:30.080886767Z
+ocr_* modules in documents/: 22
+last migration: 0029_ocr_g4_intake.py
+
+## integration flags in the paperless container
+OCR_SERVICE_MICROSERVICE=true
+PAPERLESS_OCR_ACL_ENABLED=false
+PAPERLESS_OCR_G1_ENABLED=true
+PAPERLESS_OCR_G5_CONNECTOR_ENABLED=true
+PAPERLESS_OCR_I8_INTAKE_ENABLED=true
+PAPERLESS_OCR_SERVICE_PROFILE=general-pdf
+
+## database state
+documents: 3 [(1, 1), (3, 3), (4, 2)]
+intakes by state: {'allocated': 1, 'applied': 2, 'waiting': 1}
+delivery attempts by (route, publication_state): [('general-pdf-intake-v1', 'confirmed'), ('general-pdf-intake-v1', 'unknown'), ('general-pdf-reprocess-v1', 'unknown')]
+receipts by disposition: {'received': 2}
+applications by state: {'superseded': 1}
