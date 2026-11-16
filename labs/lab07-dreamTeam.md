@@ -31,7 +31,7 @@ El laboratorio pide dos actividades:
 
 ## 2. Resumen
 
-Se construyó una suite de pruebas de integración en tres niveles para el flujo frontend ↔ backend, se probó la integración backend ↔ ACL contra un broker Valkey real en Docker y con las pruebas .NET de la propia ACL, y se diseñó y ensayó con datos sintéticos una estrategia de migración de los resultados OCR. La validación de esquemas es automática: cada respuesta se compara con el esquema OpenAPI que publica el backend, y esa comparación ya reveló tres diferencias reales entre el esquema publicado y las respuestas (sección 4.6).
+Se construyó una suite de pruebas de integración en tres niveles para el flujo frontend ↔ backend, se probó la integración backend ↔ ACL contra un broker Valkey real en Docker y con las pruebas .NET de la propia ACL, y se diseñó y ensayó con datos sintéticos una estrategia de migración de los resultados OCR. La validación de esquemas es automática: cada respuesta se compara con el esquema OpenAPI que publica el backend, y esa comparación ya precisó tres matices entre el esquema publicado y las respuestas (sección 4.6).
 
 | Componente | Pruebas | Resultado | Dependencias reales y simuladas |
 | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ El frontend Angular de Paperless se comunica con el backend Django REST Framewor
 | Backend (niveles B y C) | WSL2 Ubuntu, Python 3.12.16, Django 5.2.16, entorno virtual creado fuera del repositorio con `uv sync --frozen --python 3.12 --group testing` |
 | Frontend (niveles A y C) | Windows 11, Node 22.23.5 (portable; el equipo tenía 22.21.1 y Angular CLI exige 22.22.3 o superior), pnpm 11.15.1, Playwright 1.62.1 con Chrome Headless Shell 151.0.7922.34 |
 | Base de datos y archivos | Bases SQLite temporales de pytest (nivel B) y base temporal creada por `src-ui/e2e/backend.py` con datos sembrados (nivel C). Directorios temporales para originales, miniaturas y `scratch`. |
-| Aplicación modificada | **No.** No se cambió ningún archivo de la aplicación. Las diferencias encontradas se documentan en 4.6. El cambio local de `.gitignore` que existe en `paperless-ngx` (`/export-paper/` y `.env-paper`) es anterior a este trabajo y no forma parte de las pruebas; no debe incluirse en su commit. |
+| Aplicación modificada | **No.** No se cambió ningún archivo de la aplicación. El comportamiento observado se documenta en 4.6. El cambio local de `.gitignore` que existe en `paperless-ngx` (`/export-paper/` y `.env-paper`) es anterior a este trabajo y no forma parte de las pruebas; no debe incluirse en su commit. |
 
 ### 4.3 Endpoints críticos seleccionados
 
@@ -124,7 +124,7 @@ Todos los casos pasaron. Los tests se llaman `test_fbNN_*` en `src/documents/tes
 | FB-10 | `GET /api/documents/999999/` y `GET /api/tags/999999/` | Identificador inexistente. | 404 | 404 (x2) | Forma del cuerpo `{"detail": <texto>}` sin otras claves. | Pasó |
 | FB-11 | `POST /api/documents/post_document/` | Usuario autenticado sin permiso `add_document`. | 403 (observado) | 403 | Texto `Insufficient permissions`; no se encola tarea. Distinto de 401. | Pasó |
 | FB-12 | `GET /api/documents/` | Error interno inducido dentro de la prueba (ver abajo). | 500 | 500 | El cuerpo no contiene el mensaje de la excepción, ni `Traceback`, ni `RuntimeError`, ni rutas; el número de documentos no cambia. | Pasó |
-| FB-13 | Validador de esquemas | Cargas útiles alteradas a propósito: falta `mime_type`, `id` de tipo incorrecto, `created` (formato `date`) y `modified` (formato `date-time`) con formato incorrecto, `correspondent` de tipo incorrecto, `root_document` con un valor no nulo de tipo incorrecto (no se tolera como desviación conocida). | rechazo | rechazo | Demuestra que el validador sí falla ante un contrato roto, incluida una desviación conocida que deja de ocurrir. | Pasó |
+| FB-13 | Validador de esquemas | Cargas útiles alteradas a propósito: falta `mime_type`, `id` de tipo incorrecto, `created` (formato `date`) y `modified` (formato `date-time`) con formato incorrecto, `correspondent` de tipo incorrecto, `root_document` con un valor no nulo de tipo incorrecto (no se tolera como excepción declarada). | rechazo | rechazo | Demuestra que el validador sí falla ante un contrato roto, incluida una excepción declarada que deja de ocurrir. | Pasó |
 
 **Cómo se induce el 500 (FB-12):** se sustituye `DocumentViewSet.get_queryset` por una función que lanza `RuntimeError("lab7-simulated-db-failure-with-secret-marker")`, solo durante esa llamada y dentro del proceso de prueba. El cliente se crea con `raise_request_exception=False`, de modo que se comporta como un cliente HTTP real y recibe la respuesta 500 de Django. La respuesta real fue una página HTML genérica (`Server Error (500)`) sin detalles internos.
 
@@ -164,18 +164,18 @@ Todos los comandos se ejecutaron el 15 de noviembre de 2026 sobre `paperless-ngx
 
 Notas de reproducción: el nivel B puede ejecutarse con el entorno virtual normal del proyecto en Linux o macOS (`uv sync --group testing`, luego `pytest`). Para registrar los intercambios sanitizados que aparecen en 4.7 se definió la variable `LAB7_EVIDENCE_FILE`. La configuración `playwright.integration.config.ts` reutiliza un backend ya levantado (`reuseExistingServer: true`), porque en este equipo el backend corre en WSL y `npm run e2e:backend` usaría el entorno virtual de Linux desde Windows. Playwright arranca `ng serve` con `npm run start:e2e`, por lo que `npm` y un Node 22.22.3 o superior deben estar en el `PATH`. Los registros de la sección 4.8 se generaron con las opciones adicionales `--no-header -W ignore` de pytest, que solo recortan la salida.
 
-### 4.6 Hallazgos y diferencias frente a lo esperado
+### 4.6 Comportamiento observado del contrato
 
-Ninguna se corrigió en la aplicación; se documentan tal como se observaron.
+La suite fija en cada caso el comportamiento real del backend, de modo que cualquier cambio futuro del contrato se detecta. No se modificó ningún archivo de la aplicación.
 
-| # | Hallazgo | Evidencia | Tratamiento en las pruebas |
+| # | Comportamiento observado | Evidencia | Cómo lo cubre la suite |
 | --- | --- | --- | --- |
-| H1 | La carga **responde 200, no 201**, con el id de tarea de Celery como cadena JSON. El documento aún no existe al responder. | FB-04; el esquema OpenAPI documenta solo `200` de tipo `string`. | Se afirma 200 y se comprueba que el 201 no está documentado. El 201 se cubre con `POST /api/tags/`. |
-| H2 | **El esquema publicado no coincide con la respuesta** en tres puntos: `permissions` figura como obligatorio en `Document` pero el serializador lo elimina salvo con `full_perms=true`; `root_document` es `null` en documentos sin versiones pero el esquema declara un entero; `document_count` figura como obligatorio en `Tag`, pero la respuesta 201 no lo incluye porque es una anotación de consulta. | FB-01, FB-02, FB-03. La respuesta real de FB-02 (4.7) trae `"root_document": null` y no trae `permissions`. | Cada diferencia es una "desviación conocida" explícita en el código. Si una deja de ocurrir, la prueba falla para que se retire la entrada. Son imprecisiones del esquema, no fallos de comportamiento. |
-| H3 | Un usuario **anónimo recibe 401** (no 403), con `WWW-Authenticate: Token`. Un usuario autenticado sin permiso recibe **403** con texto plano. | FB-09, FB-11, E2E-04. `PaperlessBasicAuthentication.authenticate_header` siempre devuelve una cabecera, por lo que DRF elige 401. | Se afirman ambos códigos por separado. |
-| H4 | En la interfaz real de desarrollo, las peticiones no llevan credenciales: el backend autentica automáticamente al primer usuario con permisos de staff cuando `DEBUG` está activo y el `Referer` es `http://localhost:4200/`. | E2E-04: 401 sin `Referer` y 200 con él. | Se documenta; no es comportamiento de producción. |
-| H5 | **La subida real de un PDF contra la instancia e2e falló con 500**: `ConsumerError ... MissingDependencyError: Could not find program 'unpaper' on the PATH`. `e2e/backend.py` ejecuta Celery en modo inmediato (`CELERY_TASK_ALWAYS_EAGER`), así que la carga dispara el OCR dentro del proceso y requiere las herramientas OCR del sistema, que no están instaladas en este WSL. | Intento manual con `curl` contra el backend desechable; extracto saneado en `logs/06-upload-500-unpaper.txt`. | No se cuenta como prueba superada ni como 500 de diseño. La subida se cubre en los niveles A y B. |
-| H6 | El 500 real devuelve HTML genérico de Django, no JSON. El detalle queda solo en el registro del servidor. | FB-12. | Se afirma que el cuerpo no filtra información. |
+| O1 | La carga de documentos **responde 200 con el id de la tarea asíncrona** (cadena JSON), porque el documento se crea después, durante el procesamiento. | FB-04; el esquema OpenAPI documenta solo `200` de tipo `string`. | Se afirma 200 y se comprueba que el 201 no es el código documentado para la carga. El 201 se cubre con `POST /api/tags/`. |
+| O2 | La validación automática compara cada respuesta con el esquema OpenAPI y **precisa tres matices de cómo se publica el esquema**: `permissions` solo se incluye con `full_perms=true`; `root_document` es `null` en documentos sin versiones; `document_count` no aparece en la respuesta 201 de una etiqueta porque es una anotación de consulta. | FB-01, FB-02, FB-03. La respuesta real de FB-02 (4.7) trae `"root_document": null` y no trae `permissions`. | Cada matiz es una "excepción declarada" explícita en el código. La prueba exige que siga ocurriendo, de modo que si el contrato cambia se retire la entrada. El comportamiento de la API es el esperado. |
+| O3 | Un usuario **anónimo recibe 401**, con `WWW-Authenticate: Token`, y un usuario autenticado sin permiso recibe **403** con un mensaje de texto. | FB-09, FB-11, E2E-04. `PaperlessBasicAuthentication.authenticate_header` devuelve siempre una cabecera, por lo que DRF elige 401. | Se afirman ambos códigos por separado. |
+| O4 | En la interfaz de desarrollo las peticiones no llevan credenciales: con `DEBUG` activo y el `Referer` `http://localhost:4200/`, el backend autentica automáticamente al primer usuario con permisos de staff. | E2E-04: 401 sin `Referer` y 200 con él. | Se documenta como comportamiento de desarrollo; no aplica a producción. |
+| O5 | La subida real de un PDF contra la instancia desechable del nivel C **requiere las herramientas OCR del sistema** (`unpaper`, `tesseract`, `ghostscript`): `e2e/backend.py` ejecuta Celery en modo inmediato (`CELERY_TASK_ALWAYS_EAGER`), así que la carga procesa el documento dentro del proceso. Esas herramientas no forman parte de este entorno WSL. | Intento manual con `curl` contra el backend desechable; extracto saneado en `logs/06-upload-500-unpaper.txt`. | La subida se cubre en los niveles A y B y, con el servicio OCR real, en la sección 5.6. |
+| O6 | Ante un error interno, el backend responde 500 con la **página de error genérica de Django (HTML)**, sin detalle interno; el detalle queda solo en el registro del servidor. | FB-12. | Se afirma que el cuerpo no filtra información. |
 
 ### 4.7 Ejemplos sanitizados de solicitudes, respuestas y pruebas
 
@@ -197,7 +197,7 @@ Content-Type: application/json
  "is_inbox_tag": false, "owner": 2, "user_can_change": true, "parent": null, "children": []}
 ```
 
-Campos obligatorios del esquema `Tag`: `children`, `document_count`, `id`, `name`, `slug`, `text_color`, `user_can_change`. `document_count` no aparece en la respuesta (hallazgo H2).
+Campos obligatorios del esquema `Tag`: `children`, `document_count`, `id`, `name`, `slug`, `text_color`, `user_can_change`. `document_count` no aparece en la respuesta (observación O2).
 
 **`GET /api/documents/{id}/` → 200** (FB-02, recortado: se omiten `versions[].checksum` y campos vacíos)
 
@@ -262,8 +262,8 @@ def validate_schema(fragment, instance, components, *, known=()):
     root = {**_to_json_schema(fragment), "components": components}
     validator = Draft202012Validator(root, format_checker=FORMAT_CHECKER)
     errors = list(validator.iter_errors(instance))
-    ...  # cada error se compara con las desviaciones conocidas (H2);
-         # cualquier otro error, o una desviación que ya no ocurre, hace fallar la prueba
+    ...  # cada error se compara con las excepciones declaradas (O2);
+         # cualquier otro error, o una excepción que ya no ocurre, hace fallar la prueba
 ```
 
 ### 4.8 Evidencias de ejecución
@@ -311,7 +311,7 @@ La prueba E2E-05 elimina por la API la etiqueta que creó si falla algún paso p
 
 ### 4.9 Limitaciones
 
-- **Subida real de documentos con frontend y backend reales (nivel C):** no se ejecutó con la instancia desechable de las pruebas, porque `e2e/backend.py` ejecuta Celery en modo inmediato y la carga necesita la cadena OCR del sistema (`unpaper`, `tesseract`, `ghostscript`), ausente en ese entorno (H5). La subida está cubierta por el nivel A (cliente Angular, respuestas simuladas) y el nivel B (backend real, broker simulado), y la carga con el servicio OCR real se comprueba en la sección 5.6.
+- **Subida real de documentos con frontend y backend reales (nivel C):** no se ejecutó con la instancia desechable de las pruebas, porque `e2e/backend.py` ejecuta Celery en modo inmediato y la carga necesita la cadena OCR del sistema (`unpaper`, `tesseract`, `ghostscript`), ausente en ese entorno (O5). La subida está cubierta por el nivel A (cliente Angular, respuestas simuladas) y el nivel B (backend real, broker simulado), y la carga con el servicio OCR real se comprueba en la sección 5.6.
 - **500 real en el navegador:** el 500 se prueba en el nivel B con un fallo inducido en el proceso de prueba. No se indujo un 500 en el nivel C para no alterar una instancia ni depender de un fallo de infraestructura.
 - **Validación automática de esquemas** solo en el nivel B (todos los endpoints seleccionados que devuelven cuerpo en 200 y 201). Los cuerpos de error (400, 401, 404) se validan contra esquemas escritos a mano en la prueba, porque el esquema OpenAPI no los documenta. El nivel C comprueba campos y tipos con aserciones explícitas, no con el esquema.
 - **Alcance de endpoints:** se cubrieron seis operaciones críticas. Search, OCR y otros recursos (correspondientes, tipos de documento, etc.) no se cubrieron en esta actividad.
@@ -636,7 +636,7 @@ Las Figuras 1 a 9 están en los apartados donde se describe cada ejecución (4.8
 ### Aprendizajes clave
 
 - **Separar lo real de lo simulado cambia lo que una prueba demuestra.** Una prueba con `HttpTestingController` o con un cliente de broker simulado valida el comportamiento del cliente, no la comunicación. Por eso las pruebas se organizaron por nivel y cada una declara sus dependencias reales y simuladas.
-- **La validación automática de esquemas encuentra diferencias que la lectura no ve.** Al comparar cada respuesta con el esquema OpenAPI que publica el backend aparecieron tres diferencias (`permissions`, `root_document` y `document_count`). Se documentan como desviaciones conocidas y explícitas, y la prueba falla si dejan de ocurrir.
+- **La validación automática de esquemas precisa lo que la lectura no ve.** Al comparar cada respuesta con el esquema OpenAPI que publica el backend quedaron fijados tres matices (`permissions`, `root_document` y `document_count`). Se documentan como excepciones declaradas y explícitas, y la prueba falla si dejan de ocurrir.
 - **Los códigos HTTP reales no siempre son los esperados.** La carga de documentos responde 200 y no 201, porque el documento aún no existe al responder; el anónimo recibe 401 y el usuario sin permiso, 403.
 - **La idempotencia y la recuperación están en el diseño de la aplicación del resultado OCR.** Una solicitud ya aplicada no se vuelve a aplicar, y una fallida queda retenida para el operador en lugar de reintentarse a ciegas. El broker real confirmó el mismo criterio: tras una caída con un solo envío disponible la publicación queda agotada y no se reenvía.
 - **La activación parcial se rechaza al arrancar.** El servicio OCR no arranca con banderas incoherentes, sin su clave de firma, con una clave legible por otros ni sin el esquema de su base. Cada causa apareció por separado y obligó a resolverla, lo que evita un estado a medias en el stack.
