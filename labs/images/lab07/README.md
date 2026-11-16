@@ -8,7 +8,7 @@ Todo archivo de esta carpeta es **original**: salida real de un comando o captur
 
 Código probado en todos los casos: repositorio `paperless-ngx`, rama `sprint-1`, commit base `1397ba0f55e2b9a57360f3a4b5a12dba9a1a9a44`, más los archivos de prueba nuevos, que se ejecutaron antes de hacer commit y que ahora están en la rama `lab-7-integration-test` (commits `4677424`, `732cd89`, `a9b66b3` y `ba3bd16`). Fecha de toda la evidencia: 15 de noviembre de 2026. Excepciones en los encabezados de los registros: `logs/09` se ejecutó sobre `a9b66b3` (rama `lab-7`, nombre anterior de `lab-7-integration-test`, con el archivo de pruebas de broker aún sin commit) y `logs/11` indica la rama `lab-7-integration-test` con base `1397ba0`.
 
-## Capturas de pantalla (20)
+## Capturas de pantalla (22)
 
 Tomadas por Playwright (`page.screenshot`, opción `screenshot: 'on'` de `src-ui/playwright.integration.config.ts`) con Chrome Headless Shell 151.0.7922.34, de la aplicación Angular real (`ng serve --configuration=e2e`, Node 22.23.5) conectada al backend Django real y desechable (`src-ui/e2e/backend.py`, puerto 8001). Cada captura se copió sin cambios desde `src-ui/test-results/` al terminar la prueba indicada.
 
@@ -34,6 +34,8 @@ Tomadas por Playwright (`page.screenshot`, opción `screenshot: 'on'` de `src-ui
 | `18-terminal-acl-dotnet.png` | Captura de pantalla de terminal tomada por el equipo con el comando `dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filter "FullyQualifiedName!~Integration"` | Terminal (contenedor Linux .NET SDK 10): `Passed! - Failed: 0, Passed: 330, Skipped: 0, Total: 330`. Solo se ve el final de la salida. | `70340f3ec75b161aedc44c5cfca6522a533d9aba8d2a5a6ac02ca8ca0cc75f62` |
 | `19-terminal-migracion.png` | Captura de pantalla de terminal tomada por el equipo con el comando `pytest documents/tests/test_ocr_data_migration_rehearsal.py -v` | Terminal (WSL2): las 5 pruebas del ensayo de migración en `PASSED`. La captura no incluye la línea final de resumen y deja ver parte del texto del guion que la lanzó. | `925a68eba44c2714e7e7bc2ba0da69b0cb13ecc43f4ba9c18c21df8e86afef6a` |
 | `20-terminal-stack-docker.png` | Captura de pantalla de terminal tomada por el equipo con el comando `docker ps --filter "label=com.docker.compose.project=sd6-ocr-local"` | Terminal: los nueve contenedores del stack en ejecución (`acl`, `django`, `ocr-service`, `ocr-db`, `keycloak`, `django-db`, `g5-broker`, `postgres`, `legacy-broker`). | `49b24db7893f2cb27331e84cff65f35480d6bebb8f63438acaf4bbe36c4b1569` |
+| `21-terminal-e2e-real.png` | Captura de pantalla de terminal tomada por el equipo con el comando `pnpm exec playwright test --config playwright.integration.config.ts` | Terminal (Windows, con el backend desechable en WSL): E2E-01 a E2E-05 aprobadas con el código HTTP de cada llamada; resumen `5 passed (1.7m)`, que incluye el arranque de Angular. | `a039648c116dc6cf15cdef32571105ea7ce7930aa0a26d9bf24b0ce33b973c44` |
+| `22-terminal-acl-sin-broker.png` | Captura de pantalla de terminal tomada por el equipo con el comando `pytest <6 archivos test_ocr_*> -m "not live" -q` | Terminal (WSL2): `448 passed, 14 skipped in 97.34s` del primer grupo de pruebas de la ACL sin broker en vivo. La captura se tomó mientras empezaba el segundo grupo, por lo que no incluye su resultado (64 aprobadas, registro `logs/05`). | `bef22d1901ed79e2c2bcbd51bd7deef91e79a68d7204940ee37c60c1d293f85f` |
 
 Se descartó una captura de E2E-03 (documento inexistente) porque la interfaz solo muestra un formulario vacío y no aporta evidencia del 404; la evidencia de ese caso es el registro 03.
 
@@ -61,7 +63,7 @@ Los SHA-256 permiten comprobar que un archivo no cambió desde que se documentó
 
 ## Cómo obtener una captura de terminal original
 
-Las capturas de terminal (15 a 20) se tomaron el 15 de noviembre de 2026 ejecutando cada comando en una terminal real y capturándola con la herramienta del sistema operativo (Win + Mayús + S en Windows), como recorte rectangular de la ventana y sin editarla. Cada una se registra aquí con su archivo, comando, fecha y SHA-256 (`Get-FileHash <archivo> -Algorithm SHA256`).
+Las capturas de terminal (15 a 22) se tomaron el 15 de noviembre de 2026 ejecutando cada comando en una terminal real y capturándola con la herramienta del sistema operativo (Win + Mayús + S en Windows), como recorte rectangular de la ventana y sin editarla. Cada una se registra aquí con su archivo, comando, fecha y SHA-256 (`Get-FileHash <archivo> -Algorithm SHA256`).
 
 ## Cómo repetir las ejecuciones
 

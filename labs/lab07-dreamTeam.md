@@ -23,8 +23,8 @@ El laboratorio pide dos actividades:
 **Criterios de aceptación de las pruebas de integración:**
 
 1. Frontend ↔ backend: cada endpoint crítico de la sección 4.3 se prueba con los códigos que le corresponden, y los códigos 200, 201, 204, 400, 401, 404 y 500 quedan cubiertos al menos una vez (sección 4.4).
-2. Frontend ↔ backend: los cuerpos de las respuestas 200 y 201 se validan automáticamente (campos, tipos y formatos) contra el esquema OpenAPI del backend, y el propio validador demuestra que falla ante un contrato roto (FB-13).
-3. El 500 se induce solo dentro del proceso de prueba, sin alterar datos y sin que la respuesta revele información interna (FB-12).
+2. Frontend ↔ backend: los cuerpos de las respuestas 200 y 201 se validan automáticamente (campos, tipos y formatos) contra el esquema OpenAPI del backend, y el propio validador demuestra que falla ante un contrato roto (caso FB-13; la nomenclatura de los casos está en 4.4).
+3. El 500 se induce solo dentro del proceso de prueba, sin alterar datos y sin que la respuesta revele información interna (caso FB-12).
 4. Cada prueba declara qué dependencias son reales y cuáles simuladas (secciones 4.1, 5.2, 5.5 y 5.7).
 5. Backend ↔ ACL: solicitud válida con su mapeo, resultado válido con su traducción, payload inválido, evento duplicado y falla con recuperación, con al menos una prueba de mensajería contra un broker real y fallas inducidas del broker (secciones 5.5 y 5.7). Lo no ejecutado se declara en 5.4.
 
@@ -40,7 +40,6 @@ Los criterios de aceptación de la migración de datos están en la sección 6.5
 | Documentación y organización | Documento completo con las evidencias incluidas.                                                                                                   | Secciones 4 a 8 y `images/lab07/` |
 | Participación y reflexión    | Todos participan; reflexiones consistentes.                                                                                                  | Sección 9                         |
 
-**Alcance de este documento.** Se presenta lo ejecutado y verificado, con una distinción explícita entre lo real y lo simulado en cada prueba. Lo que no se ejecutó se declara en la sección correspondiente; no se presenta un diseño como si fuera una integración ejecutada.
 
 ## 2. Resumen
 
@@ -59,7 +58,7 @@ Se construyó una suite de pruebas de integración en tres niveles para el flujo
 
 **¿Pasan todas las pruebas de integración ejecutadas?** Sí, con dos excepciones declaradas: una prueba de paridad de contratos falla en la corrida amplia (1 de 1642) porque el catálogo de contratos se reconstruyó localmente (sección 5.3), y cuatro pruebas .NET fallan en Windows por una dependencia de Linux y pasan en el contenedor Linux (sección 5.7). No se ejecutaron las 16 pruebas `live` del puente con servicio .NET real ni las 8 de recuperación tras `SIGKILL` (sección 5.4).
 
-**Evidencias.** Veinte capturas originales de la aplicación y de la terminal en ejecución (Figuras 1 a 20) y doce registros de ejecución, con su comando, fecha y SHA-256, en `images/lab07/` (sección 8).
+**Evidencias.** Veintidós capturas originales de la aplicación y de la terminal en ejecución (Figuras 1 a 22) y doce registros de ejecución, con su comando, fecha y SHA-256, en `images/lab07/` (sección 8).
 
 ## 3. Punto de partida
 
@@ -87,7 +86,7 @@ El frontend Angular de Paperless se comunica con el backend Django REST Framewor
 | --- | --- | --- | --- |
 | **A. Angular con respuestas simuladas** | El servicio real `UploadDocumentsService` de Angular con `HttpTestingController` (sin socket). | Cómo reacciona el cliente Angular a cada código HTTP con las formas de respuesta observadas en el backend real. | Comunicación con un backend real. |
 | **B. HTTP contra el backend** | Django y DRF reales (rutas, autenticación, permisos, serializadores, base de datos) mediante peticiones HTTP, con validación automática de cada cuerpo contra el esquema OpenAPI que publica el propio backend. | Contrato real de cada endpoint: código, cabeceras, campos, tipos y formatos. | Que el navegador Angular real use ese contrato. |
-| **C. Frontend y backend reales** | Chromium real, aplicación Angular real (`ng serve`) y una instancia real y desechable de Django. Sin simulaciones de la API. | Que la interfaz real provoca las peticiones y el backend real responde 200, 201, 204 y 404. El 401 se verifica con una llamada HTTP directa al backend real (no la provoca la interfaz). | La subida de documentos (ver 4.6, H5, y 4.9). |
+| **C. Frontend y backend reales** | Chromium real, aplicación Angular real (`ng serve`) y una instancia real y desechable de Django. Sin simulaciones de la API. | Que la interfaz real provoca las peticiones y el backend real responde 200, 201, 204 y 404. El 401 se verifica con una llamada HTTP directa al backend real (no la provoca la interfaz). | La subida de documentos (ver 4.6, O5, y 4.9). |
 
 ### 4.2 Entorno, rama y commit
 
@@ -114,11 +113,24 @@ El frontend Angular de Paperless se comunica con el backend Django REST Framewor
 | `POST /api/tags/` | Creación de un recurso (201). | 201, 400, 401 |
 | `DELETE /api/tags/{id}/` | Eliminación de un recurso (204). | 204, 401 |
 
-No todos los endpoints producen todos los códigos. Por ejemplo, la carga responde 200 (no 201) porque aún no existe el documento cuando se responde; el 201 se cubre con la creación de etiquetas. Para el 500 no se alteró ningún dato: el fallo se induce dentro del proceso de prueba (ver FB-12).
+No todos los endpoints producen todos los códigos. Por ejemplo, la carga responde 200 (no 201) porque aún no existe el documento cuando se responde; el 201 se cubre con la creación de etiquetas. Para el 500 no se alteró ningún dato: el fallo se induce dentro del proceso de prueba (ver el caso FB-12 en 4.4).
 
 ### 4.4 Matriz de casos ejecutados
 
-Todos los casos pasaron. Los tests se llaman `test_fbNN_*` en `src/documents/tests/test_api_frontend_backend_contract.py`. "Real" y "simulado" se explican en 4.1; en el nivel B lo real es Django, DRF, la base de datos y el esquema OpenAPI, y lo simulado es solo el broker de Celery (`consume_file.apply_async` se sustituye por un doble) y el sistema de archivos (directorios temporales).
+Todos los casos pasaron.
+
+**Nomenclatura de los casos.** Cada caso lleva un identificador corto para poder seguirlo desde la matriz hasta su prueba, su ejemplo y su evidencia. La parte con letras indica la familia de pruebas y el número es correlativo dentro de ella. No tienen significado fuera de este documento: son etiquetas para referenciar.
+
+| Identificador | Significado | Dónde se describe |
+| --- | --- | --- |
+| FB-01 a FB-13 | **F**rontend ↔ **B**ackend, nivel B: peticiones HTTP contra el backend real. Cada uno corresponde a una prueba `test_fbNN_*` de `src/documents/tests/test_api_frontend_backend_contract.py`; el sufijo `b` (FB-09b) es una variante del mismo caso. | 4.4, nivel B |
+| NG-01 a NG-05 | Cliente **Ang**ular, nivel A: pruebas del servicio de carga con respuestas simuladas. | 4.4, nivel A |
+| E2E-01 a E2E-05 | **E**xtremo a extremo (*end to end*), nivel C: interfaz Angular y backend reales. | 4.4, nivel C |
+| BR-01 a BR-07 | **B**roker **R**eal: pruebas de la integración con la ACL contra un Valkey real en Docker. | 5.5 |
+| MIG-01 a MIG-05 | Ensayo de **mig**ración de datos del OCR (Actividad 2). | 7.5 |
+| O1 a O6 | **O**bservaciones sobre el comportamiento del contrato. | 4.6 |
+
+"Real" y "simulado" se explican en 4.1; en el nivel B lo real es Django, DRF, la base de datos y el esquema OpenAPI, y lo simulado es solo el broker de Celery (`consume_file.apply_async` se sustituye por un doble) y el sistema de archivos (directorios temporales).
 
 #### Nivel B: HTTP contra el backend (19 ejecuciones, 14 funciones de prueba)
 
@@ -139,7 +151,7 @@ Todos los casos pasaron. Los tests se llaman `test_fbNN_*` en `src/documents/tes
 | FB-12 | `GET /api/documents/` | Error interno inducido dentro de la prueba (ver abajo). | 500 | 500 | El cuerpo no contiene el mensaje de la excepción, ni `Traceback`, ni `RuntimeError`, ni rutas; el número de documentos no cambia. | Pasó |
 | FB-13 | Validador de esquemas | Cargas útiles alteradas a propósito: falta `mime_type`, `id` de tipo incorrecto, `created` (formato `date`) y `modified` (formato `date-time`) con formato incorrecto, `correspondent` de tipo incorrecto, `root_document` con un valor no nulo de tipo incorrecto (no se tolera como excepción declarada). | rechazo | rechazo | Demuestra que el validador sí falla ante un contrato roto, incluida una excepción declarada que deja de ocurrir. | Pasó |
 
-**Cómo se induce el 500 (FB-12):** se sustituye `DocumentViewSet.get_queryset` por una función que lanza `RuntimeError("lab7-simulated-db-failure-with-secret-marker")`, solo durante esa llamada y dentro del proceso de prueba. El cliente se crea con `raise_request_exception=False`, de modo que se comporta como un cliente HTTP real y recibe la respuesta 500 de Django. La respuesta real fue una página HTML genérica (`Server Error (500)`) sin detalles internos.
+**Cómo se induce el 500 (caso FB-12):** se sustituye `DocumentViewSet.get_queryset` por una función que lanza `RuntimeError("lab7-simulated-db-failure-with-secret-marker")`, solo durante esa llamada y dentro del proceso de prueba. El cliente se crea con `raise_request_exception=False`, de modo que se comporta como un cliente HTTP real y recibe la respuesta 500 de Django. La respuesta real fue una página HTML genérica (`Server Error (500)`) sin detalles internos.
 
 #### Nivel A: Angular con respuestas simuladas (8 pruebas nuevas, 3 existentes)
 
@@ -171,9 +183,9 @@ Todos los comandos se ejecutaron el 15 de noviembre de 2026 sobre `paperless-ngx
 
 | Nivel | Directorio | Comando | Resultado real |
 | --- | --- | --- | --- |
-| B | `paperless-ngx/src` (WSL) | `pytest -o addopts= -p no:cacheprovider documents/tests/test_api_frontend_backend_contract.py -v` | **19 passed** en 20,54 s |
+| B | `paperless-ngx/src` (WSL) | `pytest -o addopts= -p no:cacheprovider documents/tests/test_api_frontend_backend_contract.py -v` | **19 passed** en 20,54 s en el registro (23,50 s en la Figura 1) |
 | A | `paperless-ngx/src-ui` (Windows) | `pnpm exec jest --coverage=false --verbose src/app/services/upload-documents` | **11 passed** (8 nuevas y 3 existentes), 2 suites |
-| C | `paperless-ngx/src-ui` | Terminal 1 (WSL): `python e2e/backend.py`. Terminal 2: `pnpm exec playwright test --config playwright.integration.config.ts` | **5 passed** en 32,3 s |
+| C | `paperless-ngx/src-ui` | Terminal 1 (WSL): `python e2e/backend.py`. Terminal 2: `pnpm exec playwright test --config playwright.integration.config.ts` | **5 passed** en 32,3 s en el registro (1,7 min en la Figura 3, que incluye el arranque de Angular) |
 
 Notas de reproducción: el nivel B puede ejecutarse con el entorno virtual normal del proyecto en Linux o macOS (`uv sync --group testing`, luego `pytest`). Para registrar los intercambios sanitizados que aparecen en 4.7 se definió la variable `LAB7_EVIDENCE_FILE`. La configuración `playwright.integration.config.ts` reutiliza un backend ya levantado (`reuseExistingServer: true`), porque en este equipo el backend corre en WSL y `npm run e2e:backend` usaría el entorno virtual de Linux desde Windows. Playwright arranca `ng serve` con `npm run start:e2e`, por lo que `npm` y un Node 22.22.3 o superior deben estar en el `PATH`. Los registros de la sección 4.8 se generaron con las opciones adicionales `--no-header -W ignore` de pytest, que solo recortan la salida.
 
@@ -194,7 +206,7 @@ La suite fija en cada caso el comportamiento real del backend, de modo que cualq
 
 Datos sintéticos de prueba (sin documentos, claves ni tokens reales). Las respuestas se obtuvieron en la ejecución de 4.5 y se recortaron donde se indica.
 
-**`POST /api/tags/` → 201** (FB-03)
+**`POST /api/tags/` → 201** (caso FB-03)
 
 ```http
 POST /api/tags/ HTTP/1.1
@@ -212,7 +224,7 @@ Content-Type: application/json
 
 Campos obligatorios del esquema `Tag`: `children`, `document_count`, `id`, `name`, `slug`, `text_color`, `user_can_change`. `document_count` no aparece en la respuesta (observación O2).
 
-**`GET /api/documents/{id}/` → 200** (FB-02, recortado: se omiten `versions[].checksum` y campos vacíos)
+**`GET /api/documents/{id}/` → 200** (caso FB-02, recortado: se omiten `versions[].checksum` y campos vacíos)
 
 ```json
 {"id": 1, "correspondent": null, "document_type": null, "storage_path": null,
@@ -226,13 +238,13 @@ Campos obligatorios del esquema `Tag`: `children`, `document_count`, `id`, `name
  "root_document": null, "versions": [{"id": 1, "is_root": true, "version_label": null}]}
 ```
 
-**`POST /api/documents/post_document/` → 200** (FB-04). Multipart con el campo `document` (PDF de muestra) y `title`. Respuesta, un JSON de una sola cadena:
+**`POST /api/documents/post_document/` → 200** (caso FB-04). Multipart con el campo `document` (PDF de muestra) y `title`. Respuesta, un JSON de una sola cadena:
 
 ```json
 "5e3c4488-0208-463d-91f1-3de41a2e4793"
 ```
 
-**Respuestas negativas** (FB-07, FB-08, FB-09, FB-10, FB-11, FB-12)
+**Respuestas negativas** (casos FB-07 a FB-12)
 
 ```text
 POST /api/tags/ {"colour": 1} (sin name)           -> 400 {"name": ["This field is required."]}
@@ -281,7 +293,7 @@ def validate_schema(fragment, instance, components, *, known=()):
 
 ### 4.8 Evidencias de ejecución
 
-Los registros completos y sanitizados (rutas y usuarios locales sustituidos) están en `images/lab07/logs/`. Las ejecuciones de los niveles A y B se muestran como capturas de la terminal; el nivel C conserva el extracto del registro porque su salida incluye los códigos HTTP de cada llamada.
+Los registros completos y sanitizados (rutas y usuarios locales sustituidos) están en `images/lab07/logs/`. Las ejecuciones se muestran como capturas de la terminal.
 
 **Nivel B** (`logs/01-backend-http-contract.log`):
 
@@ -293,32 +305,15 @@ Los registros completos y sanitizados (rutas y usuarios locales sustituidos) est
 
 **Nivel C** (`logs/03-e2e-real-stack.log`):
 
-```text
-# frontend: Windows 11, Node v22.23.5, ng serve --configuration=e2e (http://localhost:4200)
-# backend: WSL2 Ubuntu, Python 3.12, src-ui/e2e/backend.py (http://localhost:8001, disposable SQLite, seeded data)
-Running 5 tests using 1 worker
-[E2E-01] GET /api/documents/ -> 200
-  ok 1 [chromium] E2E-01 document list: UI request is answered 200 with documents (2.4s)
-[E2E-02] GET /api/documents/1/ -> 200
-  ok 2 [chromium] E2E-02 document detail: UI request is answered 200 with the document (2.0s)
-[E2E-03] GET /api/documents/999999/ -> 404
-  ok 3 [chromium] E2E-03 unknown document: backend answers 404 with a detail message (1.7s)
-[E2E-04a] GET /api/documents/ -> 401
-[E2E-04b] GET /api/documents/ -> 200
-  ok 4 [chromium] E2E-04 anonymous API call is answered 401, UI origin is auto-authenticated (DEBUG only) (428ms)
-[E2E-05a] POST /api/tags/ -> 201
-[E2E-05b] DELETE /api/tags/4/ -> 204
-  ok 5 [chromium] E2E-05 tag created from the UI (201) and deleted from the UI (204) (3.3s)
-  5 passed (32.3s)
-```
+![Figura 3: ejecución real de las cinco pruebas de interfaz y backend reales (nivel C), con el código HTTP de cada llamada](images/lab07/21-terminal-e2e-real.png)
 
 **Capturas del navegador real** (nivel C, tomadas por Playwright al terminar cada prueba, sobre una instancia desechable nueva):
 
-![Figura 3: listado de documentos en la interfaz real (E2E-01, 61 documentos, respuesta 200)](images/lab07/01-e2e-real-document-list-200.png)
+![Figura 4: listado de documentos en la interfaz real (E2E-01, 61 documentos, respuesta 200)](images/lab07/01-e2e-real-document-list-200.png)
 
-![Figura 4: detalle de documento en la interfaz real (E2E-02, respuesta 200)](images/lab07/02-e2e-real-document-detail-200.png)
+![Figura 5: detalle de documento en la interfaz real (E2E-02, respuesta 200)](images/lab07/02-e2e-real-document-detail-200.png)
 
-![Figura 5: gestión de etiquetas durante E2E-05: la etiqueta se acaba de crear (aviso "Successfully created tag", 201) y se muestra el diálogo de confirmación de borrado que dispara el DELETE (204). La captura se toma en ese instante, antes de que la lista se actualice](images/lab07/03-e2e-real-tags-delete-dialog.png)
+![Figura 6: gestión de etiquetas durante E2E-05: la etiqueta se acaba de crear (aviso "Successfully created tag", 201) y se muestra el diálogo de confirmación de borrado que dispara el DELETE (204). La captura se toma en ese instante, antes de que la lista se actualice](images/lab07/03-e2e-real-tags-delete-dialog.png)
 
 La prueba E2E-05 elimina por la API la etiqueta que creó si falla algún paso posterior, para no dejar datos en la instancia desechable.
 
@@ -365,20 +360,13 @@ Ejecución del 15 de noviembre de 2026, `paperless-ngx` `sprint-1` en `1397ba0`,
 
 | Qué | Comando (directorio `paperless-ngx/src`) | Resultado real | Registro |
 | --- | --- | --- | --- |
-| Entrega, publicación, puente, transporte, intake y puente firmado | `pytest documents/tests/test_ocr_publication.py documents/tests/test_ocr_delivery.py documents/tests/test_ocr_event_bridge.py documents/tests/test_ocr_transport.py documents/tests/test_ocr_intake.py documents/tests/test_ocr_signed_bridge.py -m "not live" -v` | **448 passed, 14 skipped** en 63,67 s. Los 14 omitidos son pruebas específicas de PostgreSQL. | `logs/04-acl-non-live.log` |
+| Entrega, publicación, puente, transporte, intake y puente firmado | `pytest documents/tests/test_ocr_publication.py documents/tests/test_ocr_delivery.py documents/tests/test_ocr_event_bridge.py documents/tests/test_ocr_transport.py documents/tests/test_ocr_intake.py documents/tests/test_ocr_signed_bridge.py -m "not live" -v` | **448 passed, 14 skipped** en 63,67 s en el registro (97,34 s en la Figura 7). Los 14 omitidos son pruebas específicas de PostgreSQL. | `logs/04-acl-non-live.log` |
 | Aplicación del resultado al documento | `pytest documents/tests/test_ocr_canonical_application.py documents/tests/test_ocr_application_process.py documents/tests/test_ocr_application_recovery.py -m "not live" -v` | **64 passed**, 8 deselected (marcadas `live`) en 22,25 s. Las 64 provienen de `test_ocr_canonical_application.py` y `test_ocr_application_recovery.py`; las 8 omitidas son todas de `test_ocr_application_process.py`, que está marcado `live` completo (5.4). | `logs/05-acl-application-non-live.log` |
 | Pruebas seleccionadas con `-k ocr` (no `live`) y la paridad de contratos | `pytest documents/tests paperless/tests/ocr_contracts -m "not live" -k ocr -q` | **1641 passed, 14 skipped, 1 failed** en 137,25 s. Incluye las 5 pruebas del ensayo de la Actividad 2. La fallida es `test_ocr_contract_parity.py::test_source_revision_matches_the_service_pin` (explicada abajo). | `logs/08-acl-wide-non-live.log` |
 
-Resumen de los registros (primeras y últimas líneas relevantes):
+Ejecución real del primer grupo (`logs/04-acl-non-live.log`). La captura usa la opción `-q`, por eso muestra un punto por prueba en lugar de cada nombre; las `s` son las 14 omitidas. El segundo grupo, la aplicación del resultado al documento, dio **64 passed, 8 deselected** (`logs/05-acl-application-non-live.log`).
 
-```text
-# Lab 7 / Activity 1.2 / ACL non-live tests (real Django DB + real contract vectors, mocked broker client)
-# repo: paperless-ngx  branch: sprint-1  base commit: 1397ba0
-================== 448 passed, 14 skipped in 63.67s (0:01:03) ==================
-
-# Lab 7 / Activity 1.2 / ACL result application to Paperless document (non-live: ...)
-====================== 64 passed, 8 deselected in 22.25s =======================
-```
+![Figura 7: ejecución real del primer grupo de pruebas de la ACL sin broker en vivo: 448 aprobadas y 14 omitidas](images/lab07/22-terminal-acl-sin-broker.png)
 
 La prueba fallida `test_ocr_contract_parity.py::test_source_revision_matches_the_service_pin` espera exactamente 15 entradas en el catálogo de origen y encontró 20 en la copia reconstruida (`assert 20 == 15`, línea 88 de ese archivo). Es una consecuencia de reconstruir localmente el catálogo, que no es el directorio de origen original, y no se interpreta como un defecto del código probado; tampoco se corrigió.
 
@@ -409,7 +397,7 @@ Archivo: `src/documents/tests/test_ocr_real_broker_lab7.py` (nuevo, marcado `liv
 
 Ejecución real (`logs/09-acl-real-valkey-broker.log`):
 
-![Figura 6: ejecución real de las pruebas contra el broker Valkey en Docker: BR-01 a BR-07 aprobadas](images/lab07/17-terminal-broker-real.png)
+![Figura 8: ejecución real de las pruebas contra el broker Valkey en Docker: BR-01 a BR-07 aprobadas](images/lab07/17-terminal-broker-real.png)
 
 ### 5.6 Estado real del stack local de integración
 
@@ -429,9 +417,9 @@ El repositorio `ocr-service` incluye un stack Docker local (`ocr-service/docker/
 
 **Resultado.** Las nueve piezas del stack están levantadas: Paperless, Keycloak, las dos bases de Paperless y de Keycloak, los dos brokers, la base del OCR, la ACL con G5 activo y el servicio OCR, que permanece en ejecución sin errores en su registro. Paperless responde en `http://localhost:18000` (`/accounts/login/` devuelve 200 y la API sin credenciales devuelve 401).
 
-![Figura 7: estado real del stack local: los nueve contenedores en ejecución, incluidos `acl` y `ocr-service`](images/lab07/20-terminal-stack-docker.png)
+![Figura 9: estado real del stack local: los nueve contenedores en ejecución, incluidos `acl` y `ocr-service`](images/lab07/20-terminal-stack-docker.png)
 
-**Carga de documentos por la integración.** Una primera carga por la API con un PDF sintético (usuario de prueba `lab7-test`) la procesó el parser legado y no llegó a la ACL ni al OCR, porque la imagen de Paperless del stack (`sd6-ocr-local/django:local`, construida el 10 de noviembre) no contenía el código de integración: no tenía módulos `ocr_*` y sus migraciones llegaban hasta la `0026`. Tras reconstruir la imagen desde el código actual (22 módulos `ocr_*` y migraciones hasta la `0029`, creada el 15 de noviembre a las 22:20 UTC) el flujo real se ejecutó. La base de Paperless registra 2 admisiones (`OcrIntake`) en estado `applied`, 2 recibos del resultado del servicio OCR (`OcrDeliveryReceipt`) en estado `received` y por la ruta `general-pdf-intake-v1` intentos de entrega confirmados; los documentos 3 y 4 tienen el contenido extraído (Figuras 12, 13, 16 y 17). El documento 4 se cargó por la interfaz de Paperless y los registros de Docker Desktop muestran la ruta completa de esa carga (Figuras 19 y 20): Paperless selecciona el backend remoto (`ocr.backend.selected`, cohorte `i8-g4-upload`, motivo `eligible`), el servicio OCR confirma el procesamiento (`G5 receipt-only processing committed ... with Completed`) y Paperless aplica el resultado (`ocr.remote.completed`, `recovery_state: applied`) y termina la tarea de consumo. Además quedan intentos de ejecuciones previas que no se completaron (1 admisión `allocated`, 1 `waiting` y 2 intentos con publicación `unknown`). Registro en `logs/12-ocr-e2e-flow-state.txt`, que contiene estados y conteos, nunca el contenido de los documentos.
+**Carga de documentos por la integración.** Una primera carga por la API con un PDF sintético (usuario de prueba `lab7-test`) la procesó el parser legado y no llegó a la ACL ni al OCR, porque la imagen de Paperless del stack (`sd6-ocr-local/django:local`, construida el 10 de noviembre) no contenía el código de integración: no tenía módulos `ocr_*` y sus migraciones llegaban hasta la `0026`. Tras reconstruir la imagen desde el código actual (22 módulos `ocr_*` y migraciones hasta la `0029`, creada el 15 de noviembre a las 22:20 UTC) el flujo real se ejecutó. La base de Paperless registra 2 admisiones (`OcrIntake`) en estado `applied`, 2 recibos del resultado del servicio OCR (`OcrDeliveryReceipt`) en estado `received` y por la ruta `general-pdf-intake-v1` intentos de entrega confirmados; los documentos 3 y 4 tienen el contenido extraído (Figuras 14, 15, 18 y 19). El documento 4 se cargó por la interfaz de Paperless y los registros de Docker Desktop muestran la ruta completa de esa carga (Figuras 21 y 22): Paperless selecciona el backend remoto (`ocr.backend.selected`, cohorte `i8-g4-upload`, motivo `eligible`), el servicio OCR confirma el procesamiento (`G5 receipt-only processing committed ... with Completed`) y Paperless aplica el resultado (`ocr.remote.completed`, `recovery_state: applied`) y termina la tarea de consumo. Además quedan intentos de ejecuciones previas que no se completaron (1 admisión `allocated`, 1 `waiting` y 2 intentos con publicación `unknown`). Registro en `logs/12-ocr-e2e-flow-state.txt`, que contiene estados y conteos, nunca el contenido de los documentos.
 
 Las claves de confianza, la huella y la contraseña de migración son de un entorno local desechable; no deben reutilizarse fuera de él.
 
@@ -454,7 +442,7 @@ Comando: `dotnet test tests/PaperlessAcl.Tests/PaperlessAcl.Tests.csproj --filte
 
 Ejecución real (`logs/11-acl-dotnet-tests.log`; la captura muestra el final de la salida):
 
-![Figura 8: ejecución real de las pruebas de la ACL en .NET dentro de un contenedor Linux: 330 de 330 aprobadas](images/lab07/18-terminal-acl-dotnet.png)
+![Figura 10: ejecución real de las pruebas de la ACL en .NET dentro de un contenedor Linux: 330 de 330 aprobadas](images/lab07/18-terminal-acl-dotnet.png)
 
 El resto de las 330 pruebas (`Configuration*`, `G5*`, `G4IntakeTests`, `HistoricalHostingTests`) cubren la configuración, el conector G5, la admisión y el hosting histórico, y también pasaron. La carpeta `tests/PaperlessAcl.Tests/Integration` queda fuera de esta ejecución y no se evaluó.
 
@@ -601,7 +589,7 @@ Archivo: `src/documents/tests/test_ocr_data_migration_rehearsal.py` (nuevo, comm
 
 Ejecución real (`logs/07-activity2-rehearsal.log`):
 
-![Figura 9: ejecución real del ensayo de migración de datos del OCR: 5 pruebas aprobadas](images/lab07/19-terminal-migracion.png)
+![Figura 11: ejecución real del ensayo de migración de datos del OCR: 5 pruebas aprobadas](images/lab07/19-terminal-migracion.png)
 
 Ejemplo de la verificación (`verify()` del ensayo, recortado):
 
@@ -616,33 +604,33 @@ for document in documents:
         problems.append(f"{document.pk}: content is not the service text")
 ```
 
-La evidencia de este ensayo es la Figura 9 y el registro `logs/07-activity2-rehearsal.log`.
+La evidencia de este ensayo es la Figura 11 y el registro `logs/07-activity2-rehearsal.log`.
 
 ## 8. Evidencias
 
-Las Figuras 1 a 9 están en los apartados donde se describe cada ejecución (4.8, 5.5, 5.6, 5.7 y 7.5); aquí se reúnen las Figuras 10 a 20. Todas son capturas originales de la aplicación o de la terminal en ejecución y no se editaron ni se generaron a partir de texto: las Figuras 3 a 5 y 18 las produjo Playwright durante la ejecución de las pruebas de interfaz y backend reales (la 18 es el informe HTML real de esa ejecución), las Figuras 10 a 17 se tomaron con Chromium sobre el Paperless del stack local de Docker, las Figuras 19 y 20 son capturas de pantalla de Docker Desktop y del navegador durante la carga de un documento por la interfaz de Paperless, y las Figuras 1, 2 y 6 a 9 son capturas de la terminal del equipo, recortadas de forma rectangular, al ejecutar cada suite. Los registros de ejecución completos están en `images/lab07/logs/`; su comando, fecha y SHA-256 están en `images/lab07/README.md`.
+Las Figuras 1 a 11 están en los apartados donde se describe cada ejecución (4.8, 5.3, 5.5, 5.6, 5.7 y 7.5); aquí se reúnen las Figuras 12 a 22. Todas son capturas originales de la aplicación o de la terminal en ejecución y no se editaron ni se generaron a partir de texto: las Figuras 4 a 6 y 20 las produjo Playwright durante la ejecución de las pruebas de interfaz y backend reales (la 20 es el informe HTML real de esa ejecución), las Figuras 12 a 19 se tomaron con Chromium sobre el Paperless del stack local de Docker, las Figuras 21 y 22 son capturas de pantalla de Docker Desktop y del navegador durante la carga de un documento por la interfaz de Paperless, y las Figuras 1 a 3 y 7 a 11 son capturas de la terminal del equipo, recortadas de forma rectangular, al ejecutar cada suite. Los registros de ejecución completos están en `images/lab07/logs/`; su comando, fecha y SHA-256 están en `images/lab07/README.md`.
 
-![Figura 10: inicio de sesión en el Paperless del stack local con el usuario de prueba](images/lab07/04-paperless-login.png)
+![Figura 12: inicio de sesión en el Paperless del stack local con el usuario de prueba](images/lab07/04-paperless-login.png)
 
-![Figura 11: panel inicial de Paperless](images/lab07/05-paperless-dashboard.png)
+![Figura 13: panel inicial de Paperless](images/lab07/05-paperless-dashboard.png)
 
-![Figura 12: listado de documentos del stack local, incluidos los procesados por el servicio OCR](images/lab07/06-paperless-documents.png)
+![Figura 14: listado de documentos del stack local, incluidos los procesados por el servicio OCR](images/lab07/06-paperless-documents.png)
 
-![Figura 13: detalle de un documento procesado por el servicio OCR](images/lab07/07-paperless-document-ocr-detail.png)
+![Figura 15: detalle de un documento procesado por el servicio OCR](images/lab07/07-paperless-document-ocr-detail.png)
 
-![Figura 14: documentación OpenAPI de la API REST de Paperless, origen del esquema que validan las pruebas](images/lab07/08-paperless-openapi-schema.png)
+![Figura 16: documentación OpenAPI de la API REST de Paperless, origen del esquema que validan las pruebas](images/lab07/08-paperless-openapi-schema.png)
 
-![Figura 15: respuesta JSON de GET /api/documents/ vista en el navegador](images/lab07/09-paperless-api-documents-json.png)
+![Figura 17: respuesta JSON de GET /api/documents/ vista en el navegador](images/lab07/09-paperless-api-documents-json.png)
 
-![Figura 16: contenido extraído por el OCR del documento 3](images/lab07/10-paperless-document-ocr-content.png)
+![Figura 18: contenido extraído por el OCR del documento 3](images/lab07/10-paperless-document-ocr-content.png)
 
-![Figura 17: contenido extraído por el OCR del documento 4](images/lab07/11-paperless-document-ocr-content-2.png)
+![Figura 19: contenido extraído por el OCR del documento 4](images/lab07/11-paperless-document-ocr-content-2.png)
 
-![Figura 18: informe HTML de Playwright con las 5 pruebas de interfaz y backend reales aprobadas](images/lab07/12-playwright-html-report.png)
+![Figura 20: informe HTML de Playwright con las 5 pruebas de interfaz y backend reales aprobadas](images/lab07/12-playwright-html-report.png)
 
-![Figura 19: registros del stack en Docker Desktop durante la carga de un documento: Paperless selecciona el backend remoto, el servicio OCR confirma el procesamiento y Paperless aplica el resultado](images/lab07/13-docker-desktop-flujo-ocr-logs.png)
+![Figura 21: registros del stack en Docker Desktop durante la carga de un documento: Paperless selecciona el backend remoto, el servicio OCR confirma el procesamiento y Paperless aplica el resultado](images/lab07/13-docker-desktop-flujo-ocr-logs.png)
 
-![Figura 20: Paperless en el navegador tras cargar un documento por la interfaz (3 documentos en total)](images/lab07/14-paperless-carga-ui-ocr.png)
+![Figura 22: Paperless en el navegador tras cargar un documento por la interfaz (3 documentos en total)](images/lab07/14-paperless-carga-ui-ocr.png)
 
 ## 9. Reflexión y participación
 
