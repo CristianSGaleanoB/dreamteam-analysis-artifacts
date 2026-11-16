@@ -441,7 +441,7 @@ Ejecución real (`logs/09-acl-real-valkey-broker.log`):
 
 ### 5.6 Estado real del stack local de integración
 
-El repositorio `ocr-service` incluye un stack Docker local (`ocr-service/docker/local-compose.sh`, proyecto `sd6-ocr-local`) con Paperless (Django), ACL, servicio OCR, Keycloak, Valkey y PostgreSQL. Registro en `logs/10-docker-stack-state.txt` (estados, banderas y nombres de archivo; nunca contenido de claves ni de archivos `.env`).
+El repositorio `ocr-service` incluye un stack Docker local (`ocr-service/docker/local-compose.sh`, proyecto `sd6-ocr-local`) con Paperless (Django), ACL, servicio OCR, Keycloak, Valkey y PostgreSQL. Registro en `logs/10-docker-stack-state.txt` (estados, banderas y nombres de archivo; nunca contenido de claves ni de archivos `.env`). Para repetir el arranque basta un comando desde la carpeta que contiene los repositorios: `./ocr-service/docker/start-all.sh`. Genera las claves de firma y el registro de confianza si faltan, construye las imágenes que no existan, crea el esquema de la base del OCR y levanta los nueve servicios; con `--check` solo informa qué falta.
 
 **Punto de partida.** Con `local-compose.sh start` Paperless respondía, pero el servicio OCR se caía al arrancar y la ACL tenía G5 desactivado.
 
