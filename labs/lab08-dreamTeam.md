@@ -6,9 +6,13 @@
 **Document:** Activities #1 and #2 implementation, execution and evidence  
 **Date:** November 23, 2026
 
+---
+
 This report documents the existing contract/E2E tests, observability evidence and feature-flag demonstrations for Lab 8. Django owns canonical documents and authorization, PaperlessAcl translates integration contracts, and OCR Service processes admitted remote work. The team is modeling Search Service integration while preserving the verified legacy search and visualization flow.
 
 Codex assisted with the isolated harness, verification and report; human review remains pending.
+
+The team has separate open, unmerged merge requests for the implementation and documentation. The reviewed revisions are [paperless-ngx `37e0f28`](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/commit/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071) and [analysis-artifacts `5c5ee48`](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analysis-artifacts/-/commit/5c5ee48ff43cc3edac526effe82100c10ff1df2a).
 
 | Activity | Scope in this document | State |
 | --- | --- | --- |
@@ -47,11 +51,11 @@ paperless-ngx/prototype/tests/
 | Offline Compose harness | Existing local Django image | `compose.lab.yaml` runs harness safety/reporting tests without network access or operational data mounts |
 | Isolated Search HTTP environment | Elasticsearch 8.19.0 and two unmodified Search API processes | `compose.search.lab.yaml` supplies cluster `lab08-search` on loopback port 19920 with tmpfs data; API ports 19882/19883 test available and unavailable dependencies |
 
-The operational deployment reported eight ordered files under `ocr-service/docker/compose/`: `compose.yaml`, `compose.iam.yaml`, `compose.local-integration.yaml`, `compose.ocr-enabled.local.yaml`, `compose.general-ocr.local.yaml`, `compose.jpeg-enabled.local.yaml`, `compose.compatibility-v4.local.yaml` and `compose.multiformat.local.yaml`. These describe the existing hybrid deployment, not services started by the tests.
+The operational deployment reported eight ordered files under `ocr-service/docker/compose/`: `compose.yaml`, `compose.iam.yaml`, `compose.local-integration.yaml`, `compose.ocr-enabled.local.yaml`, `compose.general-ocr.local.yaml`, `compose.jpeg-enabled.local.yaml`, `compose.compatibility-v4.local.yaml` and `compose.multiformat.local.yaml`. The final three overlays (JPEG, compatibility-v4 and multiformat) are absent from the inspected OCR Service revision `970524d`. That revision also lacks `docker/multiformat/control.py`, which the positive OCR collector uses to verify broker deliveries after receipt.
 
 ![Existing hybrid deployment containers](images/lab08/activity1/image.png)
 
-*Figure. Existing deployment observed through container status. Running containers alone do not prove successful OCR processing.*
+*Figure 1. Existing deployment observed through container status. Running containers alone do not prove successful OCR processing.*
 
 The laboratory runner's relevant configuration is taken from `paperless-ngx/prototype/compose.lab.yaml`:
 
@@ -87,7 +91,7 @@ This is the isolated Development setup, not production IAM qualification. The ha
 
 ![Stopped isolated Elasticsearch laboratory container](images/lab08/activity1/image-1.png)
 
-*Figure. The separate Search laboratory container after testing; its stopped status is not a failed readiness assertion.*
+*Figure 2. The separate Search laboratory container after testing; its stopped status is not a failed readiness assertion.*
 
 ### 2. Contract and End-to-End Testing
 
@@ -106,9 +110,9 @@ This focused selection passed all **134 discovered cases**. These results apply 
 
 ![Contract and component test results](images/lab08/activity1/image-2.png)
 
-*Figure. Retained execution evidence for the selected contract/component tests.*
+*Figure 3. Retained execution evidence for the selected contract/component tests.*
 
-The selection can be reproduced from the workspace root with existing development dependencies:
+The wrapper expects sibling checkouts. The selected Django and ACL tests also require a catalog at `paperless-ngx/specs/ocr-migration-design/contracts`. All 16 files in the catalog used for the audit matched the [OCR Service catalog at `970524d`](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/ocr-service/-/tree/970524d90674b377c61e3cc0b935d54525b6508a/contracts/catalog). The number of Search cases discovered depends on the Search Service revision. Run the wrapper from the workspace root.
 
 ```sh
 python3 -B paperless-ngx/prototype/tests/contract/run.py \
@@ -126,11 +130,11 @@ python3 -B paperless-ngx/prototype/tests/contract/run.py \
 
 An authorized synthetic HTTP upload against the `sd6-ocr-local` laboratory lane produced canonical document **594**, task `bcd65740-77f3-40b5-a8ee-86908c6081c8`. This report preserves the historical account of the original positive execution: `RuntimeError`, exit **1**, after **37.1387 s**, followed by verification of the same retained task without another upload. The structured original-failure record is not included in this delivery. The later verification capture below records **PASS=1, FAIL=0, EXIT=0** in **11.4846 s**; the original reported failure remains distinct from that later PASS.
 
-The [positive verification capture](images/lab08/activity1/ocr-positive-e2e-pass.png) records applied intake, complete canonical mutation, document 594, a completed and published service job, zero pending tested broker deliveries, and passing content-marker and downloaded-original integrity assertions. Request `e8a3b499-db3a-4a4a-aeb9-28cc47839c80` and correlation `bda5be25-d134-4812-be06-67eab78e8c31` appear in that capture. The underlying structured verification record is not included in this delivery.
+The [positive verification capture](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analysis-artifacts/-/blob/5c5ee48ff43cc3edac526effe82100c10ff1df2a/labs/images/lab08/activity1/ocr-positive-e2e-pass.png) records applied intake, complete canonical mutation, document 594, a completed and published service job, zero pending tested broker deliveries, and passing content-marker and downloaded-original integrity assertions. Request `e8a3b499-db3a-4a4a-aeb9-28cc47839c80` and correlation `bda5be25-d134-4812-be06-67eab78e8c31` appear in that capture. The underlying structured verification record is not included in this delivery.
 
 ![Positive OCR end-to-end verification PASS](images/lab08/activity1/ocr-positive-e2e-pass.png)
 
-*Figure. Later successful verification of the retained positive OCR task. This is not a second upload or a measurement of complete distributed OCR latency.*
+*Figure 4. Later successful verification of the retained positive OCR task. This is not a second upload or a measurement of complete distributed OCR latency.*
 
 The original negative malformed-input execution remains **FAIL** in the historical laboratory account: its diagnostic assertion failed although rejection was reported. The subsequent diagnosis reported `OCR_PUBLICATION_REJECTED:INPUT_CONTENT` in the API v10 error field, with quarantined intake, one send and no canonical binding, service job or receipt. The execution and diagnosis JSON files are not included in this delivery, so these statements are retained as historical reporting rather than newly inspected structured evidence. The runner was corrected, but **corrected negative verification was not rerun**.
 
@@ -156,7 +160,7 @@ The HTTP selection completed with **7 passed, 0 failed**. Expected 503/404 respo
 
 ![Recorded Search HTTP test results](images/lab08/activity1/image-4.png)
 
-*Figure. Retained terminal evidence for seven passing Search HTTP checks; it does not demonstrate document indexing or search results.*
+*Figure 5. Retained terminal evidence for seven passing Search HTTP checks; it does not demonstrate document indexing or search results.*
 
 An earlier version of this report also describes a later HTTP execution with **7 passed, 0 failed and 1 document-E2E skip**, a **22.652 s** harness duration and zero index writes. Its structured execution record is not included in this delivery; these are historical reported values, not a newly verified run. The existing capture above supports the separate **39.560 s** execution and must not be relabeled as this later run.
 
@@ -166,7 +170,7 @@ The document-search integration remains in development. Its integrated Django→
 
 ![Search API and engine Compose configuration](images/lab08/activity2/search-yaml.png)
 
-*Figure. Actual source configuration for optional API/engine services; this image establishes configuration, not operational document search.*
+*Figure 6. Actual source configuration for optional API/engine services; this image establishes configuration, not operational document search.*
 
 #### 2.4 Document Visualization
 
@@ -183,19 +187,19 @@ The browser run exited 0 with **4 passed, 0 failed and 0 skipped**. Scenario dur
 
 ![Recorded Angular and Django browser test results](images/lab08/activity1/image-5.png)
 
-*Figure. Retained terminal summary of the four passing browser scenarios. This is not a screenshot of the rendered document interface.*
+*Figure 7. Retained terminal summary of the four passing browser scenarios. This is not a screenshot of the rendered document interface.*
 
 The following manual capture shows canonical document **594** in Paperless-ngx, with its stored OCR text in the **Content** tab (displayed as **Contenido** in the localized interface) beside the original PDF preview. Matching visible text connects the extracted content to the synthetic source document. This capture supplements the positive OCR verification; it was not produced by Playwright and does not demonstrate Search Service integration.
 
 ![OCR document 594 with extracted text in Content and the original PDF preview](images/lab08/activity1/ocr-document-594-ui.png)
 
-*Figure. Manual capture of document 594 showing stored OCR content and the corresponding original PDF.*
+*Figure 8. Manual capture of document 594 showing stored OCR content and the corresponding original PDF.*
 
 ### 3. Test Observability
 
 Structured records captured scenario names, timestamps, outcomes, counts, exit codes and durations. Browser HTTP records contain method/path, status and time to response headers; the explicit preview check measures the full body separately. Headers, credentials, cookies, query strings and document contents were excluded. The API hosts used the existing JSON console formatter through test-process configuration.
 
-The browser summary is shown in the [retained observability capture](images/lab08/activity1/image-5.png). The [Search HTTP capture](images/lab08/activity1/image-4.png) and [positive OCR verification capture](images/lab08/activity1/ocr-positive-e2e-pass.png) show their respective historical measurements and outcomes. Structured browser/HTTP JSON records and original Search JSONL logs are not included in this delivery; no unavailable local file is linked as accessible evidence.
+The browser summary is shown in the [retained observability capture](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analysis-artifacts/-/blob/5c5ee48ff43cc3edac526effe82100c10ff1df2a/labs/images/lab08/activity1/image-5.png). The [Search HTTP capture](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analysis-artifacts/-/blob/5c5ee48ff43cc3edac526effe82100c10ff1df2a/labs/images/lab08/activity1/image-4.png) and [positive OCR verification capture](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analysis-artifacts/-/blob/5c5ee48ff43cc3edac526effe82100c10ff1df2a/labs/images/lab08/activity1/ocr-positive-e2e-pass.png) show their respective historical measurements and outcomes. Structured browser/HTTP JSON records and original Search JSONL logs are not included in this delivery; no unavailable local file is linked as accessible evidence.
 
 | Additional HTTP measurement | Initial observation | Closing observation | Boundary |
 | --- | --- | --- | --- |
@@ -228,7 +232,7 @@ The contract/component selection, Search HTTP checks and legacy browser flow pas
 | Negative OCR | 0 | 1 | 0 | Original diagnostic assertion failed; corrected verification not rerun |
 | Integrated Search document flow | 0 | 0 | 1 | Integration in development; no document-search E2E PASS claimed |
 
-The supplementary offline Compose harness recorded **7 passed, 0 failed, 0 skipped** in **3.228 s**, including container startup. The existing Search real-engine integration test recorded **1 passed, 0 failed, 0 skipped**, using an in-process API host and real Elasticsearch; its test-method duration was **0.730 s**.
+The supplementary offline Compose harness recorded **7 passed, 0 failed, 0 skipped** in **3.228 s**, including container startup. The existing Search real-engine integration test recorded **1 passed, 0 failed, 0 skipped**, using an in-process API host and real Elasticsearch; its test-method duration was **0.730 s**. These are historical results. The original Compose output and Search TRX are unavailable in this delivery.
 
 **Lesson:** contract validation, dependency readiness and user-visible business flows establish different properties. Keeping their results and timing boundaries separate makes failures interpretable and prevents a healthy dependency from being reported as successful integrated document search.
 
@@ -246,17 +250,17 @@ Documentation is complete for the implemented scope. Full integrated E2E coverag
 
 We reused existing environment-based controls to keep legacy OCR available and test extracted OCR admission. No additional flag framework was needed. Django selects the backend; PaperlessAcl coordinates integration, and OCR Service processes admitted work. The default public selection is `OCR_SERVICE_MICROSERVICE=false`.
 
-| Control | Implementation | Enabled behavior | Disabled behavior |
-| --- | --- | --- | --- |
-| `OCR_SERVICE_MICROSERVICE` | Django settings and `documents/ocr_backend.py` | Enables eligible new .NET OCR admission through configured I7/I8 paths, subject to prerequisites | Explicit `false` blocks new remote admission; new work uses legacy processing subject to existing coordination |
-| `PAPERLESS_OCR_G1_ENABLED` | Django settings, coordination and intake/application hooks | Enables document-family coordination required by remote processing | Remote I7/I8 configuration is rejected without it; this is not the rollback switch |
-| `PAPERLESS_OCR_G5_CONNECTOR_ENABLED` | `documents/ocr_g5_connector.py::configured_connector` and settings validation | Allows construction of the authenticated Django-to-C# connector with valid configuration | Factory returns no connector; enabling remote admission without it fails settings validation |
-| `PAPERLESS_OCR_I8_INTAKE_ENABLED` | Django settings and `documents/ocr_intake.py` | Historical intake admission gate when the public selector is absent | Blocks that historical admission path; an explicitly configured public selector overrides this variable |
-| Angular `remote_ocr.configured` / `mode` | `SettingsService.remoteOCRIsSelectable` and reprocess-confirm dialog | Shows the cloud OCR checkbox when configured and the mode allows selective use | Hides it when unconfigured or mode is `always` |
+| Control and implementation | Behavior |
+| --- | --- |
+| `OCR_SERVICE_MICROSERVICE` (Django settings and `documents/ocr_backend.py`) | **Enabled.** Admits eligible new .NET OCR work through configured I7/I8 paths when prerequisites are met. **Disabled.** Explicit `false` blocks new remote admission. New work uses legacy processing subject to existing coordination. |
+| `PAPERLESS_OCR_G1_ENABLED` (Django settings, coordination and intake/application hooks) | **Enabled.** Coordinates document families for remote processing. **Disabled.** Django rejects remote I7/I8 configuration. Admission rollback uses the public selector and keeps G1 enabled. |
+| `PAPERLESS_OCR_G5_CONNECTOR_ENABLED` (`documents/ocr_g5_connector.py::configured_connector` and settings validation) | **Enabled.** The factory can construct the authenticated Django-to-C# connector with valid configuration. **Disabled.** The factory returns no connector. Enabling remote admission in this state fails settings validation. |
+| `PAPERLESS_OCR_I8_INTAKE_ENABLED` (Django settings and `documents/ocr_intake.py`) | **Enabled.** Opens the historical intake path when the public selector is absent. **Disabled.** Closes that historical path. An explicit public selector takes precedence in either state. |
+| Angular `remote_ocr.configured` / `mode` (`SettingsService.remoteOCRIsSelectable` and reprocess-confirm dialog) | **Enabled.** Shows the cloud OCR checkbox when a cloud engine is configured and the mode allows selective use. **Disabled.** Hides the checkbox when the engine is unconfigured or the mode is `always`. |
 
 **The frontend control and backend selector govern different functionality.** The checkbox belongs to the legacy cloud OCR parser, not the extracted .NET service. Django projects its settings through `/api/ui_settings/`; the laboratory supplied synthetic values without configuring or calling a cloud engine.
 
-Sources: [Django settings](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/src/paperless/settings/__init__.py), [backend selection](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/src/documents/ocr_backend.py), [connector](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/src/documents/ocr_g5_connector.py), [intake](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/src/documents/ocr_intake.py), [Angular settings](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/src-ui/src/app/services/settings.service.ts) and [dialog template](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/src-ui/src/app/components/common/confirm-dialog/reprocess-confirm-dialog/reprocess-confirm-dialog.component.html).
+Sources: [Django settings](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/src/paperless/settings/__init__.py), [backend selection](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/src/documents/ocr_backend.py), [connector](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/src/documents/ocr_g5_connector.py), [intake](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/src/documents/ocr_intake.py), [Angular settings](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/src-ui/src/app/services/settings.service.ts) and [dialog template](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/src-ui/src/app/components/common/confirm-dialog/reprocess-confirm-dialog/reprocess-confirm-dialog.component.html).
 
 ### 2. Environment Variables and Docker Compose
 
@@ -271,13 +275,13 @@ services:
       PAPERLESS_OCR_G5_CONNECTOR_ENABLED: ${PAPERLESS_OCR_G5_CONNECTOR_ENABLED:-false}
 ```
 
-The opt-in [OCR-enabled overlay](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/ocr-service/-/blob/sprint-1/docker/compose/compose.ocr-enabled.local.yaml) sets these three values to `"true"` and enables the existing ACL/service processing gates. The [multiformat overlay](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/ocr-service/-/blob/sprint-1/docker/compose/compose.multiformat.local.yaml) sets `PAPERLESS_OCR_SERVICE_PROFILE: general-multiformat`. That profile selects processing constraints, not an on/off state. Authentication, event trust, artifacts and finite execution limits remain prerequisites.
+The opt-in [OCR-enabled overlay](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/ocr-service/-/blob/sprint-1/docker/compose/compose.ocr-enabled.local.yaml) sets these three values to `"true"` and enables the existing ACL/service processing gates. The [recorded Django environment](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analysis-artifacts/-/blob/5c5ee48ff43cc3edac526effe82100c10ff1df2a/labs/images/lab08/activity2/image-7.png) shows `PAPERLESS_OCR_SERVICE_PROFILE=general-multiformat`. This profile selects processing constraints. Authentication, event trust, artifacts and finite execution limits remain prerequisites.
 
 **Rollback configuration:** the enabled overlay contains literal `true` values, so shell or `.env` values alone do not override them. The demonstrated final override sets `OCR_SERVICE_MICROSERVICE: "false"` while retaining G1 and the connector. Django reads these settings at process initialization; an environment edit is not a live toggle.
 
-The isolated demonstration combines [prototype/compose.lab.yaml](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/prototype/compose.lab.yaml) with [toggles/compose.toggles.lab.yaml](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/prototype/toggles/compose.toggles.lab.yaml). Its [settings_cycle.py](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/prototype/toggles/settings_cycle.py) evaluates on/off/restore values in fresh, network-free processes and rejects invalid prerequisites. Existing scripts and reproduction instructions are in [prototype/toggles/](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/prototype/toggles/README.md); production flag logic remains in the source files above.
+The isolated demonstration combines [prototype/compose.lab.yaml](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/prototype/compose.lab.yaml) with [toggles/compose.toggles.lab.yaml](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/prototype/toggles/compose.toggles.lab.yaml). Its [settings_cycle.py](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/prototype/toggles/settings_cycle.py) evaluates on/off/restore values in fresh, network-free processes and rejects invalid prerequisites. Existing scripts and reproduction instructions are in [prototype/toggles/](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/prototype/toggles/README.md); production flag logic remains in the source files above.
 
-The historical laboratory account reports **five passing checks** from `prototype/toggles/compose_flags.py`: disabled defaults, environment enablement, literal overlay precedence, selector-only rollback preserving G1/connector, and restoration of the enabled model, with cloud OCR unconfigured. The corresponding structured result is not included in this delivery, so this outcome is retained as historical reporting rather than newly inspected execution evidence. These five checks are distinct from the [seven settings-cycle checks](images/lab08/activity2/image-6.png); that capture must not be presented as their execution result.
+The historical laboratory account reports **five passing checks** from `prototype/toggles/compose_flags.py`: disabled defaults, environment enablement, literal overlay precedence, selector-only rollback preserving G1/connector, and restoration of the enabled model, with cloud OCR unconfigured. The corresponding structured result is not included in this delivery, so this outcome is retained as historical reporting rather than newly inspected execution evidence. These five checks are distinct from the [seven settings-cycle checks](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/analysis-artifacts/-/blob/5c5ee48ff43cc3edac526effe82100c10ff1df2a/labs/images/lab08/activity2/image-6.png); that capture must not be presented as their execution result.
 
 ```sh
 python3 -B paperless-ngx/prototype/toggles/compose_flags.py \
@@ -286,7 +290,7 @@ python3 -B paperless-ngx/prototype/toggles/compose_flags.py \
 
 This command requires a fresh output filename and Docker Compose supporting `--no-env-resolution`. It checks the effective configuration only; it does not deploy the resolved model or access mounted data.
 
-For Search, [compose.search-engines.yaml](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service/-/blob/sprint-1/compose.search-engines.yaml) maps `SEARCH_PROVIDER` and `SEARCH_ENDPOINT` to `SearchEngine__Provider` and `SearchEngine__Endpoint`. These select a dependency, not a document-search feature flag. [prototype/compose.search.lab.yaml](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/prototype/compose.search.lab.yaml) supplies Activity #1's disposable Elasticsearch dependency. Neither establishes working extracted document search.
+For Search, [compose.search-engines.yaml](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/search-service/-/blob/sprint-1/compose.search-engines.yaml) maps `SEARCH_PROVIDER` and `SEARCH_ENDPOINT` to `SearchEngine__Provider` and `SearchEngine__Endpoint`. These select a dependency, not a document-search feature flag. [prototype/compose.search.lab.yaml](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/prototype/compose.search.lab.yaml) supplies Activity #1's disposable Elasticsearch dependency. Neither establishes working extracted document search.
 
 ### 3. Frontend and Backend Verification
 
@@ -301,6 +305,12 @@ The final selected executions verified the following behavior, with explicit PAS
 | OCR controls/JWT | 20 | 0 | 0 | Artifact/diagnostic controls and authentication rejection with a fake identity provider; no live Keycloak or OCR processing |
 | Search configuration/readiness | 24 | 0 | 0 | Configuration validation and simulated engine responses; no document indexing/query exercise |
 
+The retained summary covers **65 checks** across five groups. The **five effective Compose-resolution checks** form a separate selection described in Section 2.
+
+![Activity 2 execution summary for 65 checks](images/lab08/activity2/image-12.png)
+
+*Figure 9. Retained results for Django, the settings cycle, Angular, OCR controls/JWT and Search configuration/readiness.*
+
 Backend tests verify public-selector precedence over historical gates, retained I8 request identity, protection against legacy replay and application of an existing result after admission is disabled. The Compose cycle observed effective intake/reprocess admission as `false → true → false → false`, with retained-result application available throughout. Its three invalid configurations each exited 1 as expected, so those negative checks passed. G1/connector prerequisites were validated without a real connector exchange. Changing the environment after settings initialization left the same process unchanged.
 
 | Angular scenario | Synthetic UI settings | Observed checkbox |
@@ -312,15 +322,15 @@ Backend tests verify public-selector precedence over historical gates, retained 
 
 ![Angular reprocess dialog with cloud OCR unavailable](images/lab08/activity2/frontend-unconfigured.png)
 
-*Figure. Original browser capture: the checkbox is absent when synthetic settings report no configured cloud engine.*
+*Figure 10. Original browser capture: the checkbox is absent when synthetic settings report no configured cloud engine.*
 
 ![Angular reprocess dialog with selective cloud OCR available](images/lab08/activity2/frontend-configured-selective.png)
 
-*Figure. Original browser capture: the selective cloud OCR checkbox is visible and checked. Every scenario closed the dialog without submitting and recorded zero API writes; no cloud OCR ran.*
+*Figure 11. Original browser capture: the selective cloud OCR checkbox is visible and checked. Every scenario closed the dialog without submitting and recorded zero API writes; no cloud OCR ran.*
 
 ### 4. Rollback Demonstration
 
-The existing [rollback test](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/sprint-1/prototype/toggles/test_rollback.py) uses actual Django admission/ORM logic with temporary SQLite and stubbed availability. It changes Django settings inside the test; the separate Compose cycle verifies environment-based initialization.
+The existing [rollback test](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-365.GA.T2.26.M2/SC/dreamteam/paperless-ngx/-/blob/37e0f28de1098d38ee3c5e5e932a25b0a0f4f071/prototype/toggles/test_rollback.py) uses actual Django admission/ORM logic with temporary SQLite and stubbed availability. It changes Django settings inside the test; the separate Compose cycle verifies environment-based initialization.
 
 | Stage | `OCR_SERVICE_MICROSERVICE` | Expected behavior | Observed result |
 | --- | --- | --- | --- |
