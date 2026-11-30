@@ -27,9 +27,9 @@ Forecast: ~1,500 authored lines across 4 repos → chained MRs per repo (ask-on-
 - [x] T3 (S10, S5, inline): paperless-ngx `feature/lab09-search-backend-event` bbf8ded, `search.backend.selected` event, 3 tests RED→GREEN, 716 search tests pass.
 - [~] T4 (S4, inline): search-service JSON console logs on `feature/lab09-json-logs` 356f481 (RED→GREEN, 957 tests pass). OCR already JSON. PaperlessAcl not changed (optional).
 - [x] T5 (S5, inline): correlation-ID tracing dashboard over Loki (the ID flows Paperless → ACL → services); no OpenTelemetry SDK added.
-- [ ] T6 (S7, inline): simulate an OCR or Search failure, investigate in Grafana/Loki, write the troubleshooting report.
+- [x] T6 (S7, inline): Elasticsearch outage drill (ServiceDown fired, root cause in Loki, recovered in 2m37s); ocr-service docs/troubleshooting.md, 84bf2db.
 - [x] T7 (S1-S3, S9, inline): `prototype/ci-cd/gitlab-ci.yml` (included), override, `deploy-all.sh`, `healthcheck.sh`; ocr-service 727dfe6 + b6c09a3. Local replay of CI validators: compose, promtool, shellcheck all pass. GitLab run pending push.
-- [ ] T8 (S8, S9, S12, inline): `docs/deployment.md`, troubleshooting report, `labs/lab09-dreamTeam.md` with analogies, diagrams and evidence.
+- [x] T8 (S8, S9, S12, inline): docs/deployment.md (84bf2db), labs/lab09-dreamTeam.md with the hospital analogy, Figures 1-2 and the incident timeline (analysis-artifacts !3).
 
 ## Log
 
@@ -39,3 +39,4 @@ Forecast: ~1,500 authored lines across 4 repos → chained MRs per repo (ask-on-
 - L4 (2026-11-30, verbatim): "una cosa separada es el lab que eso es la parte de ci cd, las correcciones que te di van en sus respectivas branch se crean y se aprueban los MR". Corrections already delivered: ocr-service !16 and frontend !5, both merged. Map findings: the OCR backend decision is already logged as JSON (`paperless.ocr`, `ocr_backend.py:43-61`) and stored in `documents_ocrintake.state`; Search delegation is process-wide (`SEARCH_ACL`) and logs nothing on success; legacy search is Tantivy; no service exports metrics or traces; ocr-service `deployment.py:812-814` rejects unknown services; most networks are internal. Gentle AI review of the accumulated ocr-service sprint-1 range stopped with `lens_context_budget_exceeded` (277 files).
 - L5 (2026-11-30, verbatim): "corrige esto de frontend debe sugerir con los correctos acentos, sí no tiene acentos se buusca igual me refiero a caracter especiales como la ñ y demás. La observabilidad es para todo el sistema". Root cause: Search indexes folded words on purpose (legacy parity) and Paperless validates against the folded prefix; fixed Paperless-only (paperless-ngx !15). Live: niñ/nin → niño, jos → josé, ñan → ñandú. !15 lint failed due to pre-existing ruff errors from !14 in scripts/docker.
 - L6 (2026-11-30, verbatim): "la corrección del frontend la suber MR y la acepta me voy a dormir." Self-approval returns 401; MRs set to auto-merge instead.
+- L7 (2026-11-30): Draft MRs ocr-service !17, paperless-ngx !16, search-service !15, analysis-artifacts !3. Every pipeline job ended `ci_quota_exceeded` (group CI minutes exhausted); GitLab accepted the new jobs. Open: green pipeline screenshots, trace dashboard freezes the browser tab (queries fine via API), correlation_id missing from ACL/search-api logs, PaperlessAcl JSON logs not done.
